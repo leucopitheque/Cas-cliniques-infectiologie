@@ -31,7 +31,6 @@ let medicationQuery = '';
 let medicationClass = 'Tous';
 let openCategory = null;
 let bookOpen = false;
-let workspaceTab = 'lab';
 let microorganismQuery = '';
 let microorganismFilter = 'Tous';
 
@@ -85,29 +84,6 @@ function statusLabel(status) {
   if (status === 'ameliore') return 'Amélioration';
   if (status === 'aggrave') return 'Aggravation';
   return 'Stable';
-}
-
-function patientBar() {
-  return `
-    <div class="patient-bar">
-      <strong>${escapeHtml(currentCase.patient.name)}, ${currentCase.patient.age} ans</strong>
-      <span>${statusLabel(state.patientStatus)}</span>
-      <span>Jour ${state.day}</span>
-      <span>${state.spent} €</span>
-      <span>${formatDuration(state.timeSpent)}</span>
-    </div>`;
-}
-
-function workspaceTabs() {
-  const tabs = [
-    { id: 'patient', label: 'Dossier patient' },
-    { id: 'lab', label: 'Labo' },
-    { id: 'pharmacy', label: 'Armoire à pharmacie' }
-  ];
-  return `
-    <nav class="workspace-tabs" aria-label="Espaces de travail">
-      ${tabs.map((tab) => `<button class="workspace-tab ${workspaceTab === tab.id ? 'active' : ''}" data-action="switch-workspace" data-id="${tab.id}">${escapeHtml(tab.label)}</button>`).join('')}
-    </nav>`;
 }
 
 function patientPanel() {
@@ -274,7 +250,12 @@ function microorganismList() {
   }).join('');
 }
 
+function selectedChoice(iconName, label, type) {
+  return `<span class="selected-choice" data-choice="${type}">${icon(iconName)}<span>${escapeHtml(label)}</span></span>`;
+}
+
 function sampleSelect() {
+  const selectedSample = getSample(state.selectedSampleId);
   return `
     <label class="field">
       <span>Prélèvement</span>
@@ -282,10 +263,12 @@ function sampleSelect() {
         <option value="">Choisir un prélèvement</option>
         ${samples.map((sample) => `<option value="${sample.id}" ${state.selectedSampleId === sample.id ? 'selected' : ''}>${escapeHtml(sample.label)}</option>`).join('')}
       </select>
+      ${selectedSample ? selectedChoice(selectedSample.icon, selectedSample.label, 'sample') : ''}
     </label>`;
 }
 
 function examCategorySelect() {
+  const selectedGroup = diagnosticGroups.find((group) => group.id === openCategory);
   return `
     <label class="field">
       <span>Type d’examen</span>
@@ -293,6 +276,7 @@ function examCategorySelect() {
         <option value="">Choisir une catégorie</option>
         ${diagnosticGroups.map((group) => `<option value="${group.id}" ${openCategory === group.id ? 'selected' : ''}>${escapeHtml(group.label)}</option>`).join('')}
       </select>
+      ${selectedGroup ? selectedChoice(selectedGroup.icon, selectedGroup.label, 'category') : ''}
     </label>`;
 }
 
@@ -497,6 +481,27 @@ function bookPanel() {
     </div>`;
 }
 
+function moveMedicationTooltip(event) {
+  const item = event.target.closest('.medication-item');
+  if (!item || event.target.closest('.medication-tooltip')) return;
+  const tooltip = item.querySelector('.medication-tooltip');
+  if (!tooltip) return;
+  const offset = 16;
+  const margin = 8;
+  const viewportWidth = globalThis.innerWidth || 1024;
+  const viewportHeight = globalThis.innerHeight || 768;
+  const width = tooltip.offsetWidth || 360;
+  const height = tooltip.offsetHeight || 180;
+  const left = event.clientX + offset + width > viewportWidth - margin
+    ? Math.max(margin, event.clientX - width - offset)
+    : event.clientX + offset;
+  const top = event.clientY + offset + height > viewportHeight - margin
+    ? Math.max(margin, event.clientY - height - offset)
+    : event.clientY + offset;
+  tooltip.style.left = `${left}px`;
+  tooltip.style.top = `${top}px`;
+}
+
 function renderMedicationList() {
   const list = document.querySelector('#medication-list');
   if (list) list.innerHTML = medicationList();
@@ -524,12 +529,10 @@ function render() {
     <nav class="steps" aria-label="Progression">
       ${phaseSteps.map((step, index) => `<span class="step ${index === activeStep ? 'active' : ''} ${index < activeStep ? 'complete' : ''}">${index + 1}. ${step}</span>`).join('')}
     </nav>
-    ${patientBar()}
-    ${workspaceTabs()}
-    <main class="layout workspace-${workspaceTab}">
-      ${workspaceTab === 'patient' ? patientPanel() : ''}
-      ${workspaceTab === 'lab' ? `<section class="panel lab-panel">${dialogue()}${phaseContent()}</section>` : ''}
-      ${workspaceTab === 'pharmacy' ? pharmacyPanel() : ''}
+    <main class="layout">
+      ${patientPanel()}
+      <section class="panel lab-panel">${dialogue()}${phaseContent()}</section>
+      ${pharmacyPanel()}
     </main>
     <footer>Application pédagogique — ne remplace pas un avis médical.</footer>
     ${bookOpen ? bookPanel() : ''}`;
@@ -539,11 +542,7 @@ root.addEventListener('click', (event) => {
   const button = event.target.closest('button[data-action]');
   if (!button || button.disabled) return;
   const { action, id, target, index } = button.dataset;
-  if (action === 'begin') {
-    state = beginDiagnostics(state);
-    workspaceTab = 'lab';
-  }
-  if (action === 'switch-workspace') workspaceTab = id;
+  if (action === 'begin') state = beginDiagnostics(state);
   if (action === 'dismiss-result') state = dismissResult(state, Number(index));
   if (action === 'select-sample') {
     state = selectSample(state, id);
@@ -552,23 +551,11 @@ root.addEventListener('click', (event) => {
   if (action === 'toggle-category') openCategory = openCategory === id ? null : id;
   if (action === 'run-test') state = performDiagnostic(state, currentCase, getDiagnostic(id), state.selectedSampleId, target || 'sample');
   if (action === 'select-microorganism') state = selectMicroorganism(state, currentCase, id);
-  if (action === 'confirm-microorganism') {
-    state = confirmMicroorganism(state, currentCase);
-    workspaceTab = 'pharmacy';
-  }
+  if (action === 'confirm-microorganism') state = confirmMicroorganism(state, currentCase);
   if (action === 'toggle-medication') state = toggleTreatment(state, currentCase, getMedication(id));
-  if (action === 'confirm-treatment') {
-    state = confirmTreatment(state, currentCase);
-    workspaceTab = 'lab';
-  }
-  if (action === 'advance') {
-    state = advanceTime(state, currentCase);
-    workspaceTab = 'lab';
-  }
-  if (action === 'return-lab') {
-    state = returnToLaboratory(state);
-    workspaceTab = 'lab';
-  }
+  if (action === 'confirm-treatment') state = confirmTreatment(state, currentCase);
+  if (action === 'advance') state = advanceTime(state, currentCase);
+  if (action === 'return-lab') state = returnToLaboratory(state);
   if (action === 'toggle-book') bookOpen = !bookOpen;
   if (action === 'restart') {
     state = createInitialState(currentCase);
@@ -576,12 +563,13 @@ root.addEventListener('click', (event) => {
     medicationClass = 'Tous';
     openCategory = null;
     bookOpen = false;
-    workspaceTab = 'lab';
     microorganismQuery = '';
     microorganismFilter = 'Tous';
   }
   render();
 });
+
+root.addEventListener('pointermove', moveMedicationTooltip);
 
 root.addEventListener('input', (event) => {
   if (event.target.id === 'medication-search') {
@@ -601,7 +589,6 @@ root.addEventListener('change', (event) => {
     medicationQuery = '';
     medicationClass = 'Tous';
     openCategory = null;
-    workspaceTab = 'lab';
     microorganismQuery = '';
     microorganismFilter = 'Tous';
     render();

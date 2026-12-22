@@ -11,7 +11,7 @@ function inlineScript() {
   return scripts[0][1];
 }
 
-function createHarness() {
+function createHarness(viewport = {}) {
   const listeners = {};
   const root = {
     innerHTML: '',
@@ -29,7 +29,7 @@ function createHarness() {
       return lists[selector] || null;
     }
   };
-  vm.runInNewContext(inlineScript(), { document, console });
+  vm.runInNewContext(inlineScript(), { document, console, ...viewport });
   const click = (action, dataset = {}) => {
     listeners.click({
       target: {
@@ -39,7 +39,8 @@ function createHarness() {
   };
   const input = (id, value) => listeners.input({ target: { id, value } });
   const change = (id, value) => listeners.change({ target: { id, value } });
-  return { root, lists, click, input, change };
+  const pointerMove = (target, clientX, clientY) => listeners.pointermove({ target, clientX, clientY });
+  return { root, lists, click, input, change, pointerMove };
 }
 
 test('index.html est autonome et ne charge aucune ressource externe', () => {
@@ -59,18 +60,34 @@ test('le script autonome démarre et affiche les trois cas sans serveur', () => 
   assert.match(root.innerHTML, /Tuberculose/);
 });
 
-test('les onglets permettent de changer d’espace de travail', () => {
-  const { root, click } = createHarness();
-  click('begin');
-  assert.match(root.innerHTML, /id="sample-select"/);
-  assert.match(root.innerHTML, /id="exam-category-select"/);
-  click('switch-workspace', { id: 'patient' });
+test('les trois panneaux sont affichés côte à côte et les choix selected affichent leurs icônes', () => {
+  const { root, click, change } = createHarness();
   assert.match(root.innerHTML, /class="panel patient-panel"/);
-  assert.doesNotMatch(root.innerHTML, /class="lab-workspace"/);
-  click('switch-workspace', { id: 'pharmacy' });
+  assert.match(root.innerHTML, /class="panel lab-panel"/);
   assert.match(root.innerHTML, /Armoire à pharmacie/);
-  click('switch-workspace', { id: 'lab' });
-  assert.match(root.innerHTML, /class="lab-workspace"/);
+  assert.doesNotMatch(root.innerHTML, /workspace-tabs/);
+  click('begin');
+  change('sample-select', 'sang');
+  assert.match(root.innerHTML, /data-choice="sample"[\s\S]*?🩸/);
+  change('sample-select', 'crachat');
+  assert.match(root.innerHTML, /data-choice="sample"[\s\S]*?🫁/);
+  change('exam-category-select', 'culture');
+  assert.match(root.innerHTML, /data-choice="category"[\s\S]*?🫧/);
+});
+
+test('l’infobulle des médicaments suit la souris et reste dans la fenêtre', () => {
+  const { pointerMove } = createHarness({ innerWidth: 500, innerHeight: 400 });
+  const tooltip = { style: {}, offsetWidth: 300, offsetHeight: 120 };
+  const item = { querySelector: () => tooltip };
+  const target = {
+    closest: (selector) => selector === '.medication-item' ? item : null
+  };
+  pointerMove(target, 100, 120);
+  assert.equal(tooltip.style.left, '116px');
+  assert.equal(tooltip.style.top, '136px');
+  pointerMove(target, 490, 390);
+  assert.equal(tooltip.style.left, '174px');
+  assert.equal(tooltip.style.top, '254px');
 });
 
 test('le parcours menus, résultats masqués, recherche, prescription et livre fonctionne', () => {
