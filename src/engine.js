@@ -35,6 +35,7 @@ export function createInitialState(testCase) {
     timeSpent: 0,
     errors: [],
     score: null,
+    dismissedResultIndexes: [],
     history: [],
     message: testCase.introduction
   };
@@ -138,6 +139,20 @@ export function performDiagnostic(state, testCase, diagnostic, sampleId = null, 
     timeSpent: state.timeSpent + durationHours,
     errors,
     message: `${diagnostic.name} (${result.sampleLabel}) : ${outcome.result}`
+  };
+}
+
+export function dismissResult(state, index) {
+  if (!Number.isInteger(index) || index < 0 || index >= state.results.length) {
+    return state;
+  }
+  const dismissedResultIndexes = state.dismissedResultIndexes.includes(index)
+    ? state.dismissedResultIndexes
+    : [...state.dismissedResultIndexes, index];
+  return {
+    ...state,
+    dismissedResultIndexes,
+    message: 'Résultat masqué de l’écran. Le coût et le délai restent comptabilisés.'
   };
 }
 

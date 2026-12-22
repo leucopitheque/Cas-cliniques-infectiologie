@@ -21,7 +21,7 @@ npm run build
 - `data/diagnostics.js` : catégories d’examens, prélèvements compatibles, coût en euros et délai en heures.
 - `data/recommendations.js` : livre des recommandations thérapeutiques.
 - `data/microorganisms.js` : banque des 19 bactéries du programme, classées par Gram, avec morphologie, catalase, oxydase et infections typiques.
-- `data/medications.js` : pharmacopée anti-infectieuse en DCI, avec les antituberculeux.
+- `data/medications.js` : pharmacopée anti-infectieuse en DCI, avec les antituberculeux, les classes pharmacologiques et chimiques, les principaux effets indésirables et leurs sources.
 - `src/engine.js` : logique des examens, du microorganisme, des associations de traitement, des coûts et du score.
 - `src/main.js` : interface interactive.
 - `src/art.js` : illustrations 8-bit et patients variés.
@@ -29,7 +29,9 @@ npm run build
 
 ## Coûts, délais et score
 
-Le laboratoire demande d’abord le type de prélèvement, puis permet de choisir une catégorie d’examen : biologie moléculaire, sérologie, culture, coloration ou autres examens. La coloration peut être faite directement sur l’échantillon ou sur une culture. L’antibiogramme affiche les résultats bruts S/R/I. Un onglet `Recommandations` contient le livre des schémas thérapeutiques.
+L’interface utilise trois onglets : `Dossier patient`, `Labo` et `Armoire à pharmacie`. Dans le laboratoire, des menus déroulants permettent de choisir le prélèvement puis la catégorie d’examen : biologie moléculaire, sérologie, culture, coloration ou autres examens. La coloration peut être faite directement sur l’échantillon ou sur une culture. L’antibiogramme affiche les résultats bruts S/R/I.
+
+La banque de microorganismes propose une recherche par nom et des filtres par classe. Une croix sur chaque résultat le masque de l’écran sans effacer son coût, son délai ou ses pénalités. Au survol d’un médicament, une infobulle indique ses classes pharmacologique et chimique, ses principaux effets indésirables et une source cliquable (ANSM ou CDC pour les antituberculeux). Le bouton `Recommandations` ouvre le livre des schémas thérapeutiques avec ses sources.
 
 Chaque examen a un coût et un délai affichés avant de le réaliser. Un cas peut modifier ces valeurs pour un examen ou un prélèvement particulier. Le score final est calculé sur 100 : chaque erreur coûte 20 points, chaque 50 € de examens coûte 1 point et chaque 24 h de examens coûte 1 point, avec un plafond de 20 points pour le coût et pour le délai. Les examens peu contributifs, le mauvais microorganisme et la prescription inadaptée comptent comme erreurs.
 

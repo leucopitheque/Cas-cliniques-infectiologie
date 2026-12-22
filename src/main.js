@@ -10,6 +10,7 @@ import {
   confirmMicroorganism,
   confirmTreatment,
   createInitialState,
+  dismissResult,
   formatDuration,
   getDiagnosticCost,
   getDiagnosticDuration,
@@ -30,6 +31,9 @@ let medicationQuery = '';
 let medicationClass = 'Tous';
 let openCategory = null;
 let bookOpen = false;
+let workspaceTab = 'lab';
+let microorganismQuery = '';
+let microorganismFilter = 'Tous';
 
 const phaseSteps = ['Présentation', 'Diagnostic', 'Traitement', 'Évolution'];
 const icons = {
@@ -81,6 +85,29 @@ function statusLabel(status) {
   if (status === 'ameliore') return 'Amélioration';
   if (status === 'aggrave') return 'Aggravation';
   return 'Stable';
+}
+
+function patientBar() {
+  return `
+    <div class="patient-bar">
+      <strong>${escapeHtml(currentCase.patient.name)}, ${currentCase.patient.age} ans</strong>
+      <span>${statusLabel(state.patientStatus)}</span>
+      <span>Jour ${state.day}</span>
+      <span>${state.spent} €</span>
+      <span>${formatDuration(state.timeSpent)}</span>
+    </div>`;
+}
+
+function workspaceTabs() {
+  const tabs = [
+    { id: 'patient', label: 'Dossier patient' },
+    { id: 'lab', label: 'Labo' },
+    { id: 'pharmacy', label: 'Armoire à pharmacie' }
+  ];
+  return `
+    <nav class="workspace-tabs" aria-label="Espaces de travail">
+      ${tabs.map((tab) => `<button class="workspace-tab ${workspaceTab === tab.id ? 'active' : ''}" data-action="switch-workspace" data-id="${tab.id}">${escapeHtml(tab.label)}</button>`).join('')}
+    </nav>`;
 }
 
 function patientPanel() {
@@ -181,11 +208,15 @@ function antibiogramTable(antibiogram) {
 }
 
 function resultsList() {
-  if (state.results.length === 0) {
-    return '<p class="empty">Choisissez un prélèvement puis un examen. Les résultats s’afficheront ici.</p>';
+  const visibleResults = state.results
+    .map((result, index) => ({ result, index }))
+    .filter(({ index }) => !state.dismissedResultIndexes.includes(index));
+  if (visibleResults.length === 0) {
+    return '<p class="empty">Choisissez un prélèvement puis un examen. Les résultats s’afficheront ici. Les résultats masqués restent comptés dans les coûts.</p>';
   }
-  return state.results.map((result) => `
+  return visibleResults.map(({ result, index }) => `
     <article class="result ${result.helpful ? 'helpful' : 'not-helpful'}">
+      <button class="dismiss-result" data-action="dismiss-result" data-index="${index}" aria-label="Masquer ce résultat">×</button>
       <div class="result-title">
         <strong>${escapeHtml(result.name)}</strong>
         <span class="badge ${result.helpful ? 'sensitive' : ''}">${result.helpful ? 'Contributif' : 'Peu contributif'}</span>
@@ -208,13 +239,22 @@ function microorganismChoice(microorganism) {
 }
 
 function microorganismList() {
+  const normalizedQuery = microorganismQuery.trim().toLocaleLowerCase('fr');
+  const filtered = microorganisms.filter((microorganism) => {
+    const matchesQuery = !normalizedQuery || microorganism.name.toLocaleLowerCase('fr').includes(normalizedQuery);
+    const matchesFilter = microorganismFilter === 'Tous'
+      || (['virus', 'parasite'].includes(microorganismFilter)
+        ? microorganism.category === microorganismFilter
+        : microorganism.gramGroup === microorganismFilter);
+    return matchesQuery && matchesFilter;
+  }).sort((a, b) => a.name.localeCompare(b.name, 'fr'));
+  if (filtered.length === 0) return '<p class="empty">Aucun microorganisme ne correspond au filtre.</p>';
   return microorganismGroups.map((group) => {
-    const groupMicroorganisms = microorganisms.filter((microorganism) => microorganism.category === group.category);
+    const groupMicroorganisms = filtered.filter((microorganism) => microorganism.category === group.category);
+    if (groupMicroorganisms.length === 0) return '';
     let content = '';
     if (group.subgroups.length === 0) {
-      content = groupMicroorganisms.length > 0
-        ? groupMicroorganisms.map(microorganismChoice).join('')
-        : '<p class="empty">À venir.</p>';
+      content = groupMicroorganisms.map(microorganismChoice).join('');
     } else {
       content = group.subgroups.map((subgroup) => {
         const items = groupMicroorganisms.filter((microorganism) => microorganism.gramGroup === subgroup.id);
@@ -229,33 +269,83 @@ function microorganismList() {
     return `
       <section class="microorganism-group">
         <h3>${escapeHtml(group.label)}</h3>
-        ${content || '<p class="empty">À venir.</p>'}
+        ${content}
       </section>`;
   }).join('');
 }
 
+function sampleSelect() {
+  return `
+    <label class="field">
+      <span>Prélèvement</span>
+      <select id="sample-select">
+        <option value="">Choisir un prélèvement</option>
+        ${samples.map((sample) => `<option value="${sample.id}" ${state.selectedSampleId === sample.id ? 'selected' : ''}>${escapeHtml(sample.label)}</option>`).join('')}
+      </select>
+    </label>`;
+}
+
+function examCategorySelect() {
+  return `
+    <label class="field">
+      <span>Type d’examen</span>
+      <select id="exam-category-select">
+        <option value="">Choisir une catégorie</option>
+        ${diagnosticGroups.map((group) => `<option value="${group.id}" ${openCategory === group.id ? 'selected' : ''}>${escapeHtml(group.label)}</option>`).join('')}
+      </select>
+    </label>`;
+}
+
+function selectedExamItems() {
+  const group = diagnosticGroups.find((item) => item.id === openCategory);
+  if (!group) return '<p class="empty">Sélectionnez un type d’examen.</p>';
+  return `
+    <div class="category-submenu open">
+      ${group.diagnosticIds.map((id) => getDiagnostic(id)).filter(Boolean).map((diagnostic) => diagnostic.staining
+        ? `<div class="staining-choices">${diagnosticButton(diagnostic, 'sample')}${diagnosticButton(diagnostic, 'culture')}</div>`
+        : diagnosticButton(diagnostic)).join('')}
+    </div>`;
+}
+
 function diagnosticsPhase() {
   const selectedSample = getSample(state.selectedSampleId);
+  const filters = [
+    { id: 'Tous', label: 'Tous' },
+    { id: 'gram-negatif', label: 'Bactéries Gram négatif' },
+    { id: 'gram-positif', label: 'Bactéries Gram positif' },
+    { id: 'autre', label: 'Autres colorations' },
+    { id: 'virus', label: 'Virus' },
+    { id: 'parasite', label: 'Parasites' }
+  ];
   return `
     <div class="lab-workspace">
-      <section class="sample-window scroll-window">
-        <h3>1. Prélèvement</h3>
-        <div class="sample-list">${samples.map(sampleButton).join('')}</div>
-      </section>
-      <section class="exam-window scroll-window">
-        <h3>2. Examens ${selectedSample ? `<span class="muted">— ${escapeHtml(selectedSample.label)}</span>` : ''}</h3>
-        <div class="exam-categories">${examCategories()}</div>
+      <section class="lab-controls">
+        ${sampleSelect()}
+        ${examCategorySelect()}
+        ${selectedExamItems()}
       </section>
       <section class="computer-window">
         <div class="computer-screen">
-          <h3>3. Écran de résultats</h3>
+          <h3>Écran de résultats ${selectedSample ? `— ${escapeHtml(selectedSample.label)}` : ''}</h3>
           <div class="screen-results">${resultsList()}</div>
         </div>
       </section>
     </div>
     <section class="scroll-window diagnosis-window">
       <h3>Diagnostic : ${escapeHtml(currentCase.pathology.label)} → microorganisme</h3>
-      <div class="scroll-list microorganism-list">${microorganismList()}</div>
+      <div class="microorganism-controls">
+        <label class="field">
+          <span>Rechercher un microorganisme</span>
+          <input id="microorganism-search" type="search" value="${escapeHtml(microorganismQuery)}" placeholder="Nom du microorganisme">
+        </label>
+        <label class="field">
+          <span>Filtrer</span>
+          <select id="microorganism-filter">
+            ${filters.map((filter) => `<option value="${filter.id}" ${microorganismFilter === filter.id ? 'selected' : ''}>${escapeHtml(filter.label)}</option>`).join('')}
+          </select>
+        </label>
+      </div>
+      <div id="microorganism-list" class="scroll-list microorganism-list">${microorganismList()}</div>
       <button class="primary" data-action="confirm-microorganism" ${state.selectedMicroorganismId ? '' : 'disabled'}>Valider le microorganisme</button>
     </section>`;
 }
@@ -338,16 +428,24 @@ function medicationList() {
     const disabled = state.phase !== 'treatment';
     const susceptibilityLabel = susceptibility === 'sensitive' ? 'Sensible' : susceptibility === 'resistant' ? 'Résistant' : 'Intermédiaire';
     return `
-      <button class="choice medication-choice ${selected ? 'selected' : ''}" data-action="toggle-medication" data-id="${medication.id}" aria-pressed="${selected}" ${disabled ? 'disabled' : ''}>
-        <span>
+      <div class="medication-item">
+        <button class="choice medication-choice ${selected ? 'selected' : ''}" data-action="toggle-medication" data-id="${medication.id}" aria-pressed="${selected}" ${disabled ? 'disabled' : ''}>
+          <span>
+            <strong>${escapeHtml(medication.dci)}</strong>
+            <small>${escapeHtml(medication.pharmacologicalClass)} · ${escapeHtml(medication.chemicalClass)}</small>
+          </span>
+          <span class="badges">
+            ${selected ? '<span class="badge sensitive">Sélectionné</span>' : ''}
+            ${susceptibility ? `<span class="badge ${susceptibility}">${susceptibilityLabel}</span>` : ''}
+          </span>
+        </button>
+        <span class="medication-tooltip" role="tooltip">
           <strong>${escapeHtml(medication.dci)}</strong>
-          <small>${escapeHtml(medication.pharmacologicalClass)} · ${escapeHtml(medication.chemicalClass)}</small>
+          <span>${escapeHtml(medication.pharmacologicalClass)} · ${escapeHtml(medication.chemicalClass)}</span>
+          <span><strong>Effets indésirables :</strong> ${medication.adverseEffects.map(escapeHtml).join(' ; ')}</span>
+          <a href="${escapeHtml(medication.adverseEffectsSource.url)}" target="_blank" rel="noopener">${escapeHtml(medication.adverseEffectsSource.label)}</a>
         </span>
-        <span class="badges">
-          ${selected ? '<span class="badge sensitive">Sélectionné</span>' : ''}
-          ${susceptibility ? `<span class="badge ${susceptibility}">${susceptibilityLabel}</span>` : ''}
-        </span>
-      </button>`;
+      </div>`;
   }).join('');
 }
 
@@ -404,6 +502,11 @@ function renderMedicationList() {
   if (list) list.innerHTML = medicationList();
 }
 
+function renderMicroorganismList() {
+  const list = document.querySelector('#microorganism-list');
+  if (list) list.innerHTML = microorganismList();
+}
+
 function render() {
   const activeStep = currentPhaseIndex();
   root.innerHTML = `
@@ -421,13 +524,12 @@ function render() {
     <nav class="steps" aria-label="Progression">
       ${phaseSteps.map((step, index) => `<span class="step ${index === activeStep ? 'active' : ''} ${index < activeStep ? 'complete' : ''}">${index + 1}. ${step}</span>`).join('')}
     </nav>
-    <main class="layout">
-      ${patientPanel()}
-      <section class="panel lab-panel">
-        ${dialogue()}
-        ${phaseContent()}
-      </section>
-      ${pharmacyPanel()}
+    ${patientBar()}
+    ${workspaceTabs()}
+    <main class="layout workspace-${workspaceTab}">
+      ${workspaceTab === 'patient' ? patientPanel() : ''}
+      ${workspaceTab === 'lab' ? `<section class="panel lab-panel">${dialogue()}${phaseContent()}</section>` : ''}
+      ${workspaceTab === 'pharmacy' ? pharmacyPanel() : ''}
     </main>
     <footer>Application pédagogique — ne remplace pas un avis médical.</footer>
     ${bookOpen ? bookPanel() : ''}`;
@@ -436,8 +538,13 @@ function render() {
 root.addEventListener('click', (event) => {
   const button = event.target.closest('button[data-action]');
   if (!button || button.disabled) return;
-  const { action, id, target } = button.dataset;
-  if (action === 'begin') state = beginDiagnostics(state);
+  const { action, id, target, index } = button.dataset;
+  if (action === 'begin') {
+    state = beginDiagnostics(state);
+    workspaceTab = 'lab';
+  }
+  if (action === 'switch-workspace') workspaceTab = id;
+  if (action === 'dismiss-result') state = dismissResult(state, Number(index));
   if (action === 'select-sample') {
     state = selectSample(state, id);
     openCategory = null;
@@ -445,11 +552,23 @@ root.addEventListener('click', (event) => {
   if (action === 'toggle-category') openCategory = openCategory === id ? null : id;
   if (action === 'run-test') state = performDiagnostic(state, currentCase, getDiagnostic(id), state.selectedSampleId, target || 'sample');
   if (action === 'select-microorganism') state = selectMicroorganism(state, currentCase, id);
-  if (action === 'confirm-microorganism') state = confirmMicroorganism(state, currentCase);
+  if (action === 'confirm-microorganism') {
+    state = confirmMicroorganism(state, currentCase);
+    workspaceTab = 'pharmacy';
+  }
   if (action === 'toggle-medication') state = toggleTreatment(state, currentCase, getMedication(id));
-  if (action === 'confirm-treatment') state = confirmTreatment(state, currentCase);
-  if (action === 'advance') state = advanceTime(state, currentCase);
-  if (action === 'return-lab') state = returnToLaboratory(state);
+  if (action === 'confirm-treatment') {
+    state = confirmTreatment(state, currentCase);
+    workspaceTab = 'lab';
+  }
+  if (action === 'advance') {
+    state = advanceTime(state, currentCase);
+    workspaceTab = 'lab';
+  }
+  if (action === 'return-lab') {
+    state = returnToLaboratory(state);
+    workspaceTab = 'lab';
+  }
   if (action === 'toggle-book') bookOpen = !bookOpen;
   if (action === 'restart') {
     state = createInitialState(currentCase);
@@ -457,6 +576,9 @@ root.addEventListener('click', (event) => {
     medicationClass = 'Tous';
     openCategory = null;
     bookOpen = false;
+    workspaceTab = 'lab';
+    microorganismQuery = '';
+    microorganismFilter = 'Tous';
   }
   render();
 });
@@ -465,6 +587,10 @@ root.addEventListener('input', (event) => {
   if (event.target.id === 'medication-search') {
     medicationQuery = event.target.value;
     renderMedicationList();
+  }
+  if (event.target.id === 'microorganism-search') {
+    microorganismQuery = event.target.value;
+    renderMicroorganismList();
   }
 });
 
@@ -475,11 +601,27 @@ root.addEventListener('change', (event) => {
     medicationQuery = '';
     medicationClass = 'Tous';
     openCategory = null;
+    workspaceTab = 'lab';
+    microorganismQuery = '';
+    microorganismFilter = 'Tous';
     render();
   }
   if (event.target.id === 'class-filter') {
     medicationClass = event.target.value;
     renderMedicationList();
+  }
+  if (event.target.id === 'sample-select') {
+    state = selectSample(state, event.target.value);
+    openCategory = null;
+    render();
+  }
+  if (event.target.id === 'exam-category-select') {
+    openCategory = event.target.value || null;
+    render();
+  }
+  if (event.target.id === 'microorganism-filter') {
+    microorganismFilter = event.target.value;
+    renderMicroorganismList();
   }
 });
 

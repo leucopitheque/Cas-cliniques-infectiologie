@@ -86,6 +86,17 @@ test('les catalogues ont des identifiants uniques et la banque contient les 19 b
   assert.deepEqual(microorganismGroups.map((group) => group.category), ['bacterie', 'virus', 'parasite']);
 });
 
+test('chaque médicament documente ses classes, ses effets indésirables et sa source', () => {
+  for (const medication of medications) {
+    assert.ok(medication.pharmacologicalClass, medication.id);
+    assert.ok(medication.chemicalClass, medication.id);
+    assert.ok(medication.adverseEffects.length > 0, medication.id);
+    assert.ok(medication.adverseEffects.every((effect) => typeof effect === 'string' && effect.length > 0), medication.id);
+    assert.match(medication.adverseEffectsSource.url, /^https:/, medication.id);
+    assert.ok(medication.adverseEffectsSource.label, medication.id);
+  }
+});
+
 test('les prérequis des diagnostics existent dans le catalogue', () => {
   for (const diagnostic of diagnostics) {
     for (const prerequisite of diagnostic.requiresAny || []) {

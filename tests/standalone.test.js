@@ -11,6 +11,37 @@ function inlineScript() {
   return scripts[0][1];
 }
 
+function createHarness() {
+  const listeners = {};
+  const root = {
+    innerHTML: '',
+    addEventListener(type, callback) {
+      listeners[type] = callback;
+    }
+  };
+  const lists = {
+    '#microorganism-list': { innerHTML: '' },
+    '#medication-list': { innerHTML: '' }
+  };
+  const document = {
+    querySelector(selector) {
+      if (selector === '#app') return root;
+      return lists[selector] || null;
+    }
+  };
+  vm.runInNewContext(inlineScript(), { document, console });
+  const click = (action, dataset = {}) => {
+    listeners.click({
+      target: {
+        closest: () => ({ disabled: false, dataset: { action, ...dataset } })
+      }
+    });
+  };
+  const input = (id, value) => listeners.input({ target: { id, value } });
+  const change = (id, value) => listeners.change({ target: { id, value } });
+  return { root, lists, click, input, change };
+}
+
 test('index.html est autonome et ne charge aucune ressource externe', () => {
   assert.doesNotMatch(html, /<script[^>]+src=/i);
   assert.doesNotMatch(html, /<link[^>]+stylesheet/i);
@@ -21,62 +52,61 @@ test('index.html est autonome et ne charge aucune ressource externe', () => {
 });
 
 test('le script autonome démarre et affiche les trois cas sans serveur', () => {
-  const root = {
-    innerHTML: '',
-    addEventListener() {}
-  };
-  const document = {
-    querySelector(selector) {
-      assert.equal(selector, '#app');
-      return root;
-    }
-  };
-  vm.runInNewContext(inlineScript(), { document, console });
+  const { root } = createHarness();
   assert.match(root.innerHTML, /LABO INFECTIO/);
   assert.match(root.innerHTML, /Cystite/);
   assert.match(root.innerHTML, /Endocardite/);
   assert.match(root.innerHTML, /Tuberculose/);
 });
 
-test('le parcours prélèvement, examens, antibiogramme, prescription et livre fonctionne', () => {
-  const listeners = {};
-  const root = {
-    innerHTML: '',
-    addEventListener(type, callback) {
-      listeners[type] = callback;
-    }
-  };
-  const document = {
-    querySelector(selector) {
-      return selector === '#app' ? root : null;
-    }
-  };
-  vm.runInNewContext(inlineScript(), { document, console });
-  const click = (action, id, target) => {
-    listeners.click({
-      target: {
-        closest: () => ({ disabled: false, dataset: { action, id, target } })
-      }
-    });
-  };
+test('les onglets permettent de changer d’espace de travail', () => {
+  const { root, click } = createHarness();
   click('begin');
-  assert.match(root.innerHTML, /1. Prélèvement/);
-  assert.match(root.innerHTML, /2. Examens/);
-  assert.match(root.innerHTML, /3. Écran de résultats/);
-  assert.match(root.innerHTML, /Biologie moléculaire/);
-  click('select-sample', 'urines');
-  click('toggle-category', 'culture');
+  assert.match(root.innerHTML, /id="sample-select"/);
+  assert.match(root.innerHTML, /id="exam-category-select"/);
+  click('switch-workspace', { id: 'patient' });
+  assert.match(root.innerHTML, /class="panel patient-panel"/);
+  assert.doesNotMatch(root.innerHTML, /class="lab-workspace"/);
+  click('switch-workspace', { id: 'pharmacy' });
+  assert.match(root.innerHTML, /Armoire à pharmacie/);
+  click('switch-workspace', { id: 'lab' });
+  assert.match(root.innerHTML, /class="lab-workspace"/);
+});
+
+test('le parcours menus, résultats masqués, recherche, prescription et livre fonctionne', () => {
+  const { root, lists, click, input, change } = createHarness();
+  click('begin');
+  change('sample-select', 'urines');
+  change('exam-category-select', 'culture');
   assert.match(root.innerHTML, /ECBU/);
-  click('run-test', 'ecbu');
+  click('run-test', { id: 'ecbu' });
   assert.match(root.innerHTML, /10⁵/);
-  click('run-test', 'antibiogramme');
+  click('run-test', { id: 'antibiogramme' });
   assert.match(root.innerHTML, /S\/R\/I/);
   assert.match(root.innerHTML, /Fosfomycine/);
-  click('select-microorganism', 'e-coli');
+
+  click('dismiss-result', { index: '0' });
+  assert.doesNotMatch(root.innerHTML, /Leucocyturie importante/);
+  assert.match(root.innerHTML, /40 €/);
+
+  input('microorganism-search', 'Escherichia');
+  assert.match(lists['#microorganism-list'].innerHTML, /Escherichia coli/);
+  assert.doesNotMatch(lists['#microorganism-list'].innerHTML, /Campylobacter jejuni/);
+  input('microorganism-search', '');
+  change('microorganism-filter', 'gram-positif');
+  assert.match(lists['#microorganism-list'].innerHTML, /Staphylococcus aureus/);
+  assert.doesNotMatch(lists['#microorganism-list'].innerHTML, /Escherichia coli/);
+  change('microorganism-filter', 'Tous');
+
+  click('select-microorganism', { id: 'e-coli' });
   click('confirm-microorganism');
-  assert.match(root.innerHTML, /Prescription/);
-  click('toggle-medication', 'nitrofurantoine');
+  assert.match(root.innerHTML, /Armoire à pharmacie/);
+  assert.match(root.innerHTML, /medication-tooltip/);
+  assert.match(root.innerHTML, /Effets indésirables/);
+  click('toggle-medication', { id: 'nitrofurantoine' });
+  assert.match(root.innerHTML, /Sélectionné/);
   click('confirm-treatment');
+  assert.match(root.innerHTML, /Traitement prescrit/);
   click('advance');
   assert.match(root.innerHTML, /Score :/);
   assert.match(root.innerHTML, /Compte rendu pédagogique/);

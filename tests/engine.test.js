@@ -11,6 +11,7 @@ import {
   confirmMicroorganism,
   confirmTreatment,
   createInitialState,
+  dismissResult,
   hasResult,
   performDiagnostic,
   returnToLaboratory,
@@ -55,6 +56,19 @@ test('les examens accumulent leur coût et leur délai', () => {
   assert.equal(state.spent, 40);
   assert.equal(state.timeSpent, 48);
   assert.equal(state.results[0].cost, 15);
+});
+
+test('masquer un résultat ne change ni les examens, ni les coûts, ni les erreurs', () => {
+  let state = diagnosticsState();
+  state = performDiagnostic(state, cystitisCase, getDiagnostic('pcr'));
+  const before = state;
+  state = dismissResult(state, 0);
+  assert.equal(state.results.length, 1);
+  assert.equal(state.spent, before.spent);
+  assert.equal(state.timeSpent, before.timeSpent);
+  assert.deepEqual(state.errors, before.errors);
+  assert.deepEqual(state.dismissedResultIndexes, [0]);
+  assert.equal(dismissResult(state, 99), state);
 });
 
 test('le score récompense une démarche ciblée', () => {
