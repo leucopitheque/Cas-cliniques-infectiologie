@@ -9,6 +9,7 @@ const modules = [
   'data/medications.js',
   'cases/cystite.js',
   'cases/endocardite.js',
+  'cases/tuberculose.js',
   'cases/index.js',
   'src/engine.js',
   'src/art.js',

@@ -408,9 +408,21 @@ input:focus {
   max-height: 300px;
 }
 
-.diagnosis-list {
-  max-height: 180px;
+.microorganism-list {
+  max-height: 320px;
   margin-bottom: 12px;
+}
+
+.microorganism-group,
+.microorganism-subgroup {
+  margin-bottom: 12px;
+}
+
+.microorganism-group > h3,
+.microorganism-subgroup h4 {
+  margin: 8px 0;
+  color: var(--yellow);
+  font-size: 0.75rem;
 }
 
 .medication-list {
@@ -457,7 +469,7 @@ input:focus {
   background: #2b2740;
 }
 
-.diagnosis-choice {
+.microorganism-choice {
   justify-content: flex-start;
 }
 
@@ -580,6 +592,11 @@ summary {
   display: flex;
   flex-wrap: wrap;
   gap: 12px;
+}
+
+.confirm-treatment {
+  width: calc(100% - 24px);
+  margin: 12px;
 }
 
 footer {

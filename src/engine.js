@@ -1,10 +1,14 @@
+import { getDiagnostic } from '../data/diagnostics.js';
+import { getMedication } from '../data/medications.js';
+import { getMicroorganism } from '../data/microorganisms.js';
+
 export function createInitialState(testCase) {
   return {
     caseId: testCase.id,
     phase: 'presentation',
     results: [],
-    diagnosisId: null,
-    treatmentId: null,
+    selectedMicroorganismId: null,
+    treatmentIds: [],
     patientStatus: 'stable',
     day: 0,
     history: [],
@@ -16,7 +20,7 @@ export function beginDiagnostics(state) {
   return {
     ...state,
     phase: 'diagnostics',
-    message: 'À vous de jouer : choisissez les examens utiles, puis validez votre diagnostic.'
+    message: 'À vous de jouer : choisissez les examens utiles, puis identifiez le microorganisme.'
   };
 }
 
@@ -38,7 +42,8 @@ export function performDiagnostic(state, testCase, diagnostic) {
   const prerequisites = diagnostic.requiresAny || [];
   const prerequisiteMet = prerequisites.length === 0 || prerequisites.some((requiredTest) => hasBacterialResult(state, requiredTest));
   if (!prerequisiteMet) {
-    return { ...state, message: `Cet examen nécessite d’abord : ${prerequisites.join(' ou ')}.` };
+    const labels = prerequisites.map((testId) => getDiagnostic(testId)?.name || testId);
+    return { ...state, message: `Cet examen nécessite d’abord : ${labels.join(' ou ')}.` };
   }
   const outcome = testCase.diagnostics[diagnostic.id];
   if (!outcome) {
@@ -58,73 +63,89 @@ export function performDiagnostic(state, testCase, diagnostic) {
   };
 }
 
-export function setDiagnosis(state, testCase, diagnosisId) {
-  const choice = testCase.diagnosis.choices.find((item) => item.id === diagnosisId);
-  if (!choice || state.phase !== 'diagnostics') {
+export function selectMicroorganism(state, testCase, microorganismId) {
+  const microorganism = getMicroorganism(microorganismId);
+  if (!microorganism || state.phase !== 'diagnostics') {
     return state;
   }
   return {
     ...state,
-    diagnosisId,
-    message: `Diagnostic sélectionné : ${choice.label}. Vous pouvez le valider ou continuer les examens.`
+    selectedMicroorganismId: microorganismId,
+    message: `Microorganisme sélectionné : ${microorganism.name}. Pathologie : ${testCase.pathology.label}.`
   };
 }
 
-export function confirmDiagnosis(state, testCase) {
-  if (state.phase !== 'diagnostics' || !state.diagnosisId) {
-    return { ...state, message: 'Sélectionnez d’abord un diagnostic.' };
+export function confirmMicroorganism(state, testCase) {
+  if (state.phase !== 'diagnostics' || !state.selectedMicroorganismId) {
+    return { ...state, message: 'Sélectionnez d’abord un microorganisme.' };
   }
-  const choice = testCase.diagnosis.choices.find((item) => item.id === state.diagnosisId);
+  const microorganism = getMicroorganism(state.selectedMicroorganismId);
   return {
     ...state,
     phase: 'treatment',
-    message: `Diagnostic validé : ${choice.label}. Ouvrez l’armoire à pharmacie et choisissez la molécule en DCI.`
+    message: `Diagnostic validé : ${testCase.pathology.label} à ${microorganism.name}. Sélectionnez une ou plusieurs molécules dans l’armoire à pharmacie.`
   };
 }
 
-export function selectTreatment(state, testCase, medication) {
-  if (state.phase !== 'treatment') {
-    return { ...state, message: 'Validez d’abord le diagnostic avant de choisir un traitement.' };
+export function toggleTreatment(state, testCase, medication) {
+  if (state.phase !== 'treatment' || !medication) {
+    return { ...state, message: 'Validez d’abord le microorganisme avant de choisir un traitement.' };
   }
+  const selected = state.treatmentIds.includes(medication.id);
+  const treatmentIds = selected
+    ? state.treatmentIds.filter((id) => id !== medication.id)
+    : [...state.treatmentIds, medication.id];
   return {
     ...state,
-    treatmentId: medication.id,
+    treatmentIds,
+    message: selected
+      ? `${medication.dci} retiré de la prescription.`
+      : `${medication.dci} ajouté à la prescription. Vous pouvez sélectionner plusieurs molécules.`
+  };
+}
+
+export function confirmTreatment(state, testCase) {
+  if (state.phase !== 'treatment' || state.treatmentIds.length === 0) {
+    return { ...state, message: 'Sélectionnez au moins une molécule avant de valider la prescription.' };
+  }
+  const names = state.treatmentIds.map((id) => getMedication(id)?.dci || id).join(' + ');
+  return {
+    ...state,
     phase: 'evolution',
-    message: `${medication.dci} a été prescrit. Avancez de ${testCase.evolution.delayDays} jours pour observer l’évolution.`
+    message: `Prescription validée : ${names}. Avancez de ${testCase.evolution.delayDays} jours pour observer l’évolution.`
   };
 }
 
 export function evaluateOutcome(state, testCase) {
-  const diagnosisCorrect = state.diagnosisId === testCase.diagnosis.correctId;
-  const susceptibility = testCase.susceptibility[state.treatmentId] || 'unknown';
-  if (!diagnosisCorrect) {
+  const microorganismCorrect = state.selectedMicroorganismId === testCase.microorganismId;
+  const selected = new Set(state.treatmentIds);
+  const regimenMatches = (testCase.effectiveRegimens || []).some((regimen) => (
+    regimen.length === selected.size && regimen.every((id) => selected.has(id))
+  ));
+  const hasResistant = state.treatmentIds.some((id) => testCase.susceptibility[id] === 'resistant');
+  if (!microorganismCorrect || hasResistant) {
     return {
       status: 'aggrave',
-      susceptibility,
-      diagnosisCorrect,
+      microorganismCorrect,
+      regimenMatches,
+      hasResistant,
       text: testCase.evolution.aggravated
     };
   }
-  if (susceptibility === 'sensitive') {
+  if (regimenMatches) {
     return {
       status: 'ameliore',
-      susceptibility,
-      diagnosisCorrect,
+      microorganismCorrect,
+      regimenMatches,
+      hasResistant,
       text: testCase.evolution.improved
-    };
-  }
-  if (susceptibility === 'resistant') {
-    return {
-      status: 'aggrave',
-      susceptibility,
-      diagnosisCorrect,
-      text: testCase.evolution.aggravated
     };
   }
   return {
     status: 'stable',
-    susceptibility,
-    diagnosisCorrect,
+    microorganismCorrect,
+    regimenMatches,
+    hasResistant,
     text: testCase.evolution.stable
   };
 }
@@ -140,7 +161,7 @@ export function advanceTime(state, testCase) {
     phase: 'outcome',
     day,
     patientStatus: outcome.status,
-    history: [...state.history, { day, treatmentId: state.treatmentId, ...outcome }],
+    history: [...state.history, { day, treatmentIds: [...state.treatmentIds], ...outcome }],
     message: outcome.text
   };
 }
@@ -152,8 +173,8 @@ export function returnToLaboratory(state) {
   return {
     ...state,
     phase: 'diagnostics',
-    diagnosisId: null,
-    treatmentId: null,
-    message: 'Retour au laboratoire. Réalisez les examens manquants, puis reprenez le diagnostic et le traitement.'
+    selectedMicroorganismId: null,
+    treatmentIds: [],
+    message: 'Retour au laboratoire. Réalisez les examens manquants, puis identifiez de nouveau le microorganisme et la prescription.'
   };
 }

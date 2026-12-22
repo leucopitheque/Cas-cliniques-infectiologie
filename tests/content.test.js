@@ -4,13 +4,19 @@ import { readFileSync } from 'node:fs';
 import { cases } from '../cases/index.js';
 import { diagnostics } from '../data/diagnostics.js';
 import { medications } from '../data/medications.js';
-import { microorganisms, microorganismResult } from '../data/microorganisms.js';
+import {
+  getMicroorganism,
+  microorganismGroups,
+  microorganisms,
+  microorganismCultureResult,
+  microorganismGramResult
+} from '../data/microorganisms.js';
 import { cabinetArt, medicineBoxArt, microscopeArt, patientArt, pcrArt } from '../src/art.js';
 
 test('les identifiants et numéros de cas sont uniques et ordonnés', () => {
   const ids = cases.map((clinicalCase) => clinicalCase.id);
   assert.equal(new Set(ids).size, ids.length);
-  assert.deepEqual(cases.map((clinicalCase) => clinicalCase.number), [1, 2]);
+  assert.deepEqual(cases.map((clinicalCase) => clinicalCase.number), [1, 2, 3]);
 });
 
 test('chaque cas définit un résultat pour chaque diagnostic du catalogue', () => {
@@ -23,31 +29,38 @@ test('chaque cas définit un résultat pour chaque diagnostic du catalogue', () 
   }
 });
 
-test('le diagnostic correct appartient aux choix du cas', () => {
+test('chaque cas associe une pathologie à un microorganisme et à des schémas effectifs', () => {
   for (const clinicalCase of cases) {
-    const ids = clinicalCase.diagnosis.choices.map((choice) => choice.id);
-    assert.equal(new Set(ids).size, ids.length);
-    assert.ok(ids.includes(clinicalCase.diagnosis.correctId));
+    assert.equal(typeof clinicalCase.pathology.label, 'string');
+    assert.ok(getMicroorganism(clinicalCase.microorganismId));
+    assert.equal(typeof clinicalCase.treatmentDuration, 'string');
+    assert.ok(clinicalCase.effectiveRegimens.length > 0);
+    for (const regimen of clinicalCase.effectiveRegimens) {
+      assert.ok(regimen.length > 0);
+      for (const medicationId of regimen) {
+        assert.ok(medications.some((medication) => medication.id === medicationId));
+        assert.notEqual(clinicalCase.susceptibility[medicationId], 'resistant');
+      }
+    }
+    for (const medicationId of Object.keys(clinicalCase.susceptibility)) {
+      assert.ok(medications.some((medication) => medication.id === medicationId));
+      assert.ok(['sensitive', 'resistant'].includes(clinicalCase.susceptibility[medicationId]));
+    }
   }
 });
 
-test('les catalogues ont des identifiants uniques', () => {
+test('les catalogues ont des identifiants uniques et la banque contient les 19 bactéries', () => {
   const medicationIds = medications.map((medication) => medication.id);
   const diagnosticIds = diagnostics.map((diagnostic) => diagnostic.id);
   const microorganismIds = microorganisms.map((microorganism) => microorganism.id);
   assert.equal(new Set(medicationIds).size, medicationIds.length);
   assert.equal(new Set(diagnosticIds).size, diagnosticIds.length);
   assert.equal(new Set(microorganismIds).size, microorganismIds.length);
+  assert.equal(microorganisms.filter((microorganism) => microorganism.category === 'bacterie').length, 19);
+  assert.deepEqual(microorganismGroups.map((group) => group.category), ['bacterie', 'virus', 'parasite']);
 });
 
-test('les références des cas existent dans les catalogues', () => {
-  for (const clinicalCase of cases) {
-    assert.ok(microorganisms.some((microorganism) => microorganism.id === clinicalCase.microorganismId));
-    for (const medicationId of Object.keys(clinicalCase.susceptibility)) {
-      assert.ok(medications.some((medication) => medication.id === medicationId));
-      assert.ok(['sensitive', 'resistant'].includes(clinicalCase.susceptibility[medicationId]));
-    }
-  }
+test('les prérequis des diagnostics existent dans le catalogue', () => {
   for (const diagnostic of diagnostics) {
     for (const prerequisite of diagnostic.requiresAny || []) {
       assert.ok(diagnostics.some((item) => item.id === prerequisite));
@@ -55,24 +68,31 @@ test('les références des cas existent dans les catalogues', () => {
   }
 });
 
-test('la banque génère les résultats Gram, catalase et oxydase', () => {
-  assert.match(microorganismResult('e-coli', 'gram'), /Gram négatif/);
-  assert.match(microorganismResult('pseudomonas-aeruginosa', 'oxidase'), /Positif/);
-  assert.match(microorganismResult('chlamydia-trachomatis', 'catalase'), /Non applicable/);
-  for (const microorganism of microorganisms) {
-    assert.equal(typeof microorganismResult(microorganism.id, 'gram'), 'string');
-    assert.equal(typeof microorganismResult(microorganism.id, 'catalase'), 'string');
-    assert.equal(typeof microorganismResult(microorganism.id, 'oxidase'), 'string');
-  }
+test('la banque génère Gram et intègre catalase et oxydase dans la culture', () => {
+  assert.match(microorganismGramResult('e-coli'), /Gram négatif/);
+  assert.match(microorganismCultureResult('e-coli'), /Catalase : positif, oxydase : négatif/);
+  assert.match(microorganismGramResult('mycobacterium-tuberculosis'), /BAAR/);
+  assert.match(microorganismCultureResult('staphylococcus-aureus'), /Catalase : positif, oxydase : négatif/);
 });
 
-test('aucun indice de première intention n’est affiché dans l’interface', () => {
+test('catalase et oxydase ne sont pas des examens séparés et aucun indice de première intention n’est affiché', () => {
+  assert.equal(diagnostics.some((diagnostic) => diagnostic.id === 'catalase'), false);
+  assert.equal(diagnostics.some((diagnostic) => diagnostic.id === 'oxidase'), false);
   const source = readFileSync(new URL('../src/main.js', import.meta.url), 'utf8');
   assert.doesNotMatch(source, /1ère intention|firstLineMedicationId/);
 });
 
 test('les illustrations pixelisées produisent des SVG valides', () => {
-  const illustrations = [patientArt(), patientArt('aggrave'), microscopeArt(), pcrArt(), medicineBoxArt(), cabinetArt()];
+  const illustrations = [
+    patientArt(),
+    patientArt('aggrave'),
+    patientArt('stable', 'male', 'medium'),
+    patientArt('stable', 'female', 'dark'),
+    microscopeArt(),
+    pcrArt(),
+    medicineBoxArt(),
+    cabinetArt()
+  ];
   for (const illustration of illustrations) {
     assert.match(illustration, /^<svg /);
     assert.match(illustration, /<\/svg>$/);

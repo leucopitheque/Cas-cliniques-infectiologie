@@ -416,9 +416,21 @@ input:focus {
   max-height: 300px;
 }
 
-.diagnosis-list {
-  max-height: 180px;
+.microorganism-list {
+  max-height: 320px;
   margin-bottom: 12px;
+}
+
+.microorganism-group,
+.microorganism-subgroup {
+  margin-bottom: 12px;
+}
+
+.microorganism-group > h3,
+.microorganism-subgroup h4 {
+  margin: 8px 0;
+  color: var(--yellow);
+  font-size: 0.75rem;
 }
 
 .medication-list {
@@ -465,7 +477,7 @@ input:focus {
   background: #2b2740;
 }
 
-.diagnosis-choice {
+.microorganism-choice {
   justify-content: flex-start;
 }
 
@@ -590,6 +602,11 @@ summary {
   gap: 12px;
 }
 
+.confirm-treatment {
+  width: calc(100% - 24px);
+  margin: 12px;
+}
+
 footer {
   padding: 20px;
   color: var(--muted);
@@ -652,10 +669,60 @@ footer {
   <body>
     <div id="app"></div>
     <script>
+const microorganismGroups = [
+  {
+    id: 'bacteries',
+    label: 'Bactéries',
+    category: 'bacterie',
+    subgroups: [
+      { id: 'gram-negatif', label: 'Gram négatif' },
+      { id: 'gram-positif', label: 'Gram positif' },
+      { id: 'autre', label: 'Autre coloration / particularité' }
+    ]
+  },
+  { id: 'virus', label: 'Virus', category: 'virus', subgroups: [] },
+  { id: 'parasites', label: 'Parasites', category: 'parasite', subgroups: [] }
+];
+
 const microorganisms = [
+  {
+    id: 'campylobacter-jejuni',
+    name: 'Campylobacter jejuni',
+    category: 'bacterie',
+    gramGroup: 'gram-negatif',
+    morphology: 'Bacille courbé',
+    gram: 'Bacilles courbés à Gram négatif',
+    catalase: 'Positif',
+    oxidase: 'Positif',
+    typicalInfections: ['Gastro-entérite']
+  },
+  {
+    id: 'chlamydia-trachomatis',
+    name: 'Chlamydia trachomatis',
+    category: 'bacterie',
+    gramGroup: 'autre',
+    morphology: 'Bacille intracellulaire obligatoire',
+    gram: 'Non visible à la coloration de Gram',
+    catalase: 'Non applicable',
+    oxidase: 'Non applicable',
+    typicalInfections: ['Urétrite', 'Cervicite']
+  },
+  {
+    id: 'clostridioides-difficile',
+    name: 'Clostridioides difficile',
+    category: 'bacterie',
+    gramGroup: 'gram-positif',
+    morphology: 'Bacille anaérobie',
+    gram: 'Bacilles à Gram positif',
+    catalase: 'Négatif',
+    oxidase: 'Négatif',
+    typicalInfections: ['Colite associée aux antibiotiques']
+  },
   {
     id: 'e-coli',
     name: 'Escherichia coli',
+    category: 'bacterie',
+    gramGroup: 'gram-negatif',
     morphology: 'Bacille',
     gram: 'Bacilles à Gram négatif',
     catalase: 'Positif',
@@ -663,8 +730,120 @@ const microorganisms = [
     typicalInfections: ['Infections urinaires', 'Bactériémies d’origine digestive']
   },
   {
+    id: 'haemophilus-influenzae',
+    name: 'Haemophilus influenzae',
+    category: 'bacterie',
+    gramGroup: 'gram-negatif',
+    morphology: 'Coccobacille',
+    gram: 'Coccobacilles à Gram négatif',
+    catalase: 'Positif',
+    oxidase: 'Positif',
+    typicalInfections: ['Pneumonie', 'Meningite', 'Infections ORL']
+  },
+  {
+    id: 'helicobacter-pylori',
+    name: 'Helicobacter pylori',
+    category: 'bacterie',
+    gramGroup: 'gram-negatif',
+    morphology: 'Bacille courbé',
+    gram: 'Bacilles courbés à Gram négatif',
+    catalase: 'Positif',
+    oxidase: 'Positif',
+    typicalInfections: ['Gastrite', 'Ulcère gastroduodénal']
+  },
+  {
+    id: 'legionella-pneumophila',
+    name: 'Legionella pneumophila',
+    category: 'bacterie',
+    gramGroup: 'gram-negatif',
+    morphology: 'Bacille',
+    gram: 'Bacilles à Gram négatif, coloration difficile',
+    catalase: 'Positif',
+    oxidase: 'Positif',
+    typicalInfections: ['Légionellose', 'Pneumonie']
+  },
+  {
+    id: 'listeria-monocytogenes',
+    name: 'Listeria monocytogenes',
+    category: 'bacterie',
+    gramGroup: 'gram-positif',
+    morphology: 'Bacille',
+    gram: 'Bacilles à Gram positif',
+    catalase: 'Positif',
+    oxidase: 'Négatif',
+    typicalInfections: ['Meningite', 'Listériose gravidique']
+  },
+  {
+    id: 'mycobacterium-tuberculosis',
+    name: 'Mycobacterium tuberculosis',
+    category: 'bacterie',
+    gramGroup: 'autre',
+    morphology: 'Bacille BAAR',
+    gram: 'Non coloré classiquement ; BAAR à Ziehl-Neelsen ou auramine',
+    catalase: 'Positif',
+    oxidase: 'Négatif',
+    typicalInfections: ['Tuberculose pulmonaire', 'Tuberculose extrapulmonaire', 'Tuberculose miliaire']
+  },
+  {
+    id: 'neisseria-gonorrhoeae',
+    name: 'Neisseria gonorrhoeae',
+    category: 'bacterie',
+    gramGroup: 'gram-negatif',
+    morphology: 'Diplocoques',
+    gram: 'Diplocoques à Gram négatif',
+    catalase: 'Positif',
+    oxidase: 'Positif',
+    typicalInfections: ['Urétrite', 'Cervicite']
+  },
+  {
+    id: 'neisseria-meningitidis',
+    name: 'Neisseria meningitidis',
+    category: 'bacterie',
+    gramGroup: 'gram-negatif',
+    morphology: 'Diplocoques',
+    gram: 'Diplocoques à Gram négatif',
+    catalase: 'Positif',
+    oxidase: 'Positif',
+    typicalInfections: ['Meningite', 'Méningococcémie']
+  },
+  {
+    id: 'pseudomonas-aeruginosa',
+    name: 'Pseudomonas aeruginosa',
+    category: 'bacterie',
+    gramGroup: 'gram-negatif',
+    morphology: 'Bacille',
+    gram: 'Bacilles à Gram négatif',
+    catalase: 'Positif',
+    oxidase: 'Positif',
+    typicalInfections: ['Infections nosocomiales', 'Infections pulmonaires']
+  },
+  {
+    id: 'salmonella-spp',
+    name: 'Salmonella spp',
+    category: 'bacterie',
+    gramGroup: 'gram-negatif',
+    morphology: 'Bacille',
+    gram: 'Bacilles à Gram négatif',
+    catalase: 'Positif',
+    oxidase: 'Négatif',
+    typicalInfections: ['Gastro-entérite', 'Bactériémie']
+  },
+  {
+    id: 'shigella-spp',
+    name: 'Shigella spp',
+    category: 'bacterie',
+    gramGroup: 'gram-negatif',
+    morphology: 'Bacille',
+    gram: 'Bacilles à Gram négatif',
+    catalase: 'Positif',
+    oxidase: 'Négatif',
+    typicalInfections: ['Dysenterie']
+  },
+  {
     id: 'staphylococcus-aureus',
     name: 'Staphylococcus aureus',
+    category: 'bacterie',
+    gramGroup: 'gram-positif',
     morphology: 'Cocci en amas',
     gram: 'Cocci à Gram positif en amas',
     catalase: 'Positif',
@@ -672,35 +851,21 @@ const microorganisms = [
     typicalInfections: ['Endocardite', 'Bactériémie', 'Infections cutanées']
   },
   {
-    id: 'staphylococcus-epidermidis',
-    name: 'Staphylococcus epidermidis',
-    morphology: 'Cocci en amas',
-    gram: 'Cocci à Gram positif en amas',
-    catalase: 'Positif',
-    oxidase: 'Négatif',
-    typicalInfections: ['Endocardite sur matériel', 'Infections de cathéter']
-  },
-  {
-    id: 'staphylococcus-saprophyticus',
-    name: 'Staphylococcus saprophyticus',
-    morphology: 'Cocci en amas',
-    gram: 'Cocci à Gram positif en amas',
-    catalase: 'Positif',
-    oxidase: 'Négatif',
-    typicalInfections: ['Cystite de la jeune femme']
-  },
-  {
-    id: 'enterococcus-faecalis',
-    name: 'Enterococcus faecalis',
-    morphology: 'Cocci en paires ou chaînettes',
-    gram: 'Cocci à Gram positif en paires ou chaînettes',
+    id: 'streptococcus-agalactiae',
+    name: 'Streptococcus agalactiae',
+    category: 'bacterie',
+    gramGroup: 'gram-positif',
+    morphology: 'Cocci en chaînettes',
+    gram: 'Cocci à Gram positif en chaînettes',
     catalase: 'Négatif',
     oxidase: 'Négatif',
-    typicalInfections: ['Endocardite', 'Infections urinaires']
+    typicalInfections: ['Sepsis néonatal', 'Infections du post-partum']
   },
   {
     id: 'streptococcus-pneumoniae',
     name: 'Streptococcus pneumoniae',
+    category: 'bacterie',
+    gramGroup: 'gram-positif',
     morphology: 'Diplocoques',
     gram: 'Diplocoques à Gram positif',
     catalase: 'Négatif',
@@ -710,6 +875,8 @@ const microorganisms = [
   {
     id: 'streptococcus-pyogenes',
     name: 'Streptococcus pyogenes',
+    category: 'bacterie',
+    gramGroup: 'gram-positif',
     morphology: 'Cocci en chaînettes',
     gram: 'Cocci à Gram positif en chaînettes',
     catalase: 'Négatif',
@@ -717,58 +884,15 @@ const microorganisms = [
     typicalInfections: ['Angine', 'Infections cutanées']
   },
   {
-    id: 'pseudomonas-aeruginosa',
-    name: 'Pseudomonas aeruginosa',
-    morphology: 'Bacille',
-    gram: 'Bacilles à Gram négatif',
-    catalase: 'Positif',
-    oxidase: 'Positif',
-    typicalInfections: ['Infections nosocomiales', 'Infections pulmonaires']
-  },
-  {
-    id: 'klebsiella-pneumoniae',
-    name: 'Klebsiella pneumoniae',
-    morphology: 'Bacille',
-    gram: 'Bacilles à Gram négatif',
-    catalase: 'Positif',
-    oxidase: 'Négatif',
-    typicalInfections: ['Pneumonie', 'Infections urinaires']
-  },
-  {
-    id: 'proteus-mirabilis',
-    name: 'Proteus mirabilis',
-    morphology: 'Bacille',
-    gram: 'Bacilles à Gram négatif',
-    catalase: 'Positif',
-    oxidase: 'Négatif',
-    typicalInfections: ['Infections urinaires']
-  },
-  {
-    id: 'neisseria-gonorrhoeae',
-    name: 'Neisseria gonorrhoeae',
-    morphology: 'Diplocoques',
-    gram: 'Diplocoques à Gram négatif',
-    catalase: 'Positif',
-    oxidase: 'Positif',
-    typicalInfections: ['Urétrite', 'Cervicite']
-  },
-  {
-    id: 'mycobacterium-tuberculosis',
-    name: 'Mycobacterium tuberculosis',
-    morphology: 'Bacille acido-alcoolo-résistant',
-    gram: 'Non coloré classiquement, bacille acido-alcoolo-résistant',
-    catalase: 'Positif',
-    oxidase: 'Négatif',
-    typicalInfections: ['Tuberculose pulmonaire', 'Tuberculose disséminée']
-  },
-  {
-    id: 'chlamydia-trachomatis',
-    name: 'Chlamydia trachomatis',
-    morphology: 'Bacille intracellulaire obligatoire',
-    gram: 'Non visible à la coloration de Gram',
+    id: 'treponema-pallidum',
+    name: 'Treponema pallidum',
+    category: 'bacterie',
+    gramGroup: 'autre',
+    morphology: 'Spirochète',
+    gram: 'Non visible classiquement à la coloration de Gram',
     catalase: 'Non applicable',
     oxidase: 'Non applicable',
-    typicalInfections: ['Urétrite', 'Cervicite']
+    typicalInfections: ['Syphilis']
   }
 ];
 
@@ -776,17 +900,16 @@ function getMicroorganism(id) {
   return microorganisms.find((microorganism) => microorganism.id === id);
 }
 
-function microorganismResult(microorganismId, testId) {
+function microorganismGramResult(microorganismId) {
   const microorganism = getMicroorganism(microorganismId);
-  const labels = {
-    gram: 'Coloration de Gram',
-    catalase: 'Test de catalase',
-    oxidase: 'Test d’oxydase'
-  };
-  if (!microorganism || !labels[testId]) {
-    throw new Error(`Résultat microbiologique inconnu : ${microorganismId}/${testId}`);
-  }
-  return `${labels[testId]} : ${microorganism[testId]}.`;
+  if (!microorganism) throw new Error(`Microorganisme inconnu : ${microorganismId}`);
+  return `Coloration de Gram : ${microorganism.gram}.`;
+}
+
+function microorganismCultureResult(microorganismId) {
+  const microorganism = getMicroorganism(microorganismId);
+  if (!microorganism) throw new Error(`Microorganisme inconnu : ${microorganismId}`);
+  return `Culture positive à ${microorganism.name}. ${microorganism.gram}. Catalase : ${microorganism.catalase.toLowerCase()}, oxydase : ${microorganism.oxidase.toLowerCase()}.`;
 }
 
 
@@ -816,7 +939,7 @@ const diagnostics = [
     id: 'culture',
     name: 'Culture',
     family: 'Culture microbiologique',
-    description: 'Isolation et identification d’un micro-organisme.',
+    description: 'Isolation, identification et antibiogramme d’un micro-organisme.',
     icon: 'culture'
   },
   {
@@ -825,22 +948,6 @@ const diagnostics = [
     family: 'Coloration',
     description: 'Observation de la morphologie et de la coloration des bactéries.',
     icon: 'microscope',
-    requiresAny: ['ecbu', 'culture', 'hemocultures']
-  },
-  {
-    id: 'catalase',
-    name: 'Test de catalase',
-    family: 'Biochimie bactérienne',
-    description: 'Recherche de l’enzyme catalase.',
-    icon: 'test',
-    requiresAny: ['ecbu', 'culture', 'hemocultures']
-  },
-  {
-    id: 'oxidase',
-    name: 'Test d’oxydase',
-    family: 'Biochimie bactérienne',
-    description: 'Recherche de l’enzyme cytochrome c oxydase.',
-    icon: 'test',
     requiresAny: ['ecbu', 'culture', 'hemocultures']
   },
   {
@@ -860,9 +967,9 @@ const diagnostics = [
   },
   {
     id: 'pcr',
-    name: 'PCR',
+    name: 'PCR / biologie moléculaire',
     family: 'Biologie moléculaire',
-    description: 'Détection d’un acide nucléique ciblé.',
+    description: 'Détection d’un acide nucléique : ARN16S, qPCR ou séquençage selon le cas.',
     icon: 'pcr'
   },
   {
@@ -874,10 +981,17 @@ const diagnostics = [
   },
   {
     id: 'ziehl-neelsen',
-    name: 'Ziehl-Neelsen',
+    name: 'Ziehl-Neelsen / auramine',
     family: 'Coloration',
     description: 'Recherche de bacilles acido-alcoolo-résistants.',
     icon: 'microscope'
+  },
+  {
+    id: 'idr-tuberculine',
+    name: 'IDR à la tuberculine',
+    family: 'Test indirect',
+    description: 'Tubercul-test à lire à 72 h, avec faux positifs et faux négatifs possibles.',
+    icon: 'test'
   },
   {
     id: 'echocardiographie',
@@ -911,8 +1025,11 @@ const medications = [
   { id: 'metronidazole', dci: 'Métronidazole', pharmacologicalClass: 'Antibactérien et antiparasitaire', chemicalClass: 'Nitroimidazoles' },
   { id: 'vancomycine', dci: 'Vancomycine', pharmacologicalClass: 'Antibactérien', chemicalClass: 'Glycopeptides' },
   { id: 'daptomycine', dci: 'Daptomycine', pharmacologicalClass: 'Antibactérien', chemicalClass: 'Lipopeptides' },
-  { id: 'rifampicine', dci: 'Rifampicine', pharmacologicalClass: 'Antibactérien', chemicalClass: 'Rifamycines' },
   { id: 'gentamycine', dci: 'Gentamycine', pharmacologicalClass: 'Antibactérien', chemicalClass: 'Aminosides' },
+  { id: 'rifampicine', dci: 'Rifampicine', pharmacologicalClass: 'Antituberculeux', chemicalClass: 'Rifamycines' },
+  { id: 'isoniazide', dci: 'Isoniazide', pharmacologicalClass: 'Antituberculeux', chemicalClass: 'Hydrazides' },
+  { id: 'pyrazinamide', dci: 'Pyrazinamide', pharmacologicalClass: 'Antituberculeux', chemicalClass: 'Pyrazinamide' },
+  { id: 'ethambutol', dci: 'Ethambutol', pharmacologicalClass: 'Antituberculeux', chemicalClass: 'Éthanolamines' },
   { id: 'fluconazole', dci: 'Fluconazole', pharmacologicalClass: 'Antifongique', chemicalClass: 'Azolés' },
   { id: 'itraconazole', dci: 'Itraconazole', pharmacologicalClass: 'Antifongique', chemicalClass: 'Azolés' },
   { id: 'amphotericine-b', dci: 'Amphotéricine B', pharmacologicalClass: 'Antifongique', chemicalClass: 'Polyènes' },
@@ -923,24 +1040,7 @@ const medications = [
   { id: 'albendazole', dci: 'Albendazole', pharmacologicalClass: 'Antiparasitaire', chemicalClass: 'Benzimidazoles' },
   { id: 'ivermectine', dci: 'Ivermectine', pharmacologicalClass: 'Antiparasitaire', chemicalClass: 'Avermectines' },
   { id: 'praziquantel', dci: 'Praziquantel', pharmacologicalClass: 'Antiparasitaire', chemicalClass: 'Pyrazinoisoquinolines' },
-  { id: 'chloroquine', dci: 'Chloroquine', pharmacologicalClass: 'Antiparasitaire', chemicalClass: '4-aminoquinolines' },
-  { id: 'paracetamol', dci: 'Paracétamol', pharmacologicalClass: 'Antalgique', chemicalClass: 'Anilides' },
-  { id: 'ibuprofene', dci: 'Ibuprofène', pharmacologicalClass: 'Anti-inflammatoire', chemicalClass: 'AINS propioniques' },
-  { id: 'aspirine', dci: 'Aspirine', pharmacologicalClass: 'Anti-inflammatoire', chemicalClass: 'Salicylés' },
-  { id: 'omeprazole', dci: 'Oméprazole', pharmacologicalClass: 'Anti-ulcéreux', chemicalClass: 'Inhibiteurs de la pompe à protons' },
-  { id: 'amlodipine', dci: 'Amlodipine', pharmacologicalClass: 'Antihypertenseur', chemicalClass: 'Inhibiteurs calciques' },
-  { id: 'losartan', dci: 'Losartan', pharmacologicalClass: 'Antihypertenseur', chemicalClass: 'Sartans' },
-  { id: 'atorvastatine', dci: 'Atorvastatine', pharmacologicalClass: 'Hypolipidémiant', chemicalClass: 'Statines' },
-  { id: 'metformine', dci: 'Metformine', pharmacologicalClass: 'Antidiabétique', chemicalClass: 'Biguanides' },
-  { id: 'insuline-humaine', dci: 'Insuline humaine', pharmacologicalClass: 'Antidiabétique', chemicalClass: 'Insulines' },
-  { id: 'salbutamol', dci: 'Salbutamol', pharmacologicalClass: 'Bronchodilatateur', chemicalClass: 'Bêta-2 mimétiques' },
-  { id: 'prednisone', dci: 'Prednisone', pharmacologicalClass: 'Anti-inflammatoire', chemicalClass: 'Corticoïdes' },
-  { id: 'sertraline', dci: 'Sertraline', pharmacologicalClass: 'Antidépresseur', chemicalClass: 'ISRS' },
-  { id: 'levothyroxine', dci: 'Lévothyroxine', pharmacologicalClass: 'Hormone thyroïdienne', chemicalClass: 'Hormones thyroïdiennes' },
-  { id: 'furosemide', dci: 'Furosémide', pharmacologicalClass: 'Diurétique', chemicalClass: 'Diurétiques de l’anse' },
-  { id: 'spironolactone', dci: 'Spironolactone', pharmacologicalClass: 'Diurétique', chemicalClass: 'Antialdostérones' },
-  { id: 'heparine', dci: 'Héparine', pharmacologicalClass: 'Anticoagulant', chemicalClass: 'Héparines' },
-  { id: 'warfarine', dci: 'Warfarine', pharmacologicalClass: 'Anticoagulant', chemicalClass: 'Antivitamines K' }
+  { id: 'chloroquine', dci: 'Chloroquine', pharmacologicalClass: 'Antiparasitaire', chemicalClass: '4-aminoquinolines' }
 ];
 
 function getMedication(id) {
@@ -960,27 +1060,19 @@ const cystitisCase = {
   level: 'Débutant',
   duration: '10 minutes',
   introduction: 'Léa, 30 ans, consulte pour des brûlures urinaires depuis deux jours. Elle n’a ni fièvre ni douleur lombaire.',
+  pathology: { id: 'cystite', label: 'Cystite aiguë simple' },
   microorganismId: 'e-coli',
   patient: {
     name: 'Léa',
     age: 30,
     sex: 'female',
+    skin: 'light',
     presentation: 'Brûlures en fin de miction, envies fréquentes d’uriner et gêne pelvienne. Pas de fièvre.',
     symptoms: [
       'Brûlures urinaires',
       'Pollakiurie',
       'Gêne pelvienne',
       'Pas de fièvre'
-    ]
-  },
-  diagnosis: {
-    correctId: 'cystite-e-coli',
-    choices: [
-      { id: 'cystite-e-coli', label: 'Cystite à Escherichia coli' },
-      { id: 'pyelonephrite', label: 'Pyélonéphrite aiguë' },
-      { id: 'uretrite-chlamydia', label: 'Urétrite à Chlamydia' },
-      { id: 'candidose', label: 'Candidose vulvovaginale' },
-      { id: 'lithiase', label: 'Lithiase urinaire' }
     ]
   },
   diagnostics: {
@@ -998,20 +1090,12 @@ const cystitisCase = {
       helpful: false
     },
     culture: {
-      result: 'Culture positive à E. coli. L’identification bactérienne est confirmée.',
+      result: microorganismCultureResult('e-coli'),
       helpful: true,
       reveals: ['bacterie']
     },
     gram: {
-      result: microorganismResult('e-coli', 'gram'),
-      helpful: true
-    },
-    catalase: {
-      result: microorganismResult('e-coli', 'catalase'),
-      helpful: true
-    },
-    oxidase: {
-      result: microorganismResult('e-coli', 'oxidase'),
+      result: microorganismGramResult('e-coli'),
       helpful: true
     },
     antibiogramme: {
@@ -1035,6 +1119,10 @@ const cystitisCase = {
       result: 'Négatif. Aucun bacille acido-alcoolo-résistant n’est mis en évidence.',
       helpful: false
     },
+    'idr-tuberculine': {
+      result: 'IDR non contributive dans ce contexte urinaire.',
+      helpful: false
+    },
     echocardiographie: {
       result: 'Pas de végétation valvulaire ni d’anomalie significative.',
       helpful: false
@@ -1047,10 +1135,15 @@ const cystitisCase = {
     amoxicilline: 'resistant',
     cefaleaxine: 'resistant'
   },
+  effectiveRegimens: [
+    ['nitrofurantoine'],
+    ['pivmecillinam']
+  ],
+  treatmentDuration: 'Fosfomycine trométamol : dose unique ; nitrofurantoïne ou pivmécillinam : 3 jours.',
   evolution: {
     delayDays: 3,
-    improved: 'Après 3 jours, les brûlures disparaissent et Léa se sent mieux. Le bon diagnostic et le bon antibiotique ont été choisis.',
-    aggravated: 'Après 3 jours, les symptômes persistent ou s’aggravent. Le choix diagnostique ou antibiotique n’était pas adapté.',
+    improved: 'Après 3 jours, les brûlures disparaissent et Léa se sent mieux. Le bon microorganisme et le bon antibiotique ont été choisis.',
+    aggravated: 'Après 3 jours, les symptômes persistent ou s’aggravent. Le microorganisme ou l’antibiotique choisi n’était pas adapté.',
     stable: 'Après 3 jours, l’état de Léa ne s’améliore pas. Le traitement choisi ne cible pas efficacement l’infection.'
   },
   debrief: 'Pour une cystite simple de la femme, les recommandations SPILF/GPIP retiennent notamment la fosfomycine trométamol en dose unique, le pivmécillinam ou la nitrofurantoïne. L’ECBU confirme l’infection et l’antibiogramme guide l’adaptation. Cette souche étant résistante à la fosfomycine, un choix empirique peut échouer. Les fluoroquinolones ne sont pas recommandées dans cette indication.'
@@ -1064,28 +1157,20 @@ const endocarditisCase = {
   title: 'Endocardite infectieuse',
   level: 'Avancé',
   duration: '15 minutes',
-  introduction: 'Claire, 58 ans, consulte pour une fièvre et une fatigue depuis une semaine. Un nouveau souffle aortique est audible et elle se plaint d’essoufflement.',
+  introduction: 'Marc, 62 ans, consulte pour une fièvre et une fatigue depuis une semaine. Un nouveau souffle aortique est audible et il se plaint d’essoufflement.',
+  pathology: { id: 'endocardite', label: 'Endocardite infectieuse' },
   microorganismId: 'staphylococcus-aureus',
   patient: {
-    name: 'Claire',
-    age: 58,
-    sex: 'female',
+    name: 'Marc',
+    age: 62,
+    sex: 'male',
+    skin: 'medium',
     presentation: 'Fièvre depuis une semaine, fatigue, essoufflement et nouveau souffle aortique.',
     symptoms: [
       'Fièvre',
       'Fatigue',
       'Essoufflement',
       'Nouveau souffle aortique'
-    ]
-  },
-  diagnosis: {
-    correctId: 'endocardite-staphylocoque',
-    choices: [
-      { id: 'endocardite-staphylocoque', label: 'Endocardite à Staphylococcus aureus' },
-      { id: 'pneumonie-bacterienne', label: 'Pneumonie bactérienne' },
-      { id: 'pyelonephrite', label: 'Pyélonéphrite aiguë' },
-      { id: 'endocardite-non-infectieuse', label: 'Endocardite non infectieuse' },
-      { id: 'sepsis-urinaire', label: 'Sepsis d’origine urinaire' }
     ]
   },
   diagnostics: {
@@ -1103,20 +1188,12 @@ const endocarditisCase = {
       reveals: ['bacterie']
     },
     culture: {
-      result: 'Culture sanguine positive à Staphylococcus aureus.',
+      result: microorganismCultureResult('staphylococcus-aureus'),
       helpful: true,
       reveals: ['bacterie']
     },
     gram: {
-      result: microorganismResult('staphylococcus-aureus', 'gram'),
-      helpful: true
-    },
-    catalase: {
-      result: microorganismResult('staphylococcus-aureus', 'catalase'),
-      helpful: true
-    },
-    oxidase: {
-      result: microorganismResult('staphylococcus-aureus', 'oxidase'),
+      result: microorganismGramResult('staphylococcus-aureus'),
       helpful: true
     },
     antibiogramme: {
@@ -1140,6 +1217,10 @@ const endocarditisCase = {
       result: 'Négatif. Aucun bacille acido-alcoolo-résistant n’est mis en évidence.',
       helpful: false
     },
+    'idr-tuberculine': {
+      result: 'IDR non contributive pour cette endocardite.',
+      helpful: false
+    },
     echocardiographie: {
       result: 'Végétation sur la valve aortique avec régurgitation associée. L’atteinte valvulaire est confirmée.',
       helpful: true,
@@ -1150,23 +1231,128 @@ const endocarditisCase = {
     oxacilline: 'resistant',
     vancomycine: 'sensitive'
   },
+  effectiveRegimens: [
+    ['vancomycine']
+  ],
+  treatmentDuration: 'Vancomycine : 4 semaines pour une valve native non compliquée selon SPILF/GPIP 2025, à adapter aux complications.',
   evolution: {
     delayDays: 7,
-    improved: 'Après 7 jours, la fièvre diminue et Claire se sent mieux. Le diagnostic et le traitement adapté ont été choisis.',
-    aggravated: 'Après 7 jours, la fièvre persiste ou s’aggrave. Le diagnostic ou l’antibiotique choisi n’était pas adapté.',
-    stable: 'Après 7 jours, l’état de Claire ne s’améliore pas. Le traitement choisi ne contrôle pas l’infection.'
+    improved: 'Après 7 jours, la fièvre diminue et Marc se sent mieux. Le diagnostic et le traitement adapté ont été choisis.',
+    aggravated: 'Après 7 jours, la fièvre persiste ou s’aggrave. Le microorganisme ou l’antibiotique choisi n’était pas adapté.',
+    stable: 'Après 7 jours, l’état de Marc ne s’améliore pas. Le traitement choisi ne contrôle pas l’infection.'
   },
-  debrief: 'Les recommandations ESC 2023 recommandent trois séries d’hémocultures avant les antibiotiques si cela ne retarde pas le traitement, puis une échocardiographie transthoracique et souvent œsophagienne. Le diagnostic repose sur les critères de Duke modifiés. Pour une endocardite à MRSA sur valve native, la vancomycine est le traitement de référence. La durée dépend de la valve et des complications ; la SPILF/GPIP 2025 indique 4 semaines pour une valve native non compliquée. Un avis cardiologique et chirurgical est nécessaire en cas de complication.'
+  debrief: 'Les recommandations ESC 2023 recommandent trois séries d’hémocultures avant les antibiotiques si cela ne retarde pas le traitement, puis une échocardiographie transthoracique et souvent œsophagienne. Le diagnostic repose sur les critères de Duke modifiés. Pour une endocardite à MRSA sur valve native, la vancomycine est le traitement de référence. La durée dépend de la valve et des complications ; un avis cardiologique et chirurgical est nécessaire en cas de complication.'
+};
+
+
+
+const tuberculosisCase = {
+  id: 'tuberculose-pulmonaire',
+  number: 3,
+  title: 'Tuberculose pulmonaire',
+  level: 'Avancé',
+  duration: '20 minutes',
+  introduction: 'Amina, 29 ans, consulte pour une toux depuis trois semaines, de la fièvre, des sueurs nocturnes et un amaigrissement.',
+  pathology: { id: 'tuberculose-pulmonaire', label: 'Tuberculose pulmonaire' },
+  microorganismId: 'mycobacterium-tuberculosis',
+  patient: {
+    name: 'Amina',
+    age: 29,
+    sex: 'female',
+    skin: 'dark',
+    presentation: 'Toux depuis trois semaines, fièvre, sueurs nocturnes et amaigrissement.',
+    symptoms: [
+      'Toux prolongée',
+      'Fièvre',
+      'Sueurs nocturnes',
+      'Amaigrissement'
+    ]
+  },
+  diagnostics: {
+    'trod-urinaire': {
+      result: 'Négatif. Ce test n’explore pas une tuberculose.',
+      helpful: false
+    },
+    ecbu: {
+      result: 'Négatif. Il n’y a pas d’argument pour une infection urinaire.',
+      helpful: false
+    },
+    hemocultures: {
+      result: 'Négatives. Pas de bactériémie mise en évidence.',
+      helpful: false
+    },
+    culture: {
+      result: 'Culture sur Lowenstein-Jensen, Coltesos ou gélose au sang, ou Milieu de Middlebrook liquide à 37 °C : croissance lente en plusieurs semaines à Mycobacterium tuberculosis. La culture permet l’antibiogramme.',
+      helpful: true,
+      reveals: ['bacterie']
+    },
+    gram: {
+      result: microorganismGramResult('mycobacterium-tuberculosis'),
+      helpful: false
+    },
+    antibiogramme: {
+      result: 'M. tuberculosis sensible à la rifampicine, à l’isoniazide, au pyrazinamide et à l’éthambutol.',
+      helpful: true,
+      reveals: ['resistance']
+    },
+    'observation-directe': {
+      result: 'Examen direct sans coloration non contributif.',
+      helpful: false
+    },
+    pcr: {
+      result: 'PCR ARN16S positive pour une mycobactérie. qPCR / séquençage : identification de M. tuberculosis et sensibilité à la rifampicine.',
+      helpful: true,
+      reveals: ['bacterie']
+    },
+    serologie: {
+      result: 'Négative. Les tests sérologiques ne confirment pas la tuberculose.',
+      helpful: false
+    },
+    'ziehl-neelsen': {
+      result: 'Positif : bacilles droits légèrement incurvés, BAAR à Ziehl-Neelsen ou auramine.',
+      helpful: true,
+      reveals: ['baar']
+    },
+    'idr-tuberculine': {
+      result: 'Induration à 72 h. Test indirect : faux positifs possibles avec le BCG ou d’autres mycobactéries, faux négatifs possibles dans la tuberculose miliaire ou l’immunosuppression.',
+      helpful: false
+    },
+    echocardiographie: {
+      result: 'Pas de végétation valvulaire.',
+      helpful: false
+    }
+  },
+  susceptibility: {
+    rifampicine: 'sensitive',
+    isoniazide: 'sensitive',
+    pyrazinamide: 'sensitive',
+    ethambutol: 'sensitive'
+  },
+  effectiveRegimens: [
+    ['rifampicine', 'isoniazide', 'pyrazinamide', 'ethambutol']
+  ],
+  treatmentDuration: '2 mois de rifampicine + isoniazide + pyrazinamide + ethambutol, puis 4 mois de rifampicine + isoniazide (2HRZE/4HR).',
+  evolution: {
+    delayDays: 14,
+    improved: 'Après 14 jours, la toux et la fièvre diminuent et Amina se sent mieux. Le diagnostic et l’association antituberculeuse ont été choisis.',
+    aggravated: 'Après 14 jours, les symptômes persistent ou s’aggravent. Le microorganisme ou l’association antituberculeuse choisie n’était pas adaptée.',
+    stable: 'Après 14 jours, l’état d’Amina ne s’améliore pas. L’association choisie ne contrôle pas l’infection.'
+  },
+  debrief: 'Mycobacterium tuberculosis est un pathogène humain exclusif. La primo-infection tuberculinique peut être asymptomatique. La forme pulmonaire est souvent silencieuse au début ; les formes extrapulmonaires peuvent toucher les méninges, les os ou le péricarde, et la forme miliaire correspond à une dissémination hématogène généralisée. La transmission est aérienne par gouttelettes, avec un seuil contaminant bas d’environ 100 bacilles selon les cours. Le diagnostic combine examen direct BAAR à Ziehl-Neelsen ou auramine, culture sur milieux spécifiques avec antibiogramme et biologie moléculaire ARN16S, qPCR ou séquençage. L’IDR à la tuberculine est indirect et peut être faux positif avec le BCG ou d’autres mycobactéries, ou faux négatif dans la tuberculose miliaire ou l’immunosuppression. Des résistances à de nombreux antibiotiques et antiseptiques sont possibles ; l’antibiogramme guide le schéma. Prévention : diagnostic précoce, isolement, EPI et observance. Le BCG, préparé à partir de M. bovis attenué, ne prévient pas la transmission mais réduit les formes graves neurologiques et miliaires de l’enfant.'
 };
 
 
 
 
-const cases = [cystitisCase, endocarditisCase];
+
+const cases = [cystitisCase, endocarditisCase, tuberculosisCase];
 
 function getCase(id) {
   return cases.find((clinicalCase) => clinicalCase.id === id);
 }
+
+
+
 
 
 function createInitialState(testCase) {
@@ -1174,8 +1360,8 @@ function createInitialState(testCase) {
     caseId: testCase.id,
     phase: 'presentation',
     results: [],
-    diagnosisId: null,
-    treatmentId: null,
+    selectedMicroorganismId: null,
+    treatmentIds: [],
     patientStatus: 'stable',
     day: 0,
     history: [],
@@ -1187,7 +1373,7 @@ function beginDiagnostics(state) {
   return {
     ...state,
     phase: 'diagnostics',
-    message: 'À vous de jouer : choisissez les examens utiles, puis validez votre diagnostic.'
+    message: 'À vous de jouer : choisissez les examens utiles, puis identifiez le microorganisme.'
   };
 }
 
@@ -1209,7 +1395,8 @@ function performDiagnostic(state, testCase, diagnostic) {
   const prerequisites = diagnostic.requiresAny || [];
   const prerequisiteMet = prerequisites.length === 0 || prerequisites.some((requiredTest) => hasBacterialResult(state, requiredTest));
   if (!prerequisiteMet) {
-    return { ...state, message: `Cet examen nécessite d’abord : ${prerequisites.join(' ou ')}.` };
+    const labels = prerequisites.map((testId) => getDiagnostic(testId)?.name || testId);
+    return { ...state, message: `Cet examen nécessite d’abord : ${labels.join(' ou ')}.` };
   }
   const outcome = testCase.diagnostics[diagnostic.id];
   if (!outcome) {
@@ -1229,73 +1416,89 @@ function performDiagnostic(state, testCase, diagnostic) {
   };
 }
 
-function setDiagnosis(state, testCase, diagnosisId) {
-  const choice = testCase.diagnosis.choices.find((item) => item.id === diagnosisId);
-  if (!choice || state.phase !== 'diagnostics') {
+function selectMicroorganism(state, testCase, microorganismId) {
+  const microorganism = getMicroorganism(microorganismId);
+  if (!microorganism || state.phase !== 'diagnostics') {
     return state;
   }
   return {
     ...state,
-    diagnosisId,
-    message: `Diagnostic sélectionné : ${choice.label}. Vous pouvez le valider ou continuer les examens.`
+    selectedMicroorganismId: microorganismId,
+    message: `Microorganisme sélectionné : ${microorganism.name}. Pathologie : ${testCase.pathology.label}.`
   };
 }
 
-function confirmDiagnosis(state, testCase) {
-  if (state.phase !== 'diagnostics' || !state.diagnosisId) {
-    return { ...state, message: 'Sélectionnez d’abord un diagnostic.' };
+function confirmMicroorganism(state, testCase) {
+  if (state.phase !== 'diagnostics' || !state.selectedMicroorganismId) {
+    return { ...state, message: 'Sélectionnez d’abord un microorganisme.' };
   }
-  const choice = testCase.diagnosis.choices.find((item) => item.id === state.diagnosisId);
+  const microorganism = getMicroorganism(state.selectedMicroorganismId);
   return {
     ...state,
     phase: 'treatment',
-    message: `Diagnostic validé : ${choice.label}. Ouvrez l’armoire à pharmacie et choisissez la molécule en DCI.`
+    message: `Diagnostic validé : ${testCase.pathology.label} à ${microorganism.name}. Sélectionnez une ou plusieurs molécules dans l’armoire à pharmacie.`
   };
 }
 
-function selectTreatment(state, testCase, medication) {
-  if (state.phase !== 'treatment') {
-    return { ...state, message: 'Validez d’abord le diagnostic avant de choisir un traitement.' };
+function toggleTreatment(state, testCase, medication) {
+  if (state.phase !== 'treatment' || !medication) {
+    return { ...state, message: 'Validez d’abord le microorganisme avant de choisir un traitement.' };
   }
+  const selected = state.treatmentIds.includes(medication.id);
+  const treatmentIds = selected
+    ? state.treatmentIds.filter((id) => id !== medication.id)
+    : [...state.treatmentIds, medication.id];
   return {
     ...state,
-    treatmentId: medication.id,
+    treatmentIds,
+    message: selected
+      ? `${medication.dci} retiré de la prescription.`
+      : `${medication.dci} ajouté à la prescription. Vous pouvez sélectionner plusieurs molécules.`
+  };
+}
+
+function confirmTreatment(state, testCase) {
+  if (state.phase !== 'treatment' || state.treatmentIds.length === 0) {
+    return { ...state, message: 'Sélectionnez au moins une molécule avant de valider la prescription.' };
+  }
+  const names = state.treatmentIds.map((id) => getMedication(id)?.dci || id).join(' + ');
+  return {
+    ...state,
     phase: 'evolution',
-    message: `${medication.dci} a été prescrit. Avancez de ${testCase.evolution.delayDays} jours pour observer l’évolution.`
+    message: `Prescription validée : ${names}. Avancez de ${testCase.evolution.delayDays} jours pour observer l’évolution.`
   };
 }
 
 function evaluateOutcome(state, testCase) {
-  const diagnosisCorrect = state.diagnosisId === testCase.diagnosis.correctId;
-  const susceptibility = testCase.susceptibility[state.treatmentId] || 'unknown';
-  if (!diagnosisCorrect) {
+  const microorganismCorrect = state.selectedMicroorganismId === testCase.microorganismId;
+  const selected = new Set(state.treatmentIds);
+  const regimenMatches = (testCase.effectiveRegimens || []).some((regimen) => (
+    regimen.length === selected.size && regimen.every((id) => selected.has(id))
+  ));
+  const hasResistant = state.treatmentIds.some((id) => testCase.susceptibility[id] === 'resistant');
+  if (!microorganismCorrect || hasResistant) {
     return {
       status: 'aggrave',
-      susceptibility,
-      diagnosisCorrect,
+      microorganismCorrect,
+      regimenMatches,
+      hasResistant,
       text: testCase.evolution.aggravated
     };
   }
-  if (susceptibility === 'sensitive') {
+  if (regimenMatches) {
     return {
       status: 'ameliore',
-      susceptibility,
-      diagnosisCorrect,
+      microorganismCorrect,
+      regimenMatches,
+      hasResistant,
       text: testCase.evolution.improved
-    };
-  }
-  if (susceptibility === 'resistant') {
-    return {
-      status: 'aggrave',
-      susceptibility,
-      diagnosisCorrect,
-      text: testCase.evolution.aggravated
     };
   }
   return {
     status: 'stable',
-    susceptibility,
-    diagnosisCorrect,
+    microorganismCorrect,
+    regimenMatches,
+    hasResistant,
     text: testCase.evolution.stable
   };
 }
@@ -1311,7 +1514,7 @@ function advanceTime(state, testCase) {
     phase: 'outcome',
     day,
     patientStatus: outcome.status,
-    history: [...state.history, { day, treatmentId: state.treatmentId, ...outcome }],
+    history: [...state.history, { day, treatmentIds: [...state.treatmentIds], ...outcome }],
     message: outcome.text
   };
 }
@@ -1323,16 +1526,27 @@ function returnToLaboratory(state) {
   return {
     ...state,
     phase: 'diagnostics',
-    diagnosisId: null,
-    treatmentId: null,
-    message: 'Retour au laboratoire. Réalisez les examens manquants, puis reprenez le diagnostic et le traitement.'
+    selectedMicroorganismId: null,
+    treatmentIds: [],
+    message: 'Retour au laboratoire. Réalisez les examens manquants, puis identifiez de nouveau le microorganisme et la prescription.'
   };
 }
 
 
 const svgStart = '<svg viewBox="0 0 160 160" shape-rendering="crispEdges" role="img" aria-hidden="true">';
 
-function patientArt(mood = 'stable') {
+function patientArt(mood = 'stable', sex = 'female', skin = 'light') {
+  const skinColors = {
+    light: '#f2b8a0',
+    medium: '#c98e6b',
+    dark: '#8d5a3b'
+  };
+  const skinColor = skinColors[skin] || skinColors.light;
+  const hairColor = sex === 'male' ? '#2b1b17' : '#3b2314';
+  const shirtColor = sex === 'male' ? '#65d8ff' : '#ff5ca8';
+  const hair = sex === 'male'
+    ? `<rect x="48" y="16" width="64" height="12" fill="${hairColor}"/><rect x="48" y="28" width="64" height="16" fill="${hairColor}"/><rect x="48" y="28" width="8" height="24" fill="${hairColor}"/><rect x="104" y="28" width="8" height="24" fill="${hairColor}"/>`
+    : `<rect x="48" y="16" width="64" height="12" fill="${hairColor}"/><rect x="40" y="28" width="80" height="52" fill="${hairColor}"/><rect x="32" y="48" width="16" height="64" fill="${hairColor}"/><rect x="112" y="48" width="16" height="64" fill="${hairColor}"/><rect x="52" y="28" width="56" height="12" fill="#5a3526"/>`;
   const mouth = mood === 'ameliore'
     ? '<rect x="70" y="82" width="20" height="4" fill="#7a2d4d"/><rect x="74" y="86" width="12" height="4" fill="#7a2d4d"/>'
     : mood === 'aggrave'
@@ -1342,21 +1556,17 @@ function patientArt(mood = 'stable') {
     ? '<rect x="112" y="52" width="8" height="12" fill="#65d8ff"/><rect x="116" y="64" width="4" height="4" fill="#65d8ff"/>'
     : '';
   return `${svgStart}
-    <rect x="48" y="16" width="64" height="12" fill="#3b2314"/>
-    <rect x="40" y="28" width="80" height="52" fill="#3b2314"/>
-    <rect x="32" y="48" width="16" height="64" fill="#3b2314"/>
-    <rect x="112" y="48" width="16" height="64" fill="#3b2314"/>
-    <rect x="48" y="36" width="64" height="48" fill="#f2b8a0"/>
-    <rect x="52" y="28" width="56" height="12" fill="#5a3526"/>
+    ${hair}
+    <rect x="48" y="36" width="64" height="48" fill="${skinColor}"/>
     <rect x="56" y="52" width="8" height="8" fill="#17233f"/>
     <rect x="96" y="52" width="8" height="8" fill="#17233f"/>
-    <rect x="60" y="44" width="12" height="4" fill="#5a3526"/>
-    <rect x="88" y="44" width="12" height="4" fill="#5a3526"/>
+    <rect x="60" y="44" width="12" height="4" fill="${hairColor}"/>
+    <rect x="88" y="44" width="12" height="4" fill="${hairColor}"/>
     ${mouth}
     ${sweat}
-    <rect x="48" y="88" width="64" height="44" fill="#ff5ca8"/>
-    <rect x="32" y="92" width="16" height="40" fill="#f2b8a0"/>
-    <rect x="112" y="92" width="16" height="40" fill="#f2b8a0"/>
+    <rect x="48" y="88" width="64" height="44" fill="${shirtColor}"/>
+    <rect x="32" y="92" width="16" height="40" fill="${skinColor}"/>
+    <rect x="112" y="92" width="16" height="40" fill="${skinColor}"/>
     <rect x="56" y="132" width="20" height="20" fill="#17233f"/>
     <rect x="84" y="132" width="20" height="20" fill="#17233f"/>
     <rect x="48" y="148" width="32" height="8" fill="#0b1026"/>
@@ -1427,6 +1637,7 @@ function cabinetArt() {
 
 
 
+
 const root = document.querySelector('#app');
 let currentCase = cases[0];
 let state = createInitialState(currentCase);
@@ -1452,12 +1663,12 @@ function currentPhaseIndex() {
   return 3;
 }
 
-function selectedDiagnosis() {
-  return currentCase.diagnosis.choices.find((choice) => choice.id === state.diagnosisId);
+function selectedMicroorganism() {
+  return getMicroorganism(state.selectedMicroorganismId);
 }
 
-function selectedMedication() {
-  return getMedication(state.treatmentId);
+function selectedMedications() {
+  return state.treatmentIds.map((id) => getMedication(id)).filter(Boolean);
 }
 
 function statusLabel(status) {
@@ -1473,7 +1684,7 @@ function patientPanel() {
         <span class="pixel-dot"></span>
         <h2>Dossier patient</h2>
       </div>
-      <div class="patient-art">${patientArt(state.patientStatus)}</div>
+      <div class="patient-art">${patientArt(state.patientStatus, currentCase.patient.sex, currentCase.patient.skin)}</div>
       <h3>${escapeHtml(currentCase.patient.name)}, ${currentCase.patient.age} ans</h3>
       <p class="muted">Cas n°${currentCase.number} · ${escapeHtml(currentCase.level)}</p>
       <ul class="symptoms">
@@ -1540,12 +1751,40 @@ function resultsList() {
     </article>`).join('');
 }
 
-function diagnosisList() {
-  return currentCase.diagnosis.choices.map((choice) => `
-    <button class="choice diagnosis-choice ${state.diagnosisId === choice.id ? 'selected' : ''}" data-action="select-diagnosis" data-id="${choice.id}" aria-pressed="${state.diagnosisId === choice.id}">
+function microorganismChoice(microorganism) {
+  const selected = state.selectedMicroorganismId === microorganism.id;
+  return `
+    <button class="choice microorganism-choice ${selected ? 'selected' : ''}" data-action="select-microorganism" data-id="${microorganism.id}" aria-pressed="${selected}">
       <span class="radio-pixel"></span>
-      <span>${escapeHtml(choice.label)}</span>
-    </button>`).join('');
+      <span>${escapeHtml(microorganism.name)}</span>
+    </button>`;
+}
+
+function microorganismList() {
+  return microorganismGroups.map((group) => {
+    const groupMicroorganisms = microorganisms.filter((microorganism) => microorganism.category === group.category);
+    let content = '';
+    if (group.subgroups.length === 0) {
+      content = groupMicroorganisms.length > 0
+        ? groupMicroorganisms.map(microorganismChoice).join('')
+        : '<p class="empty">À venir.</p>';
+    } else {
+      content = group.subgroups.map((subgroup) => {
+        const items = groupMicroorganisms.filter((microorganism) => microorganism.gramGroup === subgroup.id);
+        if (items.length === 0) return '';
+        return `
+          <div class="microorganism-subgroup">
+            <h4>${escapeHtml(subgroup.label)}</h4>
+            ${items.map(microorganismChoice).join('')}
+          </div>`;
+      }).join('');
+    }
+    return `
+      <section class="microorganism-group">
+        <h3>${escapeHtml(group.label)}</h3>
+        ${content || '<p class="empty">À venir.</p>'}
+      </section>`;
+  }).join('');
 }
 
 function diagnosticsPhase() {
@@ -1561,9 +1800,9 @@ function diagnosticsPhase() {
       </section>
     </div>
     <section class="scroll-window diagnosis-window">
-      <h3>Fenêtre de diagnostic</h3>
-      <div class="scroll-list diagnosis-list">${diagnosisList()}</div>
-      <button class="primary" data-action="confirm-diagnosis" ${state.diagnosisId ? '' : 'disabled'}>Valider le diagnostic</button>
+      <h3>Diagnostic : ${escapeHtml(currentCase.pathology.label)} → microorganisme</h3>
+      <div class="scroll-list microorganism-list">${microorganismList()}</div>
+      <button class="primary" data-action="confirm-microorganism" ${state.selectedMicroorganismId ? '' : 'disabled'}>Valider le microorganisme</button>
     </section>`;
 }
 
@@ -1574,7 +1813,7 @@ function phaseContent() {
         <span class="badge badge-pink">Cas n°${currentCase.number}</span>
         <h2>${escapeHtml(currentCase.title)}</h2>
         <p>${escapeHtml(currentCase.patient.presentation)}</p>
-        <p class="muted">Durée estimée : ${escapeHtml(currentCase.duration)}</p>
+        <p class="muted">Pathologie orientée : ${escapeHtml(currentCase.pathology.label)} · Durée estimée : ${escapeHtml(currentCase.duration)}</p>
         <button class="primary" data-action="begin">Entrer au laboratoire</button>
       </section>`;
   }
@@ -1582,31 +1821,34 @@ function phaseContent() {
     return diagnosticsPhase();
   }
   if (state.phase === 'treatment') {
+    const prescribed = selectedMedications();
     return `
       <section class="phase-card">
         <h2>Prescription</h2>
-        <p>Diagnostic validé : <strong>${escapeHtml(selectedDiagnosis()?.label || '')}</strong></p>
-        <p>Choisissez une molécule en DCI dans l’armoire à pharmacie. Les classes pharmacologiques et chimiques sont indiquées.</p>
+        <p>Pathologie : <strong>${escapeHtml(currentCase.pathology.label)}</strong></p>
+        <p>Microorganisme : <strong>${escapeHtml(selectedMicroorganism()?.name || '')}</strong></p>
+        <p>Sélectionnez une ou plusieurs molécules dans l’armoire à pharmacie, puis validez la prescription.</p>
+        <p class="prescription">${prescribed.length > 0 ? prescribed.map((medication) => escapeHtml(medication.dci)).join(' + ') : 'Aucune molécule sélectionnée'}</p>
       </section>`;
   }
   if (state.phase === 'evolution') {
-    const medication = selectedMedication();
+    const prescribed = selectedMedications();
     return `
       <section class="phase-card">
         <h2>Traitement prescrit</h2>
-        <p class="prescription">${escapeHtml(medication?.dci || '')}</p>
-        <p>${escapeHtml(medication?.pharmacologicalClass || '')} · ${escapeHtml(medication?.chemicalClass || '')}</p>
+        <p class="prescription">${prescribed.map((medication) => escapeHtml(medication.dci)).join(' + ')}</p>
         <button class="primary" data-action="advance">Faire avancer de ${currentCase.evolution.delayDays} jours</button>
       </section>`;
   }
-  const medication = selectedMedication();
+  const prescribed = selectedMedications();
   return `
     <section class="phase-card outcome ${state.patientStatus}">
       <h2>${statusLabel(state.patientStatus)}</h2>
       <p>${escapeHtml(state.message)}</p>
-      <p class="muted">Traitement : ${escapeHtml(medication?.dci || '')} · Jour ${state.day}</p>
+      <p class="muted">Traitement : ${prescribed.map((medication) => escapeHtml(medication.dci)).join(' + ')} · Jour ${state.day}</p>
       <details>
-        <summary>Débriefing pédagogique</summary>
+        <summary>Compte rendu pédagogique</summary>
+        <p><strong>Durée(s) de référence :</strong> ${escapeHtml(currentCase.treatmentDuration)}</p>
         <p>${escapeHtml(currentCase.debrief)}</p>
       </details>
       <div class="button-row">
@@ -1630,14 +1872,16 @@ function medicationList() {
   const antibiogramDone = hasResult(state, 'antibiogramme');
   return filtered.map((medication) => {
     const susceptibility = antibiogramDone ? currentCase.susceptibility[medication.id] : null;
+    const selected = state.treatmentIds.includes(medication.id);
     const disabled = state.phase !== 'treatment';
     return `
-      <button class="choice medication-choice" data-action="select-medication" data-id="${medication.id}" ${disabled ? 'disabled' : ''}>
+      <button class="choice medication-choice ${selected ? 'selected' : ''}" data-action="toggle-medication" data-id="${medication.id}" aria-pressed="${selected}" ${disabled ? 'disabled' : ''}>
         <span>
           <strong>${escapeHtml(medication.dci)}</strong>
           <small>${escapeHtml(medication.pharmacologicalClass)} · ${escapeHtml(medication.chemicalClass)}</small>
         </span>
         <span class="badges">
+          ${selected ? '<span class="badge sensitive">Sélectionné</span>' : ''}
           ${susceptibility ? `<span class="badge ${susceptibility}">${susceptibility === 'sensitive' ? 'Sensible' : 'Résistant'}</span>` : ''}
         </span>
       </button>`;
@@ -1646,6 +1890,7 @@ function medicationList() {
 
 function pharmacyPanel() {
   const classes = ['Tous', ...getMedicationClasses()];
+  const canConfirm = state.phase === 'treatment' && state.treatmentIds.length > 0;
   return `
     <aside class="panel pharmacy-panel">
       <div class="pharmacy-heading">
@@ -1665,8 +1910,9 @@ function pharmacyPanel() {
           ${classes.map((className) => `<option value="${escapeHtml(className)}" ${medicationClass === className ? 'selected' : ''}>${escapeHtml(className)}</option>`).join('')}
         </select>
       </label>
-      <p class="muted pharmacy-help">${state.phase === 'treatment' ? 'Sélectionnez le traitement à prescrire.' : 'La prescription sera disponible après validation du diagnostic.'}</p>
+      <p class="muted pharmacy-help">${state.phase === 'treatment' ? 'Sélectionnez une ou plusieurs molécules, puis validez.' : 'La prescription sera disponible après validation du microorganisme.'}</p>
       <div id="medication-list" class="scroll-list medication-list">${medicationList()}</div>
+      <button class="primary confirm-treatment" data-action="confirm-treatment" ${canConfirm ? '' : 'disabled'}>Valider la prescription (${state.treatmentIds.length})</button>
     </aside>`;
 }
 
@@ -1709,9 +1955,10 @@ root.addEventListener('click', (event) => {
   const { action, id } = button.dataset;
   if (action === 'begin') state = beginDiagnostics(state);
   if (action === 'run-test') state = performDiagnostic(state, currentCase, getDiagnostic(id));
-  if (action === 'select-diagnosis') state = setDiagnosis(state, currentCase, id);
-  if (action === 'confirm-diagnosis') state = confirmDiagnosis(state, currentCase);
-  if (action === 'select-medication') state = selectTreatment(state, currentCase, getMedication(id));
+  if (action === 'select-microorganism') state = selectMicroorganism(state, currentCase, id);
+  if (action === 'confirm-microorganism') state = confirmMicroorganism(state, currentCase);
+  if (action === 'toggle-medication') state = toggleTreatment(state, currentCase, getMedication(id));
+  if (action === 'confirm-treatment') state = confirmTreatment(state, currentCase);
   if (action === 'advance') state = advanceTime(state, currentCase);
   if (action === 'return-lab') state = returnToLaboratory(state);
   if (action === 'restart') {

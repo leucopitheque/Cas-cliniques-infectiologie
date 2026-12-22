@@ -1,4 +1,4 @@
-import { microorganismResult } from '../data/microorganisms.js';
+import { microorganismCultureResult, microorganismGramResult } from '../data/microorganisms.js';
 
 export const cystitisCase = {
   id: 'cystite-jeune-femme',
@@ -7,27 +7,19 @@ export const cystitisCase = {
   level: 'Débutant',
   duration: '10 minutes',
   introduction: 'Léa, 30 ans, consulte pour des brûlures urinaires depuis deux jours. Elle n’a ni fièvre ni douleur lombaire.',
+  pathology: { id: 'cystite', label: 'Cystite aiguë simple' },
   microorganismId: 'e-coli',
   patient: {
     name: 'Léa',
     age: 30,
     sex: 'female',
+    skin: 'light',
     presentation: 'Brûlures en fin de miction, envies fréquentes d’uriner et gêne pelvienne. Pas de fièvre.',
     symptoms: [
       'Brûlures urinaires',
       'Pollakiurie',
       'Gêne pelvienne',
       'Pas de fièvre'
-    ]
-  },
-  diagnosis: {
-    correctId: 'cystite-e-coli',
-    choices: [
-      { id: 'cystite-e-coli', label: 'Cystite à Escherichia coli' },
-      { id: 'pyelonephrite', label: 'Pyélonéphrite aiguë' },
-      { id: 'uretrite-chlamydia', label: 'Urétrite à Chlamydia' },
-      { id: 'candidose', label: 'Candidose vulvovaginale' },
-      { id: 'lithiase', label: 'Lithiase urinaire' }
     ]
   },
   diagnostics: {
@@ -45,20 +37,12 @@ export const cystitisCase = {
       helpful: false
     },
     culture: {
-      result: 'Culture positive à E. coli. L’identification bactérienne est confirmée.',
+      result: microorganismCultureResult('e-coli'),
       helpful: true,
       reveals: ['bacterie']
     },
     gram: {
-      result: microorganismResult('e-coli', 'gram'),
-      helpful: true
-    },
-    catalase: {
-      result: microorganismResult('e-coli', 'catalase'),
-      helpful: true
-    },
-    oxidase: {
-      result: microorganismResult('e-coli', 'oxidase'),
+      result: microorganismGramResult('e-coli'),
       helpful: true
     },
     antibiogramme: {
@@ -82,6 +66,10 @@ export const cystitisCase = {
       result: 'Négatif. Aucun bacille acido-alcoolo-résistant n’est mis en évidence.',
       helpful: false
     },
+    'idr-tuberculine': {
+      result: 'IDR non contributive dans ce contexte urinaire.',
+      helpful: false
+    },
     echocardiographie: {
       result: 'Pas de végétation valvulaire ni d’anomalie significative.',
       helpful: false
@@ -94,10 +82,15 @@ export const cystitisCase = {
     amoxicilline: 'resistant',
     cefaleaxine: 'resistant'
   },
+  effectiveRegimens: [
+    ['nitrofurantoine'],
+    ['pivmecillinam']
+  ],
+  treatmentDuration: 'Fosfomycine trométamol : dose unique ; nitrofurantoïne ou pivmécillinam : 3 jours.',
   evolution: {
     delayDays: 3,
-    improved: 'Après 3 jours, les brûlures disparaissent et Léa se sent mieux. Le bon diagnostic et le bon antibiotique ont été choisis.',
-    aggravated: 'Après 3 jours, les symptômes persistent ou s’aggravent. Le choix diagnostique ou antibiotique n’était pas adapté.',
+    improved: 'Après 3 jours, les brûlures disparaissent et Léa se sent mieux. Le bon microorganisme et le bon antibiotique ont été choisis.',
+    aggravated: 'Après 3 jours, les symptômes persistent ou s’aggravent. Le microorganisme ou l’antibiotique choisi n’était pas adapté.',
     stable: 'Après 3 jours, l’état de Léa ne s’améliore pas. Le traitement choisi ne cible pas efficacement l’infection.'
   },
   debrief: 'Pour une cystite simple de la femme, les recommandations SPILF/GPIP retiennent notamment la fosfomycine trométamol en dose unique, le pivmécillinam ou la nitrofurantoïne. L’ECBU confirme l’infection et l’antibiogramme guide l’adaptation. Cette souche étant résistante à la fosfomycine, un choix empirique peut échouer. Les fluoroquinolones ne sont pas recommandées dans cette indication.'

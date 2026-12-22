@@ -24,7 +24,7 @@ export const diagnostics = [
     id: 'culture',
     name: 'Culture',
     family: 'Culture microbiologique',
-    description: 'Isolation et identification d’un micro-organisme.',
+    description: 'Isolation, identification et antibiogramme d’un micro-organisme.',
     icon: 'culture'
   },
   {
@@ -33,22 +33,6 @@ export const diagnostics = [
     family: 'Coloration',
     description: 'Observation de la morphologie et de la coloration des bactéries.',
     icon: 'microscope',
-    requiresAny: ['ecbu', 'culture', 'hemocultures']
-  },
-  {
-    id: 'catalase',
-    name: 'Test de catalase',
-    family: 'Biochimie bactérienne',
-    description: 'Recherche de l’enzyme catalase.',
-    icon: 'test',
-    requiresAny: ['ecbu', 'culture', 'hemocultures']
-  },
-  {
-    id: 'oxidase',
-    name: 'Test d’oxydase',
-    family: 'Biochimie bactérienne',
-    description: 'Recherche de l’enzyme cytochrome c oxydase.',
-    icon: 'test',
     requiresAny: ['ecbu', 'culture', 'hemocultures']
   },
   {
@@ -68,9 +52,9 @@ export const diagnostics = [
   },
   {
     id: 'pcr',
-    name: 'PCR',
+    name: 'PCR / biologie moléculaire',
     family: 'Biologie moléculaire',
-    description: 'Détection d’un acide nucléique ciblé.',
+    description: 'Détection d’un acide nucléique : ARN16S, qPCR ou séquençage selon le cas.',
     icon: 'pcr'
   },
   {
@@ -82,10 +66,17 @@ export const diagnostics = [
   },
   {
     id: 'ziehl-neelsen',
-    name: 'Ziehl-Neelsen',
+    name: 'Ziehl-Neelsen / auramine',
     family: 'Coloration',
     description: 'Recherche de bacilles acido-alcoolo-résistants.',
     icon: 'microscope'
+  },
+  {
+    id: 'idr-tuberculine',
+    name: 'IDR à la tuberculine',
+    family: 'Test indirect',
+    description: 'Tubercul-test à lire à 72 h, avec faux positifs et faux négatifs possibles.',
+    icon: 'test'
   },
   {
     id: 'echocardiographie',
