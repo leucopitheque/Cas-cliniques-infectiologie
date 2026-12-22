@@ -607,6 +607,38 @@ summary {
   margin: 12px;
 }
 
+.resources {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 12px;
+  border-top: 2px solid var(--border);
+  color: var(--cyan);
+  font-size: 0.7rem;
+}
+
+.score-box {
+  margin: 14px 0;
+  padding: 12px;
+  border: 3px solid var(--yellow);
+  background: #171b35;
+}
+
+.score-box > strong {
+  color: var(--yellow);
+  font-size: 1.2rem;
+}
+
+.score-box ul {
+  margin: 8px 0;
+  padding-left: 20px;
+}
+
+.score-box li {
+  margin: 4px 0;
+  font-size: 0.75rem;
+}
+
 footer {
   padding: 20px;
   color: var(--muted);
@@ -919,28 +951,36 @@ const diagnostics = [
     name: 'TROD urinaire',
     family: 'Détection antigénique',
     description: 'Test rapide d’orientation diagnostique sur urine.',
-    icon: 'trod'
+    icon: 'trod',
+    cost: 5,
+    durationHours: 1
   },
   {
     id: 'ecbu',
     name: 'ECBU',
     family: 'Cytobactériologie',
     description: 'Examen cytobactériologique des urines.',
-    icon: 'microscope'
+    icon: 'microscope',
+    cost: 15,
+    durationHours: 24
   },
   {
     id: 'hemocultures',
     name: 'Hémocultures',
     family: 'Culture sanguine',
     description: 'Recherche d’une bactériémie.',
-    icon: 'culture'
+    icon: 'culture',
+    cost: 45,
+    durationHours: 24
   },
   {
     id: 'culture',
     name: 'Culture',
     family: 'Culture microbiologique',
     description: 'Isolation, identification et antibiogramme d’un micro-organisme.',
-    icon: 'culture'
+    icon: 'culture',
+    cost: 30,
+    durationHours: 48
   },
   {
     id: 'gram',
@@ -948,6 +988,8 @@ const diagnostics = [
     family: 'Coloration',
     description: 'Observation de la morphologie et de la coloration des bactéries.',
     icon: 'microscope',
+    cost: 5,
+    durationHours: 2,
     requiresAny: ['ecbu', 'culture', 'hemocultures']
   },
   {
@@ -956,6 +998,8 @@ const diagnostics = [
     family: 'Sensibilité aux antibiotiques',
     description: 'Mesure la sensibilité d’une bactérie identifiée.',
     icon: 'disk',
+    cost: 25,
+    durationHours: 24,
     requiresAny: ['ecbu', 'culture', 'hemocultures']
   },
   {
@@ -963,42 +1007,54 @@ const diagnostics = [
     name: 'Observation directe',
     family: 'Microscopie',
     description: 'Examen direct à frais ou après coloration.',
-    icon: 'microscope'
+    icon: 'microscope',
+    cost: 5,
+    durationHours: 1
   },
   {
     id: 'pcr',
     name: 'PCR / biologie moléculaire',
     family: 'Biologie moléculaire',
     description: 'Détection d’un acide nucléique : ARN16S, qPCR ou séquençage selon le cas.',
-    icon: 'pcr'
+    icon: 'pcr',
+    cost: 60,
+    durationHours: 12
   },
   {
     id: 'serologie',
     name: 'Sérologie',
     family: 'Immunologie',
     description: 'Recherche d’anticorps dans le sérum.',
-    icon: 'serum'
+    icon: 'serum',
+    cost: 20,
+    durationHours: 24
   },
   {
     id: 'ziehl-neelsen',
     name: 'Ziehl-Neelsen / auramine',
     family: 'Coloration',
     description: 'Recherche de bacilles acido-alcoolo-résistants.',
-    icon: 'microscope'
+    icon: 'microscope',
+    cost: 10,
+    durationHours: 4
   },
   {
     id: 'idr-tuberculine',
     name: 'IDR à la tuberculine',
     family: 'Test indirect',
     description: 'Tubercul-test à lire à 72 h, avec faux positifs et faux négatifs possibles.',
-    icon: 'test'
+    icon: 'test',
+    cost: 8,
+    durationHours: 72
   },
   {
     id: 'echocardiographie',
     name: 'Échocardiographie',
     family: 'Imagerie cardiaque',
     description: 'Recherche de végétations et d’atteinte valvulaire.',
-    icon: 'heart'
+    icon: 'heart',
+    cost: 150,
+    durationHours: 2
   }
 ];
 
@@ -1053,101 +1109,198 @@ function getMedicationClasses() {
 
 
 
-const cystitisCase = {
-  id: 'cystite-jeune-femme',
-  number: 1,
-  title: 'Cystite d’une jeune femme',
-  level: 'Débutant',
-  duration: '10 minutes',
-  introduction: 'Léa, 30 ans, consulte pour des brûlures urinaires depuis deux jours. Elle n’a ni fièvre ni douleur lombaire.',
-  pathology: { id: 'cystite', label: 'Cystite aiguë simple' },
-  microorganismId: 'e-coli',
-  patient: {
-    name: 'Léa',
-    age: 30,
-    sex: 'female',
-    skin: 'light',
-    presentation: 'Brûlures en fin de miction, envies fréquentes d’uriner et gêne pelvienne. Pas de fièvre.',
-    symptoms: [
-      'Brûlures urinaires',
-      'Pollakiurie',
-      'Gêne pelvienne',
-      'Pas de fièvre'
-    ]
-  },
-  diagnostics: {
-    'trod-urinaire': {
-      result: 'Négatif. Ce test ne confirme pas une infection urinaire.',
-      helpful: false
+function makeCystitisVariant({
+  id,
+  number,
+  title,
+  level = 'Débutant',
+  duration = '10 minutes',
+  introduction,
+  pathologyLabel = 'Cystite aiguë simple',
+  patient,
+  microorganismId,
+  antibiogramResult,
+  susceptibility,
+  effectiveRegimens,
+  treatmentDuration,
+  debrief,
+  delayDays = 3
+}) {
+  const microorganism = getMicroorganism(microorganismId);
+  return {
+    id,
+    number,
+    title,
+    level,
+    duration,
+    family: 'cystite',
+    introduction,
+    pathology: { id: 'cystite', label: pathologyLabel },
+    microorganismId,
+    patient,
+    diagnostics: {
+      'trod-urinaire': {
+        result: 'Négatif. Ce test ne confirme pas une infection urinaire.',
+        helpful: false
+      },
+      ecbu: {
+        result: `Leucocyturie importante, nitrites positifs et ${microorganism.name} à 10⁵ UFC/ml. L’infection urinaire bactérienne est confirmée.`,
+        helpful: true,
+        reveals: ['bacterie']
+      },
+      hemocultures: {
+        result: 'Négatives. Il n’y a pas de bactériémie associée à cette cystite.',
+        helpful: false
+      },
+      culture: {
+        result: microorganismCultureResult(microorganismId),
+        helpful: true,
+        reveals: ['bacterie']
+      },
+      gram: {
+        result: microorganismGramResult(microorganismId),
+        helpful: true
+      },
+      antibiogramme: {
+        result: antibiogramResult,
+        helpful: true,
+        reveals: ['resistance']
+      },
+      'observation-directe': {
+        result: 'Examen peu contributif sur une urine non colorée.',
+        helpful: false
+      },
+      pcr: {
+        result: 'Négatif pour les virus recherchés. La PCR ne répond pas à la question bactérienne.',
+        helpful: false
+      },
+      serologie: {
+        result: 'Négative. Elle n’aide pas à diagnostiquer cette cystite.',
+        helpful: false
+      },
+      'ziehl-neelsen': {
+        result: 'Négatif. Aucun bacille acido-alcoolo-résistant n’est mis en évidence.',
+        helpful: false
+      },
+      'idr-tuberculine': {
+        result: 'IDR non contributive dans ce contexte urinaire.',
+        helpful: false
+      },
+      echocardiographie: {
+        result: 'Pas de végétation valvulaire ni d’anomalie significative.',
+        helpful: false
+      }
     },
-    ecbu: {
-      result: 'Leucocyturie importante, nitrites positifs et E. coli à 10⁵ UFC/ml. L’infection urinaire bactérienne est confirmée.',
-      helpful: true,
-      reveals: ['bacterie']
+    susceptibility,
+    effectiveRegimens,
+    treatmentDuration,
+    evolution: {
+      delayDays,
+      improved: `Après ${delayDays} jours, les brûlures disparaissent et ${patient.name} se sent mieux. Le bon microorganisme et le bon antibiotique ont été choisis.`,
+      aggravated: `Après ${delayDays} jours, les symptômes persistent ou s’aggravent. Le microorganisme ou l’antibiotique choisi n’était pas adapté.`,
+      stable: `Après ${delayDays} jours, l’état de ${patient.name} ne s’améliore pas. Le traitement choisi ne cible pas efficacement l’infection.`
     },
-    hemocultures: {
-      result: 'Négatives. Il n’y a pas de bactériémie associée à cette cystite simple.',
-      helpful: false
+    debrief
+  };
+}
+
+const cystitisVariants = [
+  makeCystitisVariant({
+    id: 'cystite-lea-e-coli',
+    number: '1A',
+    title: 'Cystite — variante A',
+    introduction: 'Léa, 30 ans, consulte pour des brûlures urinaires depuis deux jours. Elle n’a ni fièvre ni douleur lombaire.',
+    patient: {
+      name: 'Léa',
+      age: 30,
+      sex: 'female',
+      skin: 'light',
+      presentation: 'Brûlures en fin de miction, envies fréquentes d’uriner et gêne pelvienne. Pas de fièvre.',
+      symptoms: ['Brûlures urinaires', 'Pollakiurie', 'Gêne pelvienne', 'Pas de fièvre']
     },
-    culture: {
-      result: microorganismCultureResult('e-coli'),
-      helpful: true,
-      reveals: ['bacterie']
+    microorganismId: 'e-coli',
+    antibiogramResult: 'E. coli résistante à la fosfomycine. Sensible à la nitrofurantoïne et au pivmécillinam.',
+    susceptibility: {
+      fosfomycine: 'resistant',
+      nitrofurantoine: 'sensitive',
+      pivmecillinam: 'sensitive',
+      amoxicilline: 'resistant',
+      cefaleaxine: 'resistant'
     },
-    gram: {
-      result: microorganismGramResult('e-coli'),
-      helpful: true
+    effectiveRegimens: [
+      ['nitrofurantoine'],
+      ['pivmecillinam']
+    ],
+    treatmentDuration: 'Fosfomycine trométamol : dose unique ; nitrofurantoïne ou pivmécillinam : 3 jours.',
+    debrief: 'Pour une cystite simple de la femme, les recommandations SPILF/GPIP retiennent notamment la fosfomycine trométamol en dose unique, le pivmécillinam ou la nitrofurantoïne. L’ECBU confirme l’infection et l’antibiogramme guide l’adaptation. Cette souche étant résistante à la fosfomycine, un choix empirique peut échouer. Les fluoroquinolones ne sont pas recommandées dans cette indication.'
+  }),
+  makeCystitisVariant({
+    id: 'cystite-sarah-pseudomonas',
+    number: '1B',
+    title: 'Cystite — variante B',
+    level: 'Intermédiaire',
+    duration: '15 minutes',
+    introduction: 'Sarah, 24 ans, consulte pour des brûlures urinaires et une pollakiurie après une hospitalisation récente, sans fièvre.',
+    pathologyLabel: 'Cystite compliquée à Pseudomonas aeruginosa',
+    patient: {
+      name: 'Sarah',
+      age: 24,
+      sex: 'female',
+      skin: 'medium',
+      presentation: 'Brûlures urinaires et pollakiurie après une hospitalisation récente. Pas de fièvre.',
+      symptoms: ['Brûlures urinaires', 'Pollakiurie', 'Infection associée aux soins', 'Pas de fièvre']
     },
-    antibiogramme: {
-      result: 'E. coli résistante à la fosfomycine. Sensible à la nitrofurantoïne et au pivmécillinam.',
-      helpful: true,
-      reveals: ['resistance']
+    microorganismId: 'pseudomonas-aeruginosa',
+    antibiogramResult: 'P. aeruginosa résistante à la fosfomycine et à la nitrofurantoïne, sensible à la ciprofloxacine.',
+    susceptibility: {
+      fosfomycine: 'resistant',
+      nitrofurantoine: 'resistant',
+      pivmecillinam: 'resistant',
+      ciprofloxacine: 'sensitive'
     },
-    'observation-directe': {
-      result: 'Examen peu contributif sur une urine non colorée.',
-      helpful: false
+    effectiveRegimens: [
+      ['ciprofloxacine']
+    ],
+    treatmentDuration: 'Cystite compliquée : antibiotique adapté à l’antibiogramme pendant 7 jours ; ici ciprofloxacine si sensible.',
+    debrief: 'Pseudomonas aeruginosa peut provoquer des infections urinaires compliquées, notamment associées aux soins. L’ECBU et l’antibiogramme sont essentiels : le choix dépend de la sensibilité et du contexte. Les fluoroquinolones ne sont pas utilisées pour une cystite simple, mais peuvent être retenues pour une infection compliquée si la souche est sensible.',
+    delayDays: 7
+  }),
+  makeCystitisVariant({
+    id: 'cystite-karim-e-coli',
+    number: '1C',
+    title: 'Cystite — variante C',
+    level: 'Intermédiaire',
+    duration: '15 minutes',
+    introduction: 'Karim, 45 ans, consulte pour des brûlures urinaires et une pollakiurie depuis quatre jours, sans fièvre.',
+    pathologyLabel: 'Cystite de l’homme à risque de complication',
+    patient: {
+      name: 'Karim',
+      age: 45,
+      sex: 'male',
+      skin: 'dark',
+      presentation: 'Brûlures urinaires et pollakiurie depuis quatre jours. Pas de fièvre.',
+      symptoms: ['Brûlures urinaires', 'Pollakiurie', 'Pas de fièvre']
     },
-    pcr: {
-      result: 'Négatif pour les virus recherchés. La PCR ne répond pas à la question bactérienne.',
-      helpful: false
+    microorganismId: 'e-coli',
+    antibiogramResult: 'E. coli sensible à la fosfomycine et au pivmécillinam, résistante à la nitrofurantoïne.',
+    susceptibility: {
+      fosfomycine: 'sensitive',
+      pivmecillinam: 'sensitive',
+      nitrofurantoine: 'resistant',
+      amoxicilline: 'resistant',
+      cefaleaxine: 'resistant'
     },
-    serologie: {
-      result: 'Négative. Elle n’aide pas à diagnostiquer cette cystite.',
-      helpful: false
-    },
-    'ziehl-neelsen': {
-      result: 'Négatif. Aucun bacille acido-alcoolo-résistant n’est mis en évidence.',
-      helpful: false
-    },
-    'idr-tuberculine': {
-      result: 'IDR non contributive dans ce contexte urinaire.',
-      helpful: false
-    },
-    echocardiographie: {
-      result: 'Pas de végétation valvulaire ni d’anomalie significative.',
-      helpful: false
-    }
-  },
-  susceptibility: {
-    fosfomycine: 'resistant',
-    nitrofurantoine: 'sensitive',
-    pivmecillinam: 'sensitive',
-    amoxicilline: 'resistant',
-    cefaleaxine: 'resistant'
-  },
-  effectiveRegimens: [
-    ['nitrofurantoine'],
-    ['pivmecillinam']
-  ],
-  treatmentDuration: 'Fosfomycine trométamol : dose unique ; nitrofurantoïne ou pivmécillinam : 3 jours.',
-  evolution: {
-    delayDays: 3,
-    improved: 'Après 3 jours, les brûlures disparaissent et Léa se sent mieux. Le bon microorganisme et le bon antibiotique ont été choisis.',
-    aggravated: 'Après 3 jours, les symptômes persistent ou s’aggravent. Le microorganisme ou l’antibiotique choisi n’était pas adapté.',
-    stable: 'Après 3 jours, l’état de Léa ne s’améliore pas. Le traitement choisi ne cible pas efficacement l’infection.'
-  },
-  debrief: 'Pour une cystite simple de la femme, les recommandations SPILF/GPIP retiennent notamment la fosfomycine trométamol en dose unique, le pivmécillinam ou la nitrofurantoïne. L’ECBU confirme l’infection et l’antibiogramme guide l’adaptation. Cette souche étant résistante à la fosfomycine, un choix empirique peut échouer. Les fluoroquinolones ne sont pas recommandées dans cette indication.'
-};
+    effectiveRegimens: [
+      ['fosfomycine'],
+      ['pivmecillinam']
+    ],
+    treatmentDuration: 'Chez l’homme : fosfomycine trométamol J1-J3-J5 ou autre molécule adaptée à l’antibiogramme pendant 7 jours.',
+    debrief: 'Une cystite chez l’homme est considérée comme compliquée : l’ECBU et l’antibiogramme sont systématiques. Les recommandations SPILF/GPIP retiennent la fosfomycine trométamol J1-J3-J5 ou une autre molécule adaptée à l’antibiogramme pendant 7 jours.',
+    delayDays: 7
+  })
+];
+
+const cystitisCase = cystitisVariants[0];
 
 
 
@@ -1284,7 +1437,9 @@ const tuberculosisCase = {
     culture: {
       result: 'Culture sur Lowenstein-Jensen, Coltesos ou gélose au sang, ou Milieu de Middlebrook liquide à 37 °C : croissance lente en plusieurs semaines à Mycobacterium tuberculosis. La culture permet l’antibiogramme.',
       helpful: true,
-      reveals: ['bacterie']
+      reveals: ['bacterie'],
+      cost: 80,
+      durationHours: 504
     },
     gram: {
       result: microorganismGramResult('mycobacterium-tuberculosis'),
@@ -1345,7 +1500,7 @@ const tuberculosisCase = {
 
 
 
-const cases = [cystitisCase, endocarditisCase, tuberculosisCase];
+const cases = [...cystitisVariants, endocarditisCase, tuberculosisCase];
 
 function getCase(id) {
   return cases.find((clinicalCase) => clinicalCase.id === id);
@@ -1354,6 +1509,20 @@ function getCase(id) {
 
 
 
+
+function formatDuration(hours) {
+  if (hours < 24) return `${hours} h`;
+  const days = hours / 24;
+  return Number.isInteger(days) ? `${days} j` : `${days.toFixed(1)} j`;
+}
+
+function getDiagnosticCost(testCase, diagnostic) {
+  return testCase.diagnostics[diagnostic.id]?.cost ?? diagnostic.cost ?? 0;
+}
+
+function getDiagnosticDuration(testCase, diagnostic) {
+  return testCase.diagnostics[diagnostic.id]?.durationHours ?? diagnostic.durationHours ?? 0;
+}
 
 function createInitialState(testCase) {
   return {
@@ -1364,6 +1533,10 @@ function createInitialState(testCase) {
     treatmentIds: [],
     patientStatus: 'stable',
     day: 0,
+    spent: 0,
+    timeSpent: 0,
+    errors: [],
+    score: null,
     history: [],
     message: testCase.introduction
   };
@@ -1402,16 +1575,26 @@ function performDiagnostic(state, testCase, diagnostic) {
   if (!outcome) {
     return { ...state, message: `Le résultat de ${diagnostic.name} n’est pas défini pour ce cas.` };
   }
+  const cost = getDiagnosticCost(testCase, diagnostic);
+  const durationHours = getDiagnosticDuration(testCase, diagnostic);
   const result = {
     testId: diagnostic.id,
     name: diagnostic.name,
     result: outcome.result,
     helpful: outcome.helpful,
-    reveals: outcome.reveals || []
+    reveals: outcome.reveals || [],
+    cost,
+    durationHours
   };
+  const errors = outcome.helpful
+    ? state.errors
+    : [...state.errors, { type: 'exam', label: `Examen peu contributif : ${diagnostic.name}` }];
   return {
     ...state,
     results: [...state.results, result],
+    spent: state.spent + cost,
+    timeSpent: state.timeSpent + durationHours,
+    errors,
     message: `${diagnostic.name} : ${outcome.result}`
   };
 }
@@ -1503,20 +1686,53 @@ function evaluateOutcome(state, testCase) {
   };
 }
 
+function computeScore(state) {
+  const errorPenalty = state.errors.length * 20;
+  const costPenalty = Math.min(20, Math.floor(state.spent / 50));
+  const timePenalty = Math.min(20, Math.floor(state.timeSpent / 24));
+  const score = Math.max(0, 100 - errorPenalty - costPenalty - timePenalty);
+  return {
+    score,
+    errorPenalty,
+    costPenalty,
+    timePenalty,
+    details: [
+      `${state.errors.length} erreur(s) : -${errorPenalty} points`,
+      `${state.spent} € de examens : -${costPenalty} points`,
+      `${formatDuration(state.timeSpent)} de examens : -${timePenalty} points`
+    ],
+    explanation: state.errors.length === 0
+      ? 'Aucune erreur de diagnostic ou de prescription.'
+      : `Erreurs : ${state.errors.map((error) => error.label).join(' ; ')}.`
+  };
+}
+
 function advanceTime(state, testCase) {
   if (state.phase !== 'evolution') {
     return state;
   }
   const outcome = evaluateOutcome(state, testCase);
+  const errors = [...state.errors];
+  if (!outcome.microorganismCorrect) {
+    errors.push({
+      type: 'microorganism',
+      label: `Microorganisme erroné : ${getMicroorganism(state.selectedMicroorganismId)?.name || 'inconnu'}`
+    });
+  }
+  if (!outcome.regimenMatches || outcome.hasResistant) {
+    errors.push({ type: 'treatment', label: 'Prescription inadaptée' });
+  }
   const day = state.day + testCase.evolution.delayDays;
-  return {
+  const nextState = {
     ...state,
     phase: 'outcome',
     day,
     patientStatus: outcome.status,
+    errors,
     history: [...state.history, { day, treatmentIds: [...state.treatmentIds], ...outcome }],
     message: outcome.text
   };
+  return { ...nextState, score: computeScore(nextState) };
 }
 
 function returnToLaboratory(state) {
@@ -1528,6 +1744,7 @@ function returnToLaboratory(state) {
     phase: 'diagnostics',
     selectedMicroorganismId: null,
     treatmentIds: [],
+    score: null,
     message: 'Retour au laboratoire. Réalisez les examens manquants, puis identifiez de nouveau le microorganisme et la prescription.'
   };
 }
@@ -1694,6 +1911,10 @@ function patientPanel() {
         <span class="badge ${state.patientStatus}">${statusLabel(state.patientStatus)}</span>
         <span>Jour ${state.day}</span>
       </div>
+      <div class="resources">
+        <span>Examens : ${state.spent} €</span>
+        <span>Temps : ${formatDuration(state.timeSpent)}</span>
+      </div>
     </section>`;
 }
 
@@ -1720,6 +1941,8 @@ function diagnosticsList() {
     const prerequisites = diagnostic.requiresAny || [];
     const prerequisiteMet = prerequisites.length === 0 || prerequisites.some((requiredTest) => hasBacterialResult(state, requiredTest));
     const prerequisiteLabels = prerequisites.map((testId) => getDiagnostic(testId)?.name || testId);
+    const cost = getDiagnosticCost(currentCase, diagnostic);
+    const durationHours = getDiagnosticDuration(currentCase, diagnostic);
     const disabled = state.phase !== 'diagnostics' || done || !prerequisiteMet;
     const actionLabel = done
       ? 'Terminé'
@@ -1730,7 +1953,7 @@ function diagnosticsList() {
       <button class="choice diagnostic-choice ${done ? 'done' : ''}" data-action="run-test" data-id="${diagnostic.id}" ${disabled ? 'disabled' : ''}>
         <span>
           <strong>${escapeHtml(diagnostic.name)}</strong>
-          <small>${escapeHtml(diagnostic.family)}</small>
+          <small>${escapeHtml(diagnostic.family)} · ${cost} € · ${formatDuration(durationHours)}</small>
         </span>
         <em>${escapeHtml(actionLabel)}</em>
       </button>`;
@@ -1748,6 +1971,7 @@ function resultsList() {
         <span class="badge ${result.helpful ? 'sensitive' : ''}">${result.helpful ? 'Contributif' : 'Peu contributif'}</span>
       </div>
       <p>${escapeHtml(result.result)}</p>
+      <p class="muted">Coût : ${result.cost} € · Délai : ${formatDuration(result.durationHours)}</p>
     </article>`).join('');
 }
 
@@ -1846,6 +2070,14 @@ function phaseContent() {
       <h2>${statusLabel(state.patientStatus)}</h2>
       <p>${escapeHtml(state.message)}</p>
       <p class="muted">Traitement : ${prescribed.map((medication) => escapeHtml(medication.dci)).join(' + ')} · Jour ${state.day}</p>
+      <div class="score-box">
+        <strong>Score : ${state.score?.score ?? 0}/100</strong>
+        <p>${escapeHtml(state.score?.explanation || '')}</p>
+        <ul>
+          ${(state.score?.details || []).map((detail) => `<li>${escapeHtml(detail)}</li>`).join('')}
+        </ul>
+        <p class="muted">Règle : -20 points par erreur, -1 point/50 € et -1 point/24 h, plafonnés à 20 points chacun.</p>
+      </div>
       <details>
         <summary>Compte rendu pédagogique</summary>
         <p><strong>Durée(s) de référence :</strong> ${escapeHtml(currentCase.treatmentDuration)}</p>

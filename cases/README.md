@@ -9,7 +9,7 @@ import { microorganismCultureResult, microorganismGramResult } from '../data/mic
 
 export const monCas = {
   id: 'identifiant-unique',
-  number: 4,
+  number: '1D',
   title: 'Titre du cas',
   level: 'Débutant',
   duration: '10 minutes',
@@ -33,7 +33,9 @@ export const monCas = {
     culture: {
       result: microorganismCultureResult('e-coli'),
       helpful: true,
-      reveals: ['bacterie']
+      reveals: ['bacterie'],
+      cost: 30,
+      durationHours: 48
     },
     gram: {
       result: microorganismGramResult('e-coli'),
@@ -63,12 +65,12 @@ Les identifiants de diagnostics doivent exister dans `data/diagnostics.js`, ceux
 Pour enregistrer le cas :
 
 ```js
-import { cystitisCase } from './cystite.js';
+import { cystitisVariants } from './cystite.js';
 import { endocarditisCase } from './endocardite.js';
 import { tuberculosisCase } from './tuberculose.js';
 import { monCas } from './mon-cas.js';
 
-export const cases = [cystitisCase, endocarditisCase, tuberculosisCase, monCas];
+export const cases = [...cystitisVariants, endocarditisCase, tuberculosisCase, monCas];
 ```
 
-L’interface, le moteur et la pharmacie sont partagés par tous les cas. Après l’ajout, régénérer le fichier autonome avec `npm run build`.
+L’interface, le moteur et la pharmacie sont partagés par tous les cas. Un module peut exporter un tableau de variantes et le registre les étaler avec `...`. Les résultats d’examens peuvent aussi définir `cost` et `durationHours` pour remplacer les valeurs du catalogue. Après l’ajout, régénérer le fichier autonome avec `npm run build`.

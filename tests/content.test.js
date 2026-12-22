@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { cases } from '../cases/index.js';
+import { cystitisVariants } from '../cases/cystite.js';
 import { diagnostics } from '../data/diagnostics.js';
 import { medications } from '../data/medications.js';
 import {
@@ -16,7 +17,26 @@ import { cabinetArt, medicineBoxArt, microscopeArt, patientArt, pcrArt } from '.
 test('les identifiants et numéros de cas sont uniques et ordonnés', () => {
   const ids = cases.map((clinicalCase) => clinicalCase.id);
   assert.equal(new Set(ids).size, ids.length);
-  assert.deepEqual(cases.map((clinicalCase) => clinicalCase.number), [1, 2, 3]);
+  assert.deepEqual(cases.map((clinicalCase) => clinicalCase.number), ['1A', '1B', '1C', 2, 3]);
+});
+
+test('la cystite propose plusieurs patients, microorganismes et prises en charge', () => {
+  assert.equal(cystitisVariants.length, 3);
+  assert.deepEqual(cystitisVariants.map((clinicalCase) => clinicalCase.patient.sex), ['female', 'female', 'male']);
+  assert.deepEqual(
+    [...new Set(cystitisVariants.map((clinicalCase) => clinicalCase.microorganismId))].sort(),
+    ['e-coli', 'pseudomonas-aeruginosa']
+  );
+  assert.ok(cystitisVariants.every((clinicalCase) => clinicalCase.family === 'cystite'));
+});
+
+test('chaque diagnostic a un coût et un délai', () => {
+  for (const diagnostic of diagnostics) {
+    assert.equal(typeof diagnostic.cost, 'number');
+    assert.ok(diagnostic.cost >= 0);
+    assert.equal(typeof diagnostic.durationHours, 'number');
+    assert.ok(diagnostic.durationHours >= 0);
+  }
 });
 
 test('chaque cas définit un résultat pour chaque diagnostic du catalogue', () => {

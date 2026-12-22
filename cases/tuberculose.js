@@ -38,7 +38,9 @@ export const tuberculosisCase = {
     culture: {
       result: 'Culture sur Lowenstein-Jensen, Coltesos ou gélose au sang, ou Milieu de Middlebrook liquide à 37 °C : croissance lente en plusieurs semaines à Mycobacterium tuberculosis. La culture permet l’antibiogramme.',
       helpful: true,
-      reveals: ['bacterie']
+      reveals: ['bacterie'],
+      cost: 80,
+      durationHours: 504
     },
     gram: {
       result: microorganismGramResult('mycobacterium-tuberculosis'),

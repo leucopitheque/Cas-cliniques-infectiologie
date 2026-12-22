@@ -68,4 +68,9 @@ test('la fenêtre de diagnostic affiche les groupes et permet de valider un micr
   click('confirm-microorganism');
   assert.match(root.innerHTML, /Prescription/);
   assert.match(root.innerHTML, /Valider la prescription/);
+  click('toggle-medication', 'nitrofurantoine');
+  click('confirm-treatment');
+  click('advance');
+  assert.match(root.innerHTML, /Score :/);
+  assert.match(root.innerHTML, /Compte rendu pédagogique/);
 });

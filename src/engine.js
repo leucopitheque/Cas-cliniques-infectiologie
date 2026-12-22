@@ -2,6 +2,20 @@ import { getDiagnostic } from '../data/diagnostics.js';
 import { getMedication } from '../data/medications.js';
 import { getMicroorganism } from '../data/microorganisms.js';
 
+export function formatDuration(hours) {
+  if (hours < 24) return `${hours} h`;
+  const days = hours / 24;
+  return Number.isInteger(days) ? `${days} j` : `${days.toFixed(1)} j`;
+}
+
+export function getDiagnosticCost(testCase, diagnostic) {
+  return testCase.diagnostics[diagnostic.id]?.cost ?? diagnostic.cost ?? 0;
+}
+
+export function getDiagnosticDuration(testCase, diagnostic) {
+  return testCase.diagnostics[diagnostic.id]?.durationHours ?? diagnostic.durationHours ?? 0;
+}
+
 export function createInitialState(testCase) {
   return {
     caseId: testCase.id,
@@ -11,6 +25,10 @@ export function createInitialState(testCase) {
     treatmentIds: [],
     patientStatus: 'stable',
     day: 0,
+    spent: 0,
+    timeSpent: 0,
+    errors: [],
+    score: null,
     history: [],
     message: testCase.introduction
   };
@@ -49,16 +67,26 @@ export function performDiagnostic(state, testCase, diagnostic) {
   if (!outcome) {
     return { ...state, message: `Le résultat de ${diagnostic.name} n’est pas défini pour ce cas.` };
   }
+  const cost = getDiagnosticCost(testCase, diagnostic);
+  const durationHours = getDiagnosticDuration(testCase, diagnostic);
   const result = {
     testId: diagnostic.id,
     name: diagnostic.name,
     result: outcome.result,
     helpful: outcome.helpful,
-    reveals: outcome.reveals || []
+    reveals: outcome.reveals || [],
+    cost,
+    durationHours
   };
+  const errors = outcome.helpful
+    ? state.errors
+    : [...state.errors, { type: 'exam', label: `Examen peu contributif : ${diagnostic.name}` }];
   return {
     ...state,
     results: [...state.results, result],
+    spent: state.spent + cost,
+    timeSpent: state.timeSpent + durationHours,
+    errors,
     message: `${diagnostic.name} : ${outcome.result}`
   };
 }
@@ -150,20 +178,53 @@ export function evaluateOutcome(state, testCase) {
   };
 }
 
+export function computeScore(state) {
+  const errorPenalty = state.errors.length * 20;
+  const costPenalty = Math.min(20, Math.floor(state.spent / 50));
+  const timePenalty = Math.min(20, Math.floor(state.timeSpent / 24));
+  const score = Math.max(0, 100 - errorPenalty - costPenalty - timePenalty);
+  return {
+    score,
+    errorPenalty,
+    costPenalty,
+    timePenalty,
+    details: [
+      `${state.errors.length} erreur(s) : -${errorPenalty} points`,
+      `${state.spent} € de examens : -${costPenalty} points`,
+      `${formatDuration(state.timeSpent)} de examens : -${timePenalty} points`
+    ],
+    explanation: state.errors.length === 0
+      ? 'Aucune erreur de diagnostic ou de prescription.'
+      : `Erreurs : ${state.errors.map((error) => error.label).join(' ; ')}.`
+  };
+}
+
 export function advanceTime(state, testCase) {
   if (state.phase !== 'evolution') {
     return state;
   }
   const outcome = evaluateOutcome(state, testCase);
+  const errors = [...state.errors];
+  if (!outcome.microorganismCorrect) {
+    errors.push({
+      type: 'microorganism',
+      label: `Microorganisme erroné : ${getMicroorganism(state.selectedMicroorganismId)?.name || 'inconnu'}`
+    });
+  }
+  if (!outcome.regimenMatches || outcome.hasResistant) {
+    errors.push({ type: 'treatment', label: 'Prescription inadaptée' });
+  }
   const day = state.day + testCase.evolution.delayDays;
-  return {
+  const nextState = {
     ...state,
     phase: 'outcome',
     day,
     patientStatus: outcome.status,
+    errors,
     history: [...state.history, { day, treatmentIds: [...state.treatmentIds], ...outcome }],
     message: outcome.text
   };
+  return { ...nextState, score: computeScore(nextState) };
 }
 
 export function returnToLaboratory(state) {
@@ -175,6 +236,7 @@ export function returnToLaboratory(state) {
     phase: 'diagnostics',
     selectedMicroorganismId: null,
     treatmentIds: [],
+    score: null,
     message: 'Retour au laboratoire. Réalisez les examens manquants, puis identifiez de nouveau le microorganisme et la prescription.'
   };
 }

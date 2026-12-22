@@ -8,6 +8,9 @@ import {
   confirmMicroorganism,
   confirmTreatment,
   createInitialState,
+  formatDuration,
+  getDiagnosticCost,
+  getDiagnosticDuration,
   hasBacterialResult,
   hasResult,
   performDiagnostic,
@@ -73,6 +76,10 @@ function patientPanel() {
         <span class="badge ${state.patientStatus}">${statusLabel(state.patientStatus)}</span>
         <span>Jour ${state.day}</span>
       </div>
+      <div class="resources">
+        <span>Examens : ${state.spent} €</span>
+        <span>Temps : ${formatDuration(state.timeSpent)}</span>
+      </div>
     </section>`;
 }
 
@@ -99,6 +106,8 @@ function diagnosticsList() {
     const prerequisites = diagnostic.requiresAny || [];
     const prerequisiteMet = prerequisites.length === 0 || prerequisites.some((requiredTest) => hasBacterialResult(state, requiredTest));
     const prerequisiteLabels = prerequisites.map((testId) => getDiagnostic(testId)?.name || testId);
+    const cost = getDiagnosticCost(currentCase, diagnostic);
+    const durationHours = getDiagnosticDuration(currentCase, diagnostic);
     const disabled = state.phase !== 'diagnostics' || done || !prerequisiteMet;
     const actionLabel = done
       ? 'Terminé'
@@ -109,7 +118,7 @@ function diagnosticsList() {
       <button class="choice diagnostic-choice ${done ? 'done' : ''}" data-action="run-test" data-id="${diagnostic.id}" ${disabled ? 'disabled' : ''}>
         <span>
           <strong>${escapeHtml(diagnostic.name)}</strong>
-          <small>${escapeHtml(diagnostic.family)}</small>
+          <small>${escapeHtml(diagnostic.family)} · ${cost} € · ${formatDuration(durationHours)}</small>
         </span>
         <em>${escapeHtml(actionLabel)}</em>
       </button>`;
@@ -127,6 +136,7 @@ function resultsList() {
         <span class="badge ${result.helpful ? 'sensitive' : ''}">${result.helpful ? 'Contributif' : 'Peu contributif'}</span>
       </div>
       <p>${escapeHtml(result.result)}</p>
+      <p class="muted">Coût : ${result.cost} € · Délai : ${formatDuration(result.durationHours)}</p>
     </article>`).join('');
 }
 
@@ -225,6 +235,14 @@ function phaseContent() {
       <h2>${statusLabel(state.patientStatus)}</h2>
       <p>${escapeHtml(state.message)}</p>
       <p class="muted">Traitement : ${prescribed.map((medication) => escapeHtml(medication.dci)).join(' + ')} · Jour ${state.day}</p>
+      <div class="score-box">
+        <strong>Score : ${state.score?.score ?? 0}/100</strong>
+        <p>${escapeHtml(state.score?.explanation || '')}</p>
+        <ul>
+          ${(state.score?.details || []).map((detail) => `<li>${escapeHtml(detail)}</li>`).join('')}
+        </ul>
+        <p class="muted">Règle : -20 points par erreur, -1 point/50 € et -1 point/24 h, plafonnés à 20 points chacun.</p>
+      </div>
       <details>
         <summary>Compte rendu pédagogique</summary>
         <p><strong>Durée(s) de référence :</strong> ${escapeHtml(currentCase.treatmentDuration)}</p>

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { cystitisCase } from '../cases/cystite.js';
+import { cystitisCase, cystitisVariants } from '../cases/cystite.js';
 import { endocarditisCase } from '../cases/endocardite.js';
 import { tuberculosisCase } from '../cases/tuberculose.js';
 import { getDiagnostic } from '../data/diagnostics.js';
@@ -39,6 +39,56 @@ test('le cas commence sur la présentation du patient', () => {
   assert.equal(state.caseId, cystitisCase.id);
   assert.equal(state.selectedMicroorganismId, null);
   assert.deepEqual(state.treatmentIds, []);
+  assert.equal(state.spent, 0);
+  assert.equal(state.timeSpent, 0);
+  assert.deepEqual(state.errors, []);
+  assert.equal(state.score, null);
+});
+
+test('les examens accumulent leur coût et leur délai', () => {
+  let state = diagnosticsState();
+  state = performDiagnostic(state, cystitisCase, getDiagnostic('ecbu'));
+  assert.equal(state.spent, 15);
+  assert.equal(state.timeSpent, 24);
+  state = performDiagnostic(state, cystitisCase, getDiagnostic('antibiogramme'));
+  assert.equal(state.spent, 40);
+  assert.equal(state.timeSpent, 48);
+  assert.equal(state.results[0].cost, 15);
+});
+
+test('le score récompense une démarche ciblée', () => {
+  let state = diagnosticsState();
+  state = performDiagnostic(state, cystitisCase, getDiagnostic('ecbu'));
+  state = selectMicroorganism(state, cystitisCase, cystitisCase.microorganismId);
+  state = confirmMicroorganism(state, cystitisCase);
+  state = toggleTreatment(state, cystitisCase, getMedication('nitrofurantoine'));
+  state = confirmTreatment(state, cystitisCase);
+  state = advanceTime(state, cystitisCase);
+  assert.equal(state.patientStatus, 'ameliore');
+  assert.equal(state.score.errorPenalty, 0);
+  assert.equal(state.score.score, 99);
+});
+
+test('le score pénalise un examen peu contributif et son coût', () => {
+  let state = diagnosticsState();
+  state = performDiagnostic(state, cystitisCase, getDiagnostic('pcr'));
+  state = selectMicroorganism(state, cystitisCase, cystitisCase.microorganismId);
+  state = confirmMicroorganism(state, cystitisCase);
+  state = toggleTreatment(state, cystitisCase, getMedication('nitrofurantoine'));
+  state = confirmTreatment(state, cystitisCase);
+  state = advanceTime(state, cystitisCase);
+  assert.equal(state.patientStatus, 'ameliore');
+  assert.equal(state.score.errorPenalty, 20);
+  assert.equal(state.score.costPenalty, 1);
+  assert.equal(state.score.score, 79);
+  assert.match(state.score.explanation, /PCR/);
+});
+
+test('la culture de tuberculose utilise son délai spécifique', () => {
+  let state = diagnosticsState(tuberculosisCase);
+  state = performDiagnostic(state, tuberculosisCase, getDiagnostic('culture'));
+  assert.equal(state.spent, 80);
+  assert.equal(state.timeSpent, 504);
 });
 
 test('un ECBU négatif n’active pas l’antibiogramme ou Gram', () => {
@@ -112,6 +162,17 @@ test('un mauvais microorganisme aggrave l’évolution même avec un antibiotiqu
   assert.equal(state.history[0].microorganismCorrect, false);
 });
 
+test('le score compte les erreurs de microorganisme et de prescription', () => {
+  const wrongMicroorganism = advanceTime(treatmentState(cystitisCase, ['nitrofurantoine'], 'pseudomonas-aeruginosa'), cystitisCase);
+  assert.equal(wrongMicroorganism.score.errorPenalty, 20);
+
+  const wrongTreatment = advanceTime(treatmentState(cystitisCase, ['fosfomycine']), cystitisCase);
+  assert.equal(wrongTreatment.score.errorPenalty, 20);
+
+  const both = advanceTime(treatmentState(cystitisCase, ['fosfomycine'], 'pseudomonas-aeruginosa'), cystitisCase);
+  assert.equal(both.score.errorPenalty, 40);
+});
+
 test('un anti-infectieux non documenté laisse le patient stable', () => {
   const state = advanceTime(treatmentState(cystitisCase, ['fluconazole']), cystitisCase);
   assert.equal(state.patientStatus, 'stable');
@@ -170,6 +231,17 @@ test('la tuberculose avec le mauvais microorganisme aggrave malgré HRZE', () =>
   const state = advanceTime(treatmentState(tuberculosisCase, ['rifampicine', 'isoniazide', 'pyrazinamide', 'ethambutol'], 'pseudomonas-aeruginosa'), tuberculosisCase);
   assert.equal(state.patientStatus, 'aggrave');
   assert.equal(state.history[0].microorganismCorrect, false);
+});
+
+test('les variantes de cystite ont leurs propres microorganismes et prises en charge', () => {
+  const maleCase = cystitisVariants.find((clinicalCase) => clinicalCase.patient.sex === 'male');
+  const maleState = advanceTime(treatmentState(maleCase, ['fosfomycine']), maleCase);
+  assert.equal(maleState.patientStatus, 'ameliore');
+  assert.equal(maleState.day, 7);
+
+  const pseudomonasCase = cystitisVariants.find((clinicalCase) => clinicalCase.microorganismId === 'pseudomonas-aeruginosa');
+  const femaleState = advanceTime(treatmentState(pseudomonasCase, ['ciprofloxacine']), pseudomonasCase);
+  assert.equal(femaleState.patientStatus, 'ameliore');
 });
 
 test('les examens de tuberculose donnent BAAR, culture, PCR et IDR indirect', () => {

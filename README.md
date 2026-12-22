@@ -1,6 +1,6 @@
 # Labo Infectio
 
-Application web pédagogique et interactive pour travailler des cas cliniques en infectiologie. Les cas proposés couvrent une cystite, une endocardite et une tuberculose pulmonaire. Le joueur observe la pathologie, réalise les examens, identifie le microorganisme puis prescrit une ou plusieurs molécules.
+Application web pédagogique et interactive pour travailler des cas cliniques en infectiologie. Les cas proposés couvrent plusieurs variantes de cystite, une endocardite et une tuberculose pulmonaire. Le joueur observe la pathologie, réalise les examens, identifie le microorganisme puis prescrit une ou plusieurs molécules.
 
 ## Lancer le jeu
 
@@ -17,17 +17,21 @@ npm run build
 - `index.html` : version autonome du jeu, à ouvrir directement.
 - `index.template.html` et `build.mjs` : génération du fichier autonome.
 - `cases/` : un module JavaScript par cas clinique et le registre `index.js`.
-- `data/diagnostics.js` : catalogue des méthodes diagnostiques.
+- `data/diagnostics.js` : catalogue des méthodes diagnostiques avec coût en euros et délai en heures.
 - `data/microorganisms.js` : banque des 19 bactéries du programme, classées par Gram, avec morphologie, catalase, oxydase et infections typiques.
 - `data/medications.js` : pharmacopée anti-infectieuse en DCI, avec les antituberculeux.
-- `src/engine.js` : logique des examens, du microorganisme et des associations de traitement.
+- `src/engine.js` : logique des examens, du microorganisme, des associations de traitement, des coûts et du score.
 - `src/main.js` : interface interactive.
 - `src/art.js` : illustrations 8-bit et patients variés.
 - `src/styles.css` : présentation rétro.
 
+## Coûts, délais et score
+
+Chaque examen a un coût et un délai affichés avant de le réaliser. Un cas peut modifier ces valeurs pour un examen particulier. Le score final est calculé sur 100 : chaque erreur coûte 20 points, chaque 50 € de examens coûte 1 point et chaque 24 h de examens coûte 1 point, avec un plafond de 20 points pour le coût et pour le délai. Les examens peu contributifs, le mauvais microorganisme et la prescription inadaptée comptent comme erreurs.
+
 ## Ajouter un cas
 
-Créer un module dans `cases/`, suivre le modèle de `cases/README.md`, puis l’enregistrer dans `cases/index.js`. Le cas définit une pathologie, le microorganisme correct, les schémas de traitement effectifs et les durées de référence. Régénérer ensuite `index.html` avec `npm run build`.
+Créer un module dans `cases/`, suivre le modèle de `cases/README.md`, puis l’enregistrer dans `cases/index.js`. Le cas définit une pathologie, le microorganisme correct, les schémas de traitement effectifs et les durées de référence. Un module peut exporter plusieurs variantes avec un tableau comme `cystitisVariants`, puis le registre les étale. Régénérer ensuite `index.html` avec `npm run build`.
 
 ## Tests
 
