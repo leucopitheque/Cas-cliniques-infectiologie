@@ -24,6 +24,10 @@ export function hasResult(state, testId) {
   return state.results.some((result) => result.testId === testId);
 }
 
+export function hasBacterialResult(state, testId) {
+  return state.results.some((result) => result.testId === testId && (result.reveals || []).includes('bacterie'));
+}
+
 export function performDiagnostic(state, testCase, diagnostic) {
   if (state.phase !== 'diagnostics') {
     return { ...state, message: 'Les examens sont disponibles pendant la phase de diagnostic.' };
@@ -32,7 +36,7 @@ export function performDiagnostic(state, testCase, diagnostic) {
     return { ...state, message: `${diagnostic.name} a déjà été réalisé.` };
   }
   const prerequisites = diagnostic.requiresAny || [];
-  const prerequisiteMet = prerequisites.length === 0 || prerequisites.some((requiredTest) => hasResult(state, requiredTest));
+  const prerequisiteMet = prerequisites.length === 0 || prerequisites.some((requiredTest) => hasBacterialResult(state, requiredTest));
   if (!prerequisiteMet) {
     return { ...state, message: `Cet examen nécessite d’abord : ${prerequisites.join(' ou ')}.` };
   }

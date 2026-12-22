@@ -15,6 +15,7 @@ test('index.html est autonome et ne charge aucune ressource externe', () => {
   assert.doesNotMatch(html, /<script[^>]+src=/i);
   assert.doesNotMatch(html, /<link[^>]+stylesheet/i);
   assert.match(html, /<style>[\s\S]*<\/style>/i);
+  assert.doesNotMatch(html, /1ère intention/);
   assert.doesNotThrow(() => new vm.Script(inlineScript()));
 });
 
@@ -32,4 +33,5 @@ test('le script autonome démarre et affiche le jeu sans serveur', () => {
   vm.runInNewContext(inlineScript(), { document, console });
   assert.match(root.innerHTML, /LABO INFECTIO/);
   assert.match(root.innerHTML, /Cystite/);
+  assert.match(root.innerHTML, /Endocardite/);
 });

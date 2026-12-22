@@ -652,96 +652,141 @@ footer {
   <body>
     <div id="app"></div>
     <script>
-const cystitisCase = {
-  id: 'cystite-jeune-femme',
-  number: 1,
-  title: 'Cystite d’une jeune femme',
-  level: 'Débutant',
-  duration: '10 minutes',
-  introduction: 'Léa, 30 ans, consulte pour des brûlures urinaires depuis deux jours. Elle n’a ni fièvre ni douleur lombaire.',
-  patient: {
-    name: 'Léa',
-    age: 30,
-    sex: 'female',
-    presentation: 'Brûlures en fin de miction, envies fréquentes d’uriner et gêne pelvienne. Pas de fièvre.',
-    symptoms: [
-      'Brûlures urinaires',
-      'Pollakiurie',
-      'Gêne pelvienne',
-      'Pas de fièvre'
-    ]
+const microorganisms = [
+  {
+    id: 'e-coli',
+    name: 'Escherichia coli',
+    morphology: 'Bacille',
+    gram: 'Bacilles à Gram négatif',
+    catalase: 'Positif',
+    oxidase: 'Négatif',
+    typicalInfections: ['Infections urinaires', 'Bactériémies d’origine digestive']
   },
-  diagnosis: {
-    correctId: 'cystite-e-coli',
-    choices: [
-      { id: 'cystite-e-coli', label: 'Cystite à Escherichia coli' },
-      { id: 'pyelonephrite', label: 'Pyélonéphrite aiguë' },
-      { id: 'uretrite-chlamydia', label: 'Urétrite à Chlamydia' },
-      { id: 'candidose', label: 'Candidose vulvovaginale' },
-      { id: 'lithiase', label: 'Lithiase urinaire' }
-    ]
+  {
+    id: 'staphylococcus-aureus',
+    name: 'Staphylococcus aureus',
+    morphology: 'Cocci en amas',
+    gram: 'Cocci à Gram positif en amas',
+    catalase: 'Positif',
+    oxidase: 'Négatif',
+    typicalInfections: ['Endocardite', 'Bactériémie', 'Infections cutanées']
   },
-  diagnostics: {
-    'trod-urinaire': {
-      result: 'Négatif. Ce test ne confirme pas une infection urinaire.',
-      helpful: false
-    },
-    ecbu: {
-      result: 'Leucocyturie importante, nitrites positifs et E. coli à 10⁵ UFC/ml. L’infection urinaire bactérienne est confirmée.',
-      helpful: true,
-      reveals: ['bacterie']
-    },
-    antibiogramme: {
-      result: 'E. coli résistante à la fosfomycine. Sensible à la nitrofurantoïne, au pivmécillinam et à la ciprofloxacine.',
-      helpful: true,
-      reveals: ['resistance']
-    },
-    culture: {
-      result: 'Culture positive à E. coli. L’identification bactérienne est confirmée.',
-      helpful: true,
-      reveals: ['bacterie']
-    },
-    'observation-directe': {
-      result: 'Examen peu contributif sur une urine non colorée.',
-      helpful: false
-    },
-    pcr: {
-      result: 'Négatif pour les virus recherchés. La PCR ne répond pas à la question bactérienne.',
-      helpful: false
-    },
-    serologie: {
-      result: 'Négative. Elle n’aide pas à diagnostiquer cette cystite.',
-      helpful: false
-    },
-    'ziehl-neelsen': {
-      result: 'Négatif. Aucun bacille acido-alcoolo-résistant n’est mis en évidence.',
-      helpful: false
-    }
+  {
+    id: 'staphylococcus-epidermidis',
+    name: 'Staphylococcus epidermidis',
+    morphology: 'Cocci en amas',
+    gram: 'Cocci à Gram positif en amas',
+    catalase: 'Positif',
+    oxidase: 'Négatif',
+    typicalInfections: ['Endocardite sur matériel', 'Infections de cathéter']
   },
-  firstLineMedicationId: 'fosfomycine',
-  susceptibility: {
-    fosfomycine: 'resistant',
-    nitrofurantoine: 'sensitive',
-    pivmecillinam: 'sensitive',
-    ciprofloxacine: 'sensitive',
-    amoxicilline: 'resistant',
-    cefaleaxine: 'resistant'
+  {
+    id: 'staphylococcus-saprophyticus',
+    name: 'Staphylococcus saprophyticus',
+    morphology: 'Cocci en amas',
+    gram: 'Cocci à Gram positif en amas',
+    catalase: 'Positif',
+    oxidase: 'Négatif',
+    typicalInfections: ['Cystite de la jeune femme']
   },
-  evolution: {
-    delayDays: 3,
-    improved: 'Après 3 jours, les brûlures disparaissent et Léa se sent mieux. Le bon diagnostic et le bon antibiotique ont été choisis.',
-    aggravated: 'Après 3 jours, les symptômes persistent ou s’aggravent. Le choix diagnostique ou antibiotique n’était pas adapté.',
-    stable: 'Après 3 jours, l’état de Léa ne s’améliore pas. Le traitement choisi ne cible pas efficacement l’infection.'
+  {
+    id: 'enterococcus-faecalis',
+    name: 'Enterococcus faecalis',
+    morphology: 'Cocci en paires ou chaînettes',
+    gram: 'Cocci à Gram positif en paires ou chaînettes',
+    catalase: 'Négatif',
+    oxidase: 'Négatif',
+    typicalInfections: ['Endocardite', 'Infections urinaires']
   },
-  debrief: 'Pour une cystite simple, l’ECBU peut confirmer la bactérie et l’antibiogramme guide le choix antibiotique. La fosfomycine est un traitement empirique de première intention, mais une bactérie résistante ne répond pas. Dans ce cas, il faut reprendre l’ECBU et l’antibiogramme pour choisir une molécule active.'
-};
+  {
+    id: 'streptococcus-pneumoniae',
+    name: 'Streptococcus pneumoniae',
+    morphology: 'Diplocoques',
+    gram: 'Diplocoques à Gram positif',
+    catalase: 'Négatif',
+    oxidase: 'Négatif',
+    typicalInfections: ['Pneumonie', 'Meningite']
+  },
+  {
+    id: 'streptococcus-pyogenes',
+    name: 'Streptococcus pyogenes',
+    morphology: 'Cocci en chaînettes',
+    gram: 'Cocci à Gram positif en chaînettes',
+    catalase: 'Négatif',
+    oxidase: 'Négatif',
+    typicalInfections: ['Angine', 'Infections cutanées']
+  },
+  {
+    id: 'pseudomonas-aeruginosa',
+    name: 'Pseudomonas aeruginosa',
+    morphology: 'Bacille',
+    gram: 'Bacilles à Gram négatif',
+    catalase: 'Positif',
+    oxidase: 'Positif',
+    typicalInfections: ['Infections nosocomiales', 'Infections pulmonaires']
+  },
+  {
+    id: 'klebsiella-pneumoniae',
+    name: 'Klebsiella pneumoniae',
+    morphology: 'Bacille',
+    gram: 'Bacilles à Gram négatif',
+    catalase: 'Positif',
+    oxidase: 'Négatif',
+    typicalInfections: ['Pneumonie', 'Infections urinaires']
+  },
+  {
+    id: 'proteus-mirabilis',
+    name: 'Proteus mirabilis',
+    morphology: 'Bacille',
+    gram: 'Bacilles à Gram négatif',
+    catalase: 'Positif',
+    oxidase: 'Négatif',
+    typicalInfections: ['Infections urinaires']
+  },
+  {
+    id: 'neisseria-gonorrhoeae',
+    name: 'Neisseria gonorrhoeae',
+    morphology: 'Diplocoques',
+    gram: 'Diplocoques à Gram négatif',
+    catalase: 'Positif',
+    oxidase: 'Positif',
+    typicalInfections: ['Urétrite', 'Cervicite']
+  },
+  {
+    id: 'mycobacterium-tuberculosis',
+    name: 'Mycobacterium tuberculosis',
+    morphology: 'Bacille acido-alcoolo-résistant',
+    gram: 'Non coloré classiquement, bacille acido-alcoolo-résistant',
+    catalase: 'Positif',
+    oxidase: 'Négatif',
+    typicalInfections: ['Tuberculose pulmonaire', 'Tuberculose disséminée']
+  },
+  {
+    id: 'chlamydia-trachomatis',
+    name: 'Chlamydia trachomatis',
+    morphology: 'Bacille intracellulaire obligatoire',
+    gram: 'Non visible à la coloration de Gram',
+    catalase: 'Non applicable',
+    oxidase: 'Non applicable',
+    typicalInfections: ['Urétrite', 'Cervicite']
+  }
+];
 
+function getMicroorganism(id) {
+  return microorganisms.find((microorganism) => microorganism.id === id);
+}
 
-
-const cases = [cystitisCase];
-
-function getCase(id) {
-  return cases.find((clinicalCase) => clinicalCase.id === id);
+function microorganismResult(microorganismId, testId) {
+  const microorganism = getMicroorganism(microorganismId);
+  const labels = {
+    gram: 'Coloration de Gram',
+    catalase: 'Test de catalase',
+    oxidase: 'Test d’oxydase'
+  };
+  if (!microorganism || !labels[testId]) {
+    throw new Error(`Résultat microbiologique inconnu : ${microorganismId}/${testId}`);
+  }
+  return `${labels[testId]} : ${microorganism[testId]}.`;
 }
 
 
@@ -761,12 +806,11 @@ const diagnostics = [
     icon: 'microscope'
   },
   {
-    id: 'antibiogramme',
-    name: 'Antibiogramme',
-    family: 'Sensibilité aux antibiotiques',
-    description: 'Mesure la sensibilité d’une bactérie identifiée.',
-    icon: 'disk',
-    requiresAny: ['ecbu', 'culture']
+    id: 'hemocultures',
+    name: 'Hémocultures',
+    family: 'Culture sanguine',
+    description: 'Recherche d’une bactériémie.',
+    icon: 'culture'
   },
   {
     id: 'culture',
@@ -774,6 +818,38 @@ const diagnostics = [
     family: 'Culture microbiologique',
     description: 'Isolation et identification d’un micro-organisme.',
     icon: 'culture'
+  },
+  {
+    id: 'gram',
+    name: 'Coloration de Gram',
+    family: 'Coloration',
+    description: 'Observation de la morphologie et de la coloration des bactéries.',
+    icon: 'microscope',
+    requiresAny: ['ecbu', 'culture', 'hemocultures']
+  },
+  {
+    id: 'catalase',
+    name: 'Test de catalase',
+    family: 'Biochimie bactérienne',
+    description: 'Recherche de l’enzyme catalase.',
+    icon: 'test',
+    requiresAny: ['ecbu', 'culture', 'hemocultures']
+  },
+  {
+    id: 'oxidase',
+    name: 'Test d’oxydase',
+    family: 'Biochimie bactérienne',
+    description: 'Recherche de l’enzyme cytochrome c oxydase.',
+    icon: 'test',
+    requiresAny: ['ecbu', 'culture', 'hemocultures']
+  },
+  {
+    id: 'antibiogramme',
+    name: 'Antibiogramme',
+    family: 'Sensibilité aux antibiotiques',
+    description: 'Mesure la sensibilité d’une bactérie identifiée.',
+    icon: 'disk',
+    requiresAny: ['ecbu', 'culture', 'hemocultures']
   },
   {
     id: 'observation-directe',
@@ -802,6 +878,13 @@ const diagnostics = [
     family: 'Coloration',
     description: 'Recherche de bacilles acido-alcoolo-résistants.',
     icon: 'microscope'
+  },
+  {
+    id: 'echocardiographie',
+    name: 'Échocardiographie',
+    family: 'Imagerie cardiaque',
+    description: 'Recherche de végétations et d’atteinte valvulaire.',
+    icon: 'heart'
   }
 ];
 
@@ -815,8 +898,11 @@ const medications = [
   { id: 'nitrofurantoine', dci: 'Nitrofurantoïne', pharmacologicalClass: 'Antibactérien', chemicalClass: 'Nitrofuranes' },
   { id: 'pivmecillinam', dci: 'Pivmécillinam', pharmacologicalClass: 'Antibactérien', chemicalClass: 'Amidinopenicillaniques' },
   { id: 'amoxicilline', dci: 'Amoxicilline', pharmacologicalClass: 'Antibactérien', chemicalClass: 'Pénicillines' },
+  { id: 'ampicilline', dci: 'Ampicilline', pharmacologicalClass: 'Antibactérien', chemicalClass: 'Pénicillines' },
+  { id: 'oxacilline', dci: 'Oxacilline', pharmacologicalClass: 'Antibactérien', chemicalClass: 'Pénicillines anti-staphylococciques' },
   { id: 'cefaleaxine', dci: 'Céfaleaxine', pharmacologicalClass: 'Antibactérien', chemicalClass: 'Céphalosporines' },
   { id: 'cefixime', dci: 'Cefixime', pharmacologicalClass: 'Antibactérien', chemicalClass: 'Céphalosporines' },
+  { id: 'ceftriaxone', dci: 'Ceftriaxone', pharmacologicalClass: 'Antibactérien', chemicalClass: 'Céphalosporines' },
   { id: 'ciprofloxacine', dci: 'Ciprofloxacine', pharmacologicalClass: 'Antibactérien', chemicalClass: 'Fluoroquinolones' },
   { id: 'levofloxacine', dci: 'Lévofloxacine', pharmacologicalClass: 'Antibactérien', chemicalClass: 'Fluoroquinolones' },
   { id: 'trimethoprime', dci: 'Triméthoprime', pharmacologicalClass: 'Antibactérien', chemicalClass: 'Diaminopyrimidines' },
@@ -824,6 +910,8 @@ const medications = [
   { id: 'azithromycine', dci: 'Azithromycine', pharmacologicalClass: 'Antibactérien', chemicalClass: 'Macrolides' },
   { id: 'metronidazole', dci: 'Métronidazole', pharmacologicalClass: 'Antibactérien et antiparasitaire', chemicalClass: 'Nitroimidazoles' },
   { id: 'vancomycine', dci: 'Vancomycine', pharmacologicalClass: 'Antibactérien', chemicalClass: 'Glycopeptides' },
+  { id: 'daptomycine', dci: 'Daptomycine', pharmacologicalClass: 'Antibactérien', chemicalClass: 'Lipopeptides' },
+  { id: 'rifampicine', dci: 'Rifampicine', pharmacologicalClass: 'Antibactérien', chemicalClass: 'Rifamycines' },
   { id: 'gentamycine', dci: 'Gentamycine', pharmacologicalClass: 'Antibactérien', chemicalClass: 'Aminosides' },
   { id: 'fluconazole', dci: 'Fluconazole', pharmacologicalClass: 'Antifongique', chemicalClass: 'Azolés' },
   { id: 'itraconazole', dci: 'Itraconazole', pharmacologicalClass: 'Antifongique', chemicalClass: 'Azolés' },
@@ -864,6 +952,223 @@ function getMedicationClasses() {
 }
 
 
+
+const cystitisCase = {
+  id: 'cystite-jeune-femme',
+  number: 1,
+  title: 'Cystite d’une jeune femme',
+  level: 'Débutant',
+  duration: '10 minutes',
+  introduction: 'Léa, 30 ans, consulte pour des brûlures urinaires depuis deux jours. Elle n’a ni fièvre ni douleur lombaire.',
+  microorganismId: 'e-coli',
+  patient: {
+    name: 'Léa',
+    age: 30,
+    sex: 'female',
+    presentation: 'Brûlures en fin de miction, envies fréquentes d’uriner et gêne pelvienne. Pas de fièvre.',
+    symptoms: [
+      'Brûlures urinaires',
+      'Pollakiurie',
+      'Gêne pelvienne',
+      'Pas de fièvre'
+    ]
+  },
+  diagnosis: {
+    correctId: 'cystite-e-coli',
+    choices: [
+      { id: 'cystite-e-coli', label: 'Cystite à Escherichia coli' },
+      { id: 'pyelonephrite', label: 'Pyélonéphrite aiguë' },
+      { id: 'uretrite-chlamydia', label: 'Urétrite à Chlamydia' },
+      { id: 'candidose', label: 'Candidose vulvovaginale' },
+      { id: 'lithiase', label: 'Lithiase urinaire' }
+    ]
+  },
+  diagnostics: {
+    'trod-urinaire': {
+      result: 'Négatif. Ce test ne confirme pas une infection urinaire.',
+      helpful: false
+    },
+    ecbu: {
+      result: 'Leucocyturie importante, nitrites positifs et E. coli à 10⁵ UFC/ml. L’infection urinaire bactérienne est confirmée.',
+      helpful: true,
+      reveals: ['bacterie']
+    },
+    hemocultures: {
+      result: 'Négatives. Il n’y a pas de bactériémie associée à cette cystite simple.',
+      helpful: false
+    },
+    culture: {
+      result: 'Culture positive à E. coli. L’identification bactérienne est confirmée.',
+      helpful: true,
+      reveals: ['bacterie']
+    },
+    gram: {
+      result: microorganismResult('e-coli', 'gram'),
+      helpful: true
+    },
+    catalase: {
+      result: microorganismResult('e-coli', 'catalase'),
+      helpful: true
+    },
+    oxidase: {
+      result: microorganismResult('e-coli', 'oxidase'),
+      helpful: true
+    },
+    antibiogramme: {
+      result: 'E. coli résistante à la fosfomycine. Sensible à la nitrofurantoïne et au pivmécillinam.',
+      helpful: true,
+      reveals: ['resistance']
+    },
+    'observation-directe': {
+      result: 'Examen peu contributif sur une urine non colorée.',
+      helpful: false
+    },
+    pcr: {
+      result: 'Négatif pour les virus recherchés. La PCR ne répond pas à la question bactérienne.',
+      helpful: false
+    },
+    serologie: {
+      result: 'Négative. Elle n’aide pas à diagnostiquer cette cystite.',
+      helpful: false
+    },
+    'ziehl-neelsen': {
+      result: 'Négatif. Aucun bacille acido-alcoolo-résistant n’est mis en évidence.',
+      helpful: false
+    },
+    echocardiographie: {
+      result: 'Pas de végétation valvulaire ni d’anomalie significative.',
+      helpful: false
+    }
+  },
+  susceptibility: {
+    fosfomycine: 'resistant',
+    nitrofurantoine: 'sensitive',
+    pivmecillinam: 'sensitive',
+    amoxicilline: 'resistant',
+    cefaleaxine: 'resistant'
+  },
+  evolution: {
+    delayDays: 3,
+    improved: 'Après 3 jours, les brûlures disparaissent et Léa se sent mieux. Le bon diagnostic et le bon antibiotique ont été choisis.',
+    aggravated: 'Après 3 jours, les symptômes persistent ou s’aggravent. Le choix diagnostique ou antibiotique n’était pas adapté.',
+    stable: 'Après 3 jours, l’état de Léa ne s’améliore pas. Le traitement choisi ne cible pas efficacement l’infection.'
+  },
+  debrief: 'Pour une cystite simple de la femme, les recommandations SPILF/GPIP retiennent notamment la fosfomycine trométamol en dose unique, le pivmécillinam ou la nitrofurantoïne. L’ECBU confirme l’infection et l’antibiogramme guide l’adaptation. Cette souche étant résistante à la fosfomycine, un choix empirique peut échouer. Les fluoroquinolones ne sont pas recommandées dans cette indication.'
+};
+
+
+
+const endocarditisCase = {
+  id: 'endocardite-infectieuse',
+  number: 2,
+  title: 'Endocardite infectieuse',
+  level: 'Avancé',
+  duration: '15 minutes',
+  introduction: 'Claire, 58 ans, consulte pour une fièvre et une fatigue depuis une semaine. Un nouveau souffle aortique est audible et elle se plaint d’essoufflement.',
+  microorganismId: 'staphylococcus-aureus',
+  patient: {
+    name: 'Claire',
+    age: 58,
+    sex: 'female',
+    presentation: 'Fièvre depuis une semaine, fatigue, essoufflement et nouveau souffle aortique.',
+    symptoms: [
+      'Fièvre',
+      'Fatigue',
+      'Essoufflement',
+      'Nouveau souffle aortique'
+    ]
+  },
+  diagnosis: {
+    correctId: 'endocardite-staphylocoque',
+    choices: [
+      { id: 'endocardite-staphylocoque', label: 'Endocardite à Staphylococcus aureus' },
+      { id: 'pneumonie-bacterienne', label: 'Pneumonie bactérienne' },
+      { id: 'pyelonephrite', label: 'Pyélonéphrite aiguë' },
+      { id: 'endocardite-non-infectieuse', label: 'Endocardite non infectieuse' },
+      { id: 'sepsis-urinaire', label: 'Sepsis d’origine urinaire' }
+    ]
+  },
+  diagnostics: {
+    'trod-urinaire': {
+      result: 'Négatif. Ce test n’explore pas une endocardite.',
+      helpful: false
+    },
+    ecbu: {
+      result: 'Négatif. Il n’y a pas d’argument pour une infection urinaire.',
+      helpful: false
+    },
+    hemocultures: {
+      result: 'Trois flacons sur trois sont positifs à Staphylococcus aureus. La bactériémie est confirmée.',
+      helpful: true,
+      reveals: ['bacterie']
+    },
+    culture: {
+      result: 'Culture sanguine positive à Staphylococcus aureus.',
+      helpful: true,
+      reveals: ['bacterie']
+    },
+    gram: {
+      result: microorganismResult('staphylococcus-aureus', 'gram'),
+      helpful: true
+    },
+    catalase: {
+      result: microorganismResult('staphylococcus-aureus', 'catalase'),
+      helpful: true
+    },
+    oxidase: {
+      result: microorganismResult('staphylococcus-aureus', 'oxidase'),
+      helpful: true
+    },
+    antibiogramme: {
+      result: 'Staphylococcus aureus résistant à la méthicilline (MRSA) : résistant à l’oxacilline et sensible à la vancomycine.',
+      helpful: true,
+      reveals: ['resistance']
+    },
+    'observation-directe': {
+      result: 'Examen peu contributif sans prélèvement cible.',
+      helpful: false
+    },
+    pcr: {
+      result: 'Négatif pour les agents viraux recherchés.',
+      helpful: false
+    },
+    serologie: {
+      result: 'Négative et non contributive pour ce tableau.',
+      helpful: false
+    },
+    'ziehl-neelsen': {
+      result: 'Négatif. Aucun bacille acido-alcoolo-résistant n’est mis en évidence.',
+      helpful: false
+    },
+    echocardiographie: {
+      result: 'Végétation sur la valve aortique avec régurgitation associée. L’atteinte valvulaire est confirmée.',
+      helpful: true,
+      reveals: ['vegetation']
+    }
+  },
+  susceptibility: {
+    oxacilline: 'resistant',
+    vancomycine: 'sensitive'
+  },
+  evolution: {
+    delayDays: 7,
+    improved: 'Après 7 jours, la fièvre diminue et Claire se sent mieux. Le diagnostic et le traitement adapté ont été choisis.',
+    aggravated: 'Après 7 jours, la fièvre persiste ou s’aggrave. Le diagnostic ou l’antibiotique choisi n’était pas adapté.',
+    stable: 'Après 7 jours, l’état de Claire ne s’améliore pas. Le traitement choisi ne contrôle pas l’infection.'
+  },
+  debrief: 'Les recommandations ESC 2023 recommandent trois séries d’hémocultures avant les antibiotiques si cela ne retarde pas le traitement, puis une échocardiographie transthoracique et souvent œsophagienne. Le diagnostic repose sur les critères de Duke modifiés. Pour une endocardite à MRSA sur valve native, la vancomycine est le traitement de référence. La durée dépend de la valve et des complications ; la SPILF/GPIP 2025 indique 4 semaines pour une valve native non compliquée. Un avis cardiologique et chirurgical est nécessaire en cas de complication.'
+};
+
+
+
+
+const cases = [cystitisCase, endocarditisCase];
+
+function getCase(id) {
+  return cases.find((clinicalCase) => clinicalCase.id === id);
+}
+
+
 function createInitialState(testCase) {
   return {
     caseId: testCase.id,
@@ -890,6 +1195,10 @@ function hasResult(state, testId) {
   return state.results.some((result) => result.testId === testId);
 }
 
+function hasBacterialResult(state, testId) {
+  return state.results.some((result) => result.testId === testId && (result.reveals || []).includes('bacterie'));
+}
+
 function performDiagnostic(state, testCase, diagnostic) {
   if (state.phase !== 'diagnostics') {
     return { ...state, message: 'Les examens sont disponibles pendant la phase de diagnostic.' };
@@ -898,7 +1207,7 @@ function performDiagnostic(state, testCase, diagnostic) {
     return { ...state, message: `${diagnostic.name} a déjà été réalisé.` };
   }
   const prerequisites = diagnostic.requiresAny || [];
-  const prerequisiteMet = prerequisites.length === 0 || prerequisites.some((requiredTest) => hasResult(state, requiredTest));
+  const prerequisiteMet = prerequisites.length === 0 || prerequisites.some((requiredTest) => hasBacterialResult(state, requiredTest));
   if (!prerequisiteMet) {
     return { ...state, message: `Cet examen nécessite d’abord : ${prerequisites.join(' ou ')}.` };
   }
@@ -1198,12 +1507,13 @@ function diagnosticsList() {
   return diagnostics.map((diagnostic) => {
     const done = hasResult(state, diagnostic.id);
     const prerequisites = diagnostic.requiresAny || [];
-    const prerequisiteMet = prerequisites.length === 0 || prerequisites.some((requiredTest) => hasResult(state, requiredTest));
+    const prerequisiteMet = prerequisites.length === 0 || prerequisites.some((requiredTest) => hasBacterialResult(state, requiredTest));
+    const prerequisiteLabels = prerequisites.map((testId) => getDiagnostic(testId)?.name || testId);
     const disabled = state.phase !== 'diagnostics' || done || !prerequisiteMet;
     const actionLabel = done
       ? 'Terminé'
       : !prerequisiteMet
-        ? `Prérequis : ${prerequisites.join(' ou ')}`
+        ? `Prérequis : ${prerequisiteLabels.join(' ou ')}`
         : 'Réaliser';
     return `
       <button class="choice diagnostic-choice ${done ? 'done' : ''}" data-action="run-test" data-id="${diagnostic.id}" ${disabled ? 'disabled' : ''}>
@@ -1320,7 +1630,6 @@ function medicationList() {
   const antibiogramDone = hasResult(state, 'antibiogramme');
   return filtered.map((medication) => {
     const susceptibility = antibiogramDone ? currentCase.susceptibility[medication.id] : null;
-    const firstLine = currentCase.firstLineMedicationId === medication.id;
     const disabled = state.phase !== 'treatment';
     return `
       <button class="choice medication-choice" data-action="select-medication" data-id="${medication.id}" ${disabled ? 'disabled' : ''}>
@@ -1329,7 +1638,6 @@ function medicationList() {
           <small>${escapeHtml(medication.pharmacologicalClass)} · ${escapeHtml(medication.chemicalClass)}</small>
         </span>
         <span class="badges">
-          ${firstLine ? '<span class="badge badge-pink">1ère intention</span>' : ''}
           ${susceptibility ? `<span class="badge ${susceptibility}">${susceptibility === 'sensitive' ? 'Sensible' : 'Résistant'}</span>` : ''}
         </span>
       </button>`;

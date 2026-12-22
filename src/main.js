@@ -6,6 +6,7 @@ import {
   beginDiagnostics,
   confirmDiagnosis,
   createInitialState,
+  hasBacterialResult,
   hasResult,
   performDiagnostic,
   returnToLaboratory,
@@ -94,12 +95,13 @@ function diagnosticsList() {
   return diagnostics.map((diagnostic) => {
     const done = hasResult(state, diagnostic.id);
     const prerequisites = diagnostic.requiresAny || [];
-    const prerequisiteMet = prerequisites.length === 0 || prerequisites.some((requiredTest) => hasResult(state, requiredTest));
+    const prerequisiteMet = prerequisites.length === 0 || prerequisites.some((requiredTest) => hasBacterialResult(state, requiredTest));
+    const prerequisiteLabels = prerequisites.map((testId) => getDiagnostic(testId)?.name || testId);
     const disabled = state.phase !== 'diagnostics' || done || !prerequisiteMet;
     const actionLabel = done
       ? 'Terminé'
       : !prerequisiteMet
-        ? `Prérequis : ${prerequisites.join(' ou ')}`
+        ? `Prérequis : ${prerequisiteLabels.join(' ou ')}`
         : 'Réaliser';
     return `
       <button class="choice diagnostic-choice ${done ? 'done' : ''}" data-action="run-test" data-id="${diagnostic.id}" ${disabled ? 'disabled' : ''}>
@@ -216,7 +218,6 @@ function medicationList() {
   const antibiogramDone = hasResult(state, 'antibiogramme');
   return filtered.map((medication) => {
     const susceptibility = antibiogramDone ? currentCase.susceptibility[medication.id] : null;
-    const firstLine = currentCase.firstLineMedicationId === medication.id;
     const disabled = state.phase !== 'treatment';
     return `
       <button class="choice medication-choice" data-action="select-medication" data-id="${medication.id}" ${disabled ? 'disabled' : ''}>
@@ -225,7 +226,6 @@ function medicationList() {
           <small>${escapeHtml(medication.pharmacologicalClass)} · ${escapeHtml(medication.chemicalClass)}</small>
         </span>
         <span class="badges">
-          ${firstLine ? '<span class="badge badge-pink">1ère intention</span>' : ''}
           ${susceptibility ? `<span class="badge ${susceptibility}">${susceptibility === 'sensitive' ? 'Sensible' : 'Résistant'}</span>` : ''}
         </span>
       </button>`;

@@ -1,3 +1,5 @@
+import { microorganismResult } from '../data/microorganisms.js';
+
 export const cystitisCase = {
   id: 'cystite-jeune-femme',
   number: 1,
@@ -5,6 +7,7 @@ export const cystitisCase = {
   level: 'Débutant',
   duration: '10 minutes',
   introduction: 'Léa, 30 ans, consulte pour des brûlures urinaires depuis deux jours. Elle n’a ni fièvre ni douleur lombaire.',
+  microorganismId: 'e-coli',
   patient: {
     name: 'Léa',
     age: 30,
@@ -37,15 +40,31 @@ export const cystitisCase = {
       helpful: true,
       reveals: ['bacterie']
     },
-    antibiogramme: {
-      result: 'E. coli résistante à la fosfomycine. Sensible à la nitrofurantoïne, au pivmécillinam et à la ciprofloxacine.',
-      helpful: true,
-      reveals: ['resistance']
+    hemocultures: {
+      result: 'Négatives. Il n’y a pas de bactériémie associée à cette cystite simple.',
+      helpful: false
     },
     culture: {
       result: 'Culture positive à E. coli. L’identification bactérienne est confirmée.',
       helpful: true,
       reveals: ['bacterie']
+    },
+    gram: {
+      result: microorganismResult('e-coli', 'gram'),
+      helpful: true
+    },
+    catalase: {
+      result: microorganismResult('e-coli', 'catalase'),
+      helpful: true
+    },
+    oxidase: {
+      result: microorganismResult('e-coli', 'oxidase'),
+      helpful: true
+    },
+    antibiogramme: {
+      result: 'E. coli résistante à la fosfomycine. Sensible à la nitrofurantoïne et au pivmécillinam.',
+      helpful: true,
+      reveals: ['resistance']
     },
     'observation-directe': {
       result: 'Examen peu contributif sur une urine non colorée.',
@@ -62,14 +81,16 @@ export const cystitisCase = {
     'ziehl-neelsen': {
       result: 'Négatif. Aucun bacille acido-alcoolo-résistant n’est mis en évidence.',
       helpful: false
+    },
+    echocardiographie: {
+      result: 'Pas de végétation valvulaire ni d’anomalie significative.',
+      helpful: false
     }
   },
-  firstLineMedicationId: 'fosfomycine',
   susceptibility: {
     fosfomycine: 'resistant',
     nitrofurantoine: 'sensitive',
     pivmecillinam: 'sensitive',
-    ciprofloxacine: 'sensitive',
     amoxicilline: 'resistant',
     cefaleaxine: 'resistant'
   },
@@ -79,5 +100,5 @@ export const cystitisCase = {
     aggravated: 'Après 3 jours, les symptômes persistent ou s’aggravent. Le choix diagnostique ou antibiotique n’était pas adapté.',
     stable: 'Après 3 jours, l’état de Léa ne s’améliore pas. Le traitement choisi ne cible pas efficacement l’infection.'
   },
-  debrief: 'Pour une cystite simple, l’ECBU peut confirmer la bactérie et l’antibiogramme guide le choix antibiotique. La fosfomycine est un traitement empirique de première intention, mais une bactérie résistante ne répond pas. Dans ce cas, il faut reprendre l’ECBU et l’antibiogramme pour choisir une molécule active.'
+  debrief: 'Pour une cystite simple de la femme, les recommandations SPILF/GPIP retiennent notamment la fosfomycine trométamol en dose unique, le pivmécillinam ou la nitrofurantoïne. L’ECBU confirme l’infection et l’antibiogramme guide l’adaptation. Cette souche étant résistante à la fosfomycine, un choix empirique peut échouer. Les fluoroquinolones ne sont pas recommandées dans cette indication.'
 };
