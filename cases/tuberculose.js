@@ -1,4 +1,5 @@
 import { microorganismGramResult } from '../data/microorganisms.js';
+import { sampleOutcomes } from './utils.js';
 
 export const tuberculosisCase = {
   id: 'tuberculose-pulmonaire',
@@ -35,39 +36,55 @@ export const tuberculosisCase = {
       result: 'Négatives. Pas de bactériémie mise en évidence.',
       helpful: false
     },
-    culture: {
-      result: 'Culture sur Lowenstein-Jensen, Coltesos ou gélose au sang, ou Milieu de Middlebrook liquide à 37 °C : croissance lente en plusieurs semaines à Mycobacterium tuberculosis. La culture permet l’antibiogramme.',
-      helpful: true,
-      reveals: ['bacterie'],
-      cost: 80,
-      durationHours: 504
-    },
-    gram: {
-      result: microorganismGramResult('mycobacterium-tuberculosis'),
+    ecbc: {
+      result: 'ECBC : leucocytes nombreux, pas de bactérie banale identifiée. Une culture mycobactérienne spécifique est nécessaire.',
       helpful: false
     },
+    culture: {
+      samples: sampleOutcomes('crachat', {
+        result: 'Culture sur Lowenstein-Jensen, Coltesos ou gélose au sang, ou Milieu de Middlebrook liquide à 37 °C : croissance lente en plusieurs semaines à Mycobacterium tuberculosis. La culture permet l’antibiogramme.',
+        helpful: true,
+        reveals: ['bacterie'],
+        cost: 80,
+        durationHours: 504
+      })
+    },
+    gram: {
+      samples: sampleOutcomes('crachat', {
+        result: microorganismGramResult('mycobacterium-tuberculosis'),
+        cultureResult: microorganismGramResult('mycobacterium-tuberculosis'),
+        helpful: false
+      })
+    },
     antibiogramme: {
-      result: 'M. tuberculosis sensible à la rifampicine, à l’isoniazide, au pyrazinamide et à l’éthambutol.',
-      helpful: true,
-      reveals: ['resistance']
+      samples: sampleOutcomes('crachat', {
+        result: 'M. tuberculosis sensible à la rifampicine, à l’isoniazide, au pyrazinamide et à l’éthambutol.',
+        helpful: true,
+        reveals: ['resistance']
+      })
     },
     'observation-directe': {
       result: 'Examen direct sans coloration non contributif.',
       helpful: false
     },
     pcr: {
-      result: 'PCR ARN16S positive pour une mycobactérie. qPCR / séquençage : identification de M. tuberculosis et sensibilité à la rifampicine.',
-      helpful: true,
-      reveals: ['bacterie']
+      samples: sampleOutcomes('crachat', {
+        result: 'PCR ARN16S positive pour une mycobactérie. qPCR / séquençage : identification de M. tuberculosis et sensibilité à la rifampicine.',
+        helpful: true,
+        reveals: ['bacterie']
+      })
     },
     serologie: {
       result: 'Négative. Les tests sérologiques ne confirment pas la tuberculose.',
       helpful: false
     },
     'ziehl-neelsen': {
-      result: 'Positif : bacilles droits légèrement incurvés, BAAR à Ziehl-Neelsen ou auramine.',
-      helpful: true,
-      reveals: ['baar']
+      samples: sampleOutcomes('crachat', {
+        result: 'Positif : bacilles droits légèrement incurvés, BAAR à Ziehl-Neelsen ou auramine.',
+        cultureResult: 'Positif : bacilles BAAR à Ziehl-Neelsen ou auramine sur culture.',
+        helpful: true,
+        reveals: ['baar']
+      })
     },
     'idr-tuberculine': {
       result: 'Induration à 72 h. Test indirect : faux positifs possibles avec le BCG ou d’autres mycobactéries, faux négatifs possibles dans la tuberculose miliaire ou l’immunosuppression.',
@@ -84,6 +101,12 @@ export const tuberculosisCase = {
     pyrazinamide: 'sensitive',
     ethambutol: 'sensitive'
   },
+  antibiogram: [
+    { medicationId: 'rifampicine', result: 'S' },
+    { medicationId: 'isoniazide', result: 'S' },
+    { medicationId: 'pyrazinamide', result: 'S' },
+    { medicationId: 'ethambutol', result: 'S' }
+  ],
   effectiveRegimens: [
     ['rifampicine', 'isoniazide', 'pyrazinamide', 'ethambutol']
   ],

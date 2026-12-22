@@ -38,7 +38,7 @@ test('le script autonome démarre et affiche les trois cas sans serveur', () => 
   assert.match(root.innerHTML, /Tuberculose/);
 });
 
-test('la fenêtre de diagnostic affiche les groupes et permet de valider un microorganisme', () => {
+test('le parcours prélèvement, examens, antibiogramme, prescription et livre fonctionne', () => {
   const listeners = {};
   const root = {
     innerHTML: '',
@@ -52,25 +52,35 @@ test('la fenêtre de diagnostic affiche les groupes et permet de valider un micr
     }
   };
   vm.runInNewContext(inlineScript(), { document, console });
-  const click = (action, id) => {
+  const click = (action, id, target) => {
     listeners.click({
       target: {
-        closest: () => ({ disabled: false, dataset: { action, id } })
+        closest: () => ({ disabled: false, dataset: { action, id, target } })
       }
     });
   };
   click('begin');
-  assert.match(root.innerHTML, /Fenêtre des examens/);
-  assert.match(root.innerHTML, /Campylobacter jejuni/);
-  assert.match(root.innerHTML, /Gram négatif/);
-  assert.match(root.innerHTML, /Virus/);
+  assert.match(root.innerHTML, /1. Prélèvement/);
+  assert.match(root.innerHTML, /2. Examens/);
+  assert.match(root.innerHTML, /3. Écran de résultats/);
+  assert.match(root.innerHTML, /Biologie moléculaire/);
+  click('select-sample', 'urines');
+  click('toggle-category', 'culture');
+  assert.match(root.innerHTML, /ECBU/);
+  click('run-test', 'ecbu');
+  assert.match(root.innerHTML, /10⁵/);
+  click('run-test', 'antibiogramme');
+  assert.match(root.innerHTML, /S\/R\/I/);
+  assert.match(root.innerHTML, /Fosfomycine/);
   click('select-microorganism', 'e-coli');
   click('confirm-microorganism');
   assert.match(root.innerHTML, /Prescription/);
-  assert.match(root.innerHTML, /Valider la prescription/);
   click('toggle-medication', 'nitrofurantoine');
   click('confirm-treatment');
   click('advance');
   assert.match(root.innerHTML, /Score :/);
   assert.match(root.innerHTML, /Compte rendu pédagogique/);
+  click('toggle-book');
+  assert.match(root.innerHTML, /Livre des recommandations/);
+  assert.match(root.innerHTML, /2HRZE\/4HR/);
 });

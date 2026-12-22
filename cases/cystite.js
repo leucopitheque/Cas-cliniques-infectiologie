@@ -1,4 +1,5 @@
 import { getMicroorganism, microorganismCultureResult, microorganismGramResult } from '../data/microorganisms.js';
+import { makeAntibiogram, sampleOutcomes } from './utils.js';
 
 function makeCystitisVariant({
   id,
@@ -39,23 +40,34 @@ function makeCystitisVariant({
         helpful: true,
         reveals: ['bacterie']
       },
+      ecbc: {
+        result: 'ECBC non indiqué dans ce contexte urinaire.',
+        helpful: false
+      },
       hemocultures: {
         result: 'Négatives. Il n’y a pas de bactériémie associée à cette cystite.',
         helpful: false
       },
       culture: {
-        result: microorganismCultureResult(microorganismId),
-        helpful: true,
-        reveals: ['bacterie']
+        samples: sampleOutcomes('urines', {
+          result: microorganismCultureResult(microorganismId),
+          helpful: true,
+          reveals: ['bacterie']
+        })
       },
       gram: {
-        result: microorganismGramResult(microorganismId),
-        helpful: true
+        samples: sampleOutcomes('urines', {
+          result: microorganismGramResult(microorganismId),
+          cultureResult: microorganismGramResult(microorganismId),
+          helpful: true
+        })
       },
       antibiogramme: {
-        result: antibiogramResult,
-        helpful: true,
-        reveals: ['resistance']
+        samples: sampleOutcomes('urines', {
+          result: antibiogramResult,
+          helpful: true,
+          reveals: ['resistance']
+        })
       },
       'observation-directe': {
         result: 'Examen peu contributif sur une urine non colorée.',
@@ -83,6 +95,7 @@ function makeCystitisVariant({
       }
     },
     susceptibility,
+    antibiogram: makeAntibiogram(susceptibility, ['fosfomycine', 'nitrofurantoine', 'pivmecillinam', 'amoxicilline', 'cefaleaxine', 'ciprofloxacine']),
     effectiveRegimens,
     treatmentDuration,
     evolution: {
@@ -116,7 +129,8 @@ export const cystitisVariants = [
       nitrofurantoine: 'sensitive',
       pivmecillinam: 'sensitive',
       amoxicilline: 'resistant',
-      cefaleaxine: 'resistant'
+      cefaleaxine: 'resistant',
+      ciprofloxacine: 'intermediate'
     },
     effectiveRegimens: [
       ['nitrofurantoine'],
@@ -179,7 +193,8 @@ export const cystitisVariants = [
       pivmecillinam: 'sensitive',
       nitrofurantoine: 'resistant',
       amoxicilline: 'resistant',
-      cefaleaxine: 'resistant'
+      cefaleaxine: 'resistant',
+      ciprofloxacine: 'intermediate'
     },
     effectiveRegimens: [
       ['fosfomycine'],

@@ -17,7 +17,9 @@ npm run build
 - `index.html` : version autonome du jeu, à ouvrir directement.
 - `index.template.html` et `build.mjs` : génération du fichier autonome.
 - `cases/` : un module JavaScript par cas clinique et le registre `index.js`.
-- `data/diagnostics.js` : catalogue des méthodes diagnostiques avec coût en euros et délai en heures.
+- `data/samples.js` : types de prélèvements (sang, urines, crachat, écouvillons, LCR...).
+- `data/diagnostics.js` : catégories d’examens, prélèvements compatibles, coût en euros et délai en heures.
+- `data/recommendations.js` : livre des recommandations thérapeutiques.
 - `data/microorganisms.js` : banque des 19 bactéries du programme, classées par Gram, avec morphologie, catalase, oxydase et infections typiques.
 - `data/medications.js` : pharmacopée anti-infectieuse en DCI, avec les antituberculeux.
 - `src/engine.js` : logique des examens, du microorganisme, des associations de traitement, des coûts et du score.
@@ -27,7 +29,9 @@ npm run build
 
 ## Coûts, délais et score
 
-Chaque examen a un coût et un délai affichés avant de le réaliser. Un cas peut modifier ces valeurs pour un examen particulier. Le score final est calculé sur 100 : chaque erreur coûte 20 points, chaque 50 € de examens coûte 1 point et chaque 24 h de examens coûte 1 point, avec un plafond de 20 points pour le coût et pour le délai. Les examens peu contributifs, le mauvais microorganisme et la prescription inadaptée comptent comme erreurs.
+Le laboratoire demande d’abord le type de prélèvement, puis permet de choisir une catégorie d’examen : biologie moléculaire, sérologie, culture, coloration ou autres examens. La coloration peut être faite directement sur l’échantillon ou sur une culture. L’antibiogramme affiche les résultats bruts S/R/I. Un onglet `Recommandations` contient le livre des schémas thérapeutiques.
+
+Chaque examen a un coût et un délai affichés avant de le réaliser. Un cas peut modifier ces valeurs pour un examen ou un prélèvement particulier. Le score final est calculé sur 100 : chaque erreur coûte 20 points, chaque 50 € de examens coûte 1 point et chaque 24 h de examens coûte 1 point, avec un plafond de 20 points pour le coût et pour le délai. Les examens peu contributifs, le mauvais microorganisme et la prescription inadaptée comptent comme erreurs.
 
 ## Ajouter un cas
 

@@ -15,6 +15,7 @@ import {
   performDiagnostic,
   returnToLaboratory,
   selectMicroorganism,
+  selectSample,
   toggleTreatment
 } from '../src/engine.js';
 
@@ -91,22 +92,28 @@ test('la culture de tuberculose utilise son délai spécifique', () => {
   assert.equal(state.timeSpent, 504);
 });
 
-test('un ECBU négatif n’active pas l’antibiogramme ou Gram', () => {
+test('un ECBU négatif n’active pas l’antibiogramme ni la coloration sur culture', () => {
   let state = diagnosticsState(endocarditisCase);
   state = performDiagnostic(state, endocarditisCase, getDiagnostic('ecbu'));
   state = performDiagnostic(state, endocarditisCase, getDiagnostic('antibiogramme'));
-  state = performDiagnostic(state, endocarditisCase, getDiagnostic('gram'));
+  state = performDiagnostic(state, endocarditisCase, getDiagnostic('gram'), null, 'culture');
   assert.equal(hasResult(state, 'antibiogramme'), false);
-  assert.equal(hasResult(state, 'gram'), false);
+  assert.equal(hasResult(state, 'gram', null, 'culture'), false);
+});
+
+test('la coloration de Gram directe ne nécessite pas de culture', () => {
+  let state = diagnosticsState();
+  state = performDiagnostic(state, cystitisCase, getDiagnostic('gram'), 'urines', 'sample');
+  assert.equal(hasResult(state, 'gram', 'urines', 'sample'), true);
 });
 
 test('une culture positive permet l’antibiogramme et Gram', () => {
   let state = diagnosticsState();
   state = performDiagnostic(state, cystitisCase, getDiagnostic('ecbu'));
   state = performDiagnostic(state, cystitisCase, getDiagnostic('antibiogramme'));
-  state = performDiagnostic(state, cystitisCase, getDiagnostic('gram'));
+  state = performDiagnostic(state, cystitisCase, getDiagnostic('gram'), 'urines', 'culture');
   assert.equal(hasResult(state, 'antibiogramme'), true);
-  assert.equal(hasResult(state, 'gram'), true);
+  assert.equal(hasResult(state, 'gram', 'urines', 'culture'), true);
   assert.match(state.message, /Gram négatif/);
 });
 
@@ -123,6 +130,14 @@ test('les hémocultures positives permettent l’antibiogramme d’une endocardi
   state = performDiagnostic(state, endocarditisCase, getDiagnostic('antibiogramme'));
   assert.equal(hasResult(state, 'antibiogramme'), true);
   assert.match(state.message, /MRSA/);
+});
+
+test('les examens sans prélèvement ignorent le prélèvement sélectionné', () => {
+  let state = diagnosticsState();
+  state = selectSample(state, 'urines');
+  state = performDiagnostic(state, cystitisCase, getDiagnostic('echocardiographie'));
+  assert.equal(state.results[0].sampleId, null);
+  assert.equal(state.results[0].sampleLabel, 'Sans prélèvement');
 });
 
 test('un examen négatif reste enregistré comme peu contributif', () => {

@@ -3,8 +3,10 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { cases } from '../cases/index.js';
 import { cystitisVariants } from '../cases/cystite.js';
-import { diagnostics } from '../data/diagnostics.js';
+import { diagnostics, diagnosticGroups } from '../data/diagnostics.js';
 import { medications } from '../data/medications.js';
+import { recommendations } from '../data/recommendations.js';
+import { samples } from '../data/samples.js';
 import {
   getMicroorganism,
   microorganismGroups,
@@ -42,9 +44,13 @@ test('chaque diagnostic a un coût et un délai', () => {
 test('chaque cas définit un résultat pour chaque diagnostic du catalogue', () => {
   for (const clinicalCase of cases) {
     for (const diagnostic of diagnostics) {
-      assert.ok(clinicalCase.diagnostics[diagnostic.id], `${clinicalCase.id} : ${diagnostic.id}`);
-      assert.equal(typeof clinicalCase.diagnostics[diagnostic.id].result, 'string');
-      assert.equal(typeof clinicalCase.diagnostics[diagnostic.id].helpful, 'boolean');
+      const entry = clinicalCase.diagnostics[diagnostic.id];
+      assert.ok(entry, `${clinicalCase.id} : ${diagnostic.id}`);
+      const outcomes = entry.samples ? Object.values(entry.samples) : [entry];
+      for (const outcome of outcomes) {
+        assert.equal(typeof outcome.result, 'string', `${clinicalCase.id} : ${diagnostic.id}`);
+        assert.equal(typeof outcome.helpful, 'boolean', `${clinicalCase.id} : ${diagnostic.id}`);
+      }
     }
   }
 });
@@ -64,7 +70,7 @@ test('chaque cas associe une pathologie à un microorganisme et à des schémas 
     }
     for (const medicationId of Object.keys(clinicalCase.susceptibility)) {
       assert.ok(medications.some((medication) => medication.id === medicationId));
-      assert.ok(['sensitive', 'resistant'].includes(clinicalCase.susceptibility[medicationId]));
+      assert.ok(['sensitive', 'resistant', 'intermediate'].includes(clinicalCase.susceptibility[medicationId]));
     }
   }
 });
@@ -100,6 +106,33 @@ test('catalase et oxydase ne sont pas des examens séparés et aucun indice de p
   assert.equal(diagnostics.some((diagnostic) => diagnostic.id === 'oxidase'), false);
   const source = readFileSync(new URL('../src/main.js', import.meta.url), 'utf8');
   assert.doesNotMatch(source, /1ère intention|firstLineMedicationId/);
+});
+
+test('les prélèvements, catégories et antibiogrammes bruts sont cohérents', () => {
+  for (const diagnostic of diagnostics) {
+    for (const sampleId of diagnostic.sampleIds) {
+      assert.ok(samples.some((sample) => sample.id === sampleId), `${diagnostic.id} : ${sampleId}`);
+    }
+  }
+  for (const group of diagnosticGroups) {
+    for (const diagnosticId of group.diagnosticIds) {
+      assert.ok(diagnostics.some((diagnostic) => diagnostic.id === diagnosticId), `${group.id} : ${diagnosticId}`);
+    }
+  }
+  for (const clinicalCase of cases) {
+    assert.ok(Array.isArray(clinicalCase.antibiogram));
+    assert.ok(clinicalCase.antibiogram.length > 0);
+    for (const item of clinicalCase.antibiogram) {
+      assert.ok(medications.some((medication) => medication.id === item.medicationId));
+      assert.ok(['S', 'R', 'I'].includes(item.result));
+    }
+  }
+  assert.ok(recommendations.length >= 3);
+  for (const recommendation of recommendations) {
+    assert.equal(typeof recommendation.title, 'string');
+    assert.equal(typeof recommendation.regimen, 'string');
+    assert.match(recommendation.url, /^https:/);
+  }
 });
 
 test('les illustrations pixelisées produisent des SVG valides', () => {

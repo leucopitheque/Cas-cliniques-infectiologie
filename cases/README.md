@@ -60,7 +60,9 @@ export const monCas = {
 };
 ```
 
-Les identifiants de diagnostics doivent exister dans `data/diagnostics.js`, ceux des médicaments dans `data/medications.js` et ceux des microorganismes dans `data/microorganisms.js`. La banque contient les 19 bactéries du programme, classées en Gram négatif, Gram positif et autres colorations ; les groupes virus et parasites sont prêts pour les futurs cas. `microorganismGramResult` et `microorganismCultureResult` génèrent les résultats ; la catalase et l’oxydase sont intégrées à la culture plutôt qu’à des examens séparés. La sensibilité peut valoir `sensitive`, `resistant` ou être omise pour un choix non documenté.
+Les identifiants de diagnostics doivent exister dans `data/diagnostics.js`, ceux des médicaments dans `data/medications.js` et ceux des microorganismes dans `data/microorganisms.js`. La banque contient les 19 bactéries du programme, classées en Gram négatif, Gram positif et autres colorations ; les groupes virus et parasites sont prêts pour les futurs cas. `microorganismGramResult` et `microorganismCultureResult` génèrent les résultats ; la catalase et l’oxydase sont intégrées à la culture plutôt qu’à des examens séparés. La sensibilité peut valoir `sensitive`, `resistant`, `intermediate` ou être omise pour un choix non documenté.
+
+Pour un résultat dépendant du prélèvement, utilisez `sampleOutcomes` depuis `cases/utils.js`. Pour l’antibiogramme brut, définissez `antibiogram` avec des entrées `{ medicationId, result: 'S' | 'R' | 'I' }`, ou utilisez `makeAntibiogram`. Les colorations de Gram et de Ziehl-Neelsen acceptent `target: 'sample'` pour un examen direct ou `target: 'culture'` pour une coloration sur culture ; `cultureResult` permet de fournir le résultat de cette seconde situation.
 
 Pour enregistrer le cas :
 

@@ -1,4 +1,5 @@
 import { microorganismCultureResult, microorganismGramResult } from '../data/microorganisms.js';
+import { sampleOutcomes } from './utils.js';
 
 export const endocarditisCase = {
   id: 'endocardite-infectieuse',
@@ -31,24 +32,35 @@ export const endocarditisCase = {
       result: 'Négatif. Il n’y a pas d’argument pour une infection urinaire.',
       helpful: false
     },
+    ecbc: {
+      result: 'ECBC non contributif pour cette endocardite.',
+      helpful: false
+    },
     hemocultures: {
       result: 'Trois flacons sur trois sont positifs à Staphylococcus aureus. La bactériémie est confirmée.',
       helpful: true,
       reveals: ['bacterie']
     },
     culture: {
-      result: microorganismCultureResult('staphylococcus-aureus'),
-      helpful: true,
-      reveals: ['bacterie']
+      samples: sampleOutcomes('sang', {
+        result: microorganismCultureResult('staphylococcus-aureus'),
+        helpful: true,
+        reveals: ['bacterie']
+      })
     },
     gram: {
-      result: microorganismGramResult('staphylococcus-aureus'),
-      helpful: true
+      samples: sampleOutcomes('sang', {
+        result: microorganismGramResult('staphylococcus-aureus'),
+        cultureResult: microorganismGramResult('staphylococcus-aureus'),
+        helpful: true
+      })
     },
     antibiogramme: {
-      result: 'Staphylococcus aureus résistant à la méthicilline (MRSA) : résistant à l’oxacilline et sensible à la vancomycine.',
-      helpful: true,
-      reveals: ['resistance']
+      samples: sampleOutcomes('sang', {
+        result: 'Staphylococcus aureus résistant à la méthicilline (MRSA) : résistant à l’oxacilline et sensible à la vancomycine.',
+        helpful: true,
+        reveals: ['resistance']
+      })
     },
     'observation-directe': {
       result: 'Examen peu contributif sans prélèvement cible.',
@@ -78,8 +90,14 @@ export const endocarditisCase = {
   },
   susceptibility: {
     oxacilline: 'resistant',
-    vancomycine: 'sensitive'
+    vancomycine: 'sensitive',
+    gentamycine: 'intermediate'
   },
+  antibiogram: [
+    { medicationId: 'oxacilline', result: 'R' },
+    { medicationId: 'vancomycine', result: 'S' },
+    { medicationId: 'gentamycine', result: 'I' }
+  ],
   effectiveRegimens: [
     ['vancomycine']
   ],

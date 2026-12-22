@@ -4,9 +4,12 @@ import { fileURLToPath } from 'node:url';
 
 const root = dirname(fileURLToPath(import.meta.url));
 const modules = [
+  'data/samples.js',
   'data/microorganisms.js',
   'data/diagnostics.js',
   'data/medications.js',
+  'data/recommendations.js',
+  'cases/utils.js',
   'cases/cystite.js',
   'cases/endocardite.js',
   'cases/tuberculose.js',

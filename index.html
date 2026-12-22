@@ -639,6 +639,205 @@ summary {
   font-size: 0.75rem;
 }
 
+.lab-icon {
+  display: inline-grid;
+  width: 28px;
+  height: 28px;
+  place-items: center;
+  font-size: 1.1rem;
+}
+
+.lab-workspace {
+  display: grid;
+  grid-template-columns: 180px minmax(0, 1fr) 260px;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.sample-list,
+.exam-categories {
+  display: grid;
+  gap: 8px;
+}
+
+.sample-choice,
+.category-button {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 8px;
+  text-align: left;
+}
+
+.sample-choice.selected,
+.category-button[aria-expanded="true"] {
+  border-color: var(--yellow);
+  color: var(--yellow);
+}
+
+.exam-category {
+  position: relative;
+}
+
+.category-submenu {
+  display: none;
+  margin-top: 6px;
+  padding: 8px;
+  border: 2px solid var(--cyan);
+  background: #070c1c;
+}
+
+.exam-category:hover .category-submenu,
+.exam-category:focus-within .category-submenu,
+.exam-category.open .category-submenu {
+  display: block;
+}
+
+.staining-choices {
+  display: grid;
+  gap: 6px;
+}
+
+.computer-screen {
+  min-height: 320px;
+  padding: 12px;
+  border: 4px solid #34466f;
+  background: #06150f;
+  color: #65ff9a;
+  box-shadow: inset 0 0 24px rgba(101, 255, 154, 0.08);
+}
+
+.computer-screen h3 {
+  color: #65ff9a;
+}
+
+.screen-results {
+  max-height: 420px;
+  overflow-y: auto;
+}
+
+.screen-results .result {
+  background: #0a2417;
+  border-left-color: #65ff9a;
+}
+
+.screen-results .result p,
+.screen-results .muted {
+  color: #b7f7cf;
+}
+
+.antibiogram-table {
+  width: 100%;
+  margin: 8px 0;
+  border-collapse: collapse;
+  font-size: 0.72rem;
+}
+
+.antibiogram-table th,
+.antibiogram-table td {
+  padding: 5px;
+  border: 1px solid #34466f;
+  text-align: left;
+}
+
+.sr-i {
+  display: inline-block;
+  min-width: 24px;
+  padding: 2px 5px;
+  text-align: center;
+  font-weight: 900;
+}
+
+.sr-i.s {
+  color: #65ff9a;
+}
+
+.sr-i.r {
+  color: #ff6b6b;
+}
+
+.sr-i.i {
+  color: #ffd166;
+}
+
+.book-button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.book-overlay {
+  position: fixed;
+  z-index: 20;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgba(0, 0, 0, 0.75);
+}
+
+.book-panel {
+  width: min(760px, 100%);
+  max-height: 85vh;
+  overflow-y: auto;
+  border: 4px solid var(--yellow);
+  background: var(--panel);
+  box-shadow: 10px 10px 0 #000;
+}
+
+.book-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px;
+  border-bottom: 3px solid var(--border);
+}
+
+.book-header h2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+}
+
+.book-entries {
+  display: grid;
+  gap: 12px;
+  padding: 12px;
+}
+
+.book-entry {
+  padding: 12px;
+  border: 2px solid var(--border);
+  background: #0b1228;
+}
+
+.book-entry h3 {
+  margin: 0 0 8px;
+  color: var(--cyan);
+}
+
+.book-entry a {
+  color: var(--yellow);
+}
+
+@media (max-width: 1200px) {
+  .lab-workspace {
+    grid-template-columns: 160px minmax(0, 1fr);
+  }
+
+  .computer-window {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 800px) {
+  .lab-workspace {
+    grid-template-columns: 1fr;
+  }
+}
+
 footer {
   padding: 20px;
   color: var(--muted);
@@ -701,6 +900,20 @@ footer {
   <body>
     <div id="app"></div>
     <script>
+const samples = [
+  { id: 'sang', label: 'Sang', description: 'Prélèvement sanguin', icon: 'blood' },
+  { id: 'urines', label: 'Urines', description: 'Urines', icon: 'urines' },
+  { id: 'crachat', label: 'Crachat', description: 'Expectoration', icon: 'crachat' },
+  { id: 'ecouvillon-nasopharyngé', label: 'Écouvillon naso-pharyngé', description: 'Prélèvement naso-pharyngé', icon: 'swab' },
+  { id: 'endo-cervical', label: 'Prélèvement endo-cervical', description: 'Prélèvement endo-cervical', icon: 'cervical' },
+  { id: 'lcr', label: 'Liquide céphalo-rachidien', description: 'Liquide céphalo-rachidien', icon: 'lcr' }
+];
+
+function getSample(id) {
+  return samples.find((sample) => sample.id === id);
+}
+
+
 const microorganismGroups = [
   {
     id: 'bacteries',
@@ -953,7 +1166,8 @@ const diagnostics = [
     description: 'Test rapide d’orientation diagnostique sur urine.',
     icon: 'trod',
     cost: 5,
-    durationHours: 1
+    durationHours: 1,
+    sampleIds: ['urines']
   },
   {
     id: 'ecbu',
@@ -962,7 +1176,8 @@ const diagnostics = [
     description: 'Examen cytobactériologique des urines.',
     icon: 'microscope',
     cost: 15,
-    durationHours: 24
+    durationHours: 24,
+    sampleIds: ['urines']
   },
   {
     id: 'hemocultures',
@@ -971,7 +1186,18 @@ const diagnostics = [
     description: 'Recherche d’une bactériémie.',
     icon: 'culture',
     cost: 45,
-    durationHours: 24
+    durationHours: 24,
+    sampleIds: ['sang']
+  },
+  {
+    id: 'ecbc',
+    name: 'ECBC',
+    family: 'Cytobactériologie des expectorations',
+    description: 'Examen cytobactériologique des crachats.',
+    icon: 'culture',
+    cost: 18,
+    durationHours: 24,
+    sampleIds: ['crachat']
   },
   {
     id: 'culture',
@@ -980,27 +1206,30 @@ const diagnostics = [
     description: 'Isolation, identification et antibiogramme d’un micro-organisme.',
     icon: 'culture',
     cost: 30,
-    durationHours: 48
+    durationHours: 48,
+    sampleIds: ['urines', 'sang', 'crachat', 'endo-cervical', 'lcr']
   },
   {
     id: 'gram',
     name: 'Coloration de Gram',
     family: 'Coloration',
-    description: 'Observation de la morphologie et de la coloration des bactéries.',
+    description: 'Coloration directe sur l’échantillon ou sur une culture.',
     icon: 'microscope',
     cost: 5,
     durationHours: 2,
-    requiresAny: ['ecbu', 'culture', 'hemocultures']
+    sampleIds: ['urines', 'sang', 'crachat', 'endo-cervical', 'lcr'],
+    staining: true
   },
   {
     id: 'antibiogramme',
     name: 'Antibiogramme',
     family: 'Sensibilité aux antibiotiques',
-    description: 'Mesure la sensibilité d’une bactérie identifiée.',
+    description: 'Sensibilité brute S/R/I d’une bactérie identifiée en culture.',
     icon: 'disk',
     cost: 25,
     durationHours: 24,
-    requiresAny: ['ecbu', 'culture', 'hemocultures']
+    sampleIds: ['urines', 'sang', 'crachat', 'endo-cervical', 'lcr'],
+    requiresAny: ['ecbu', 'ecbc', 'culture', 'hemocultures']
   },
   {
     id: 'observation-directe',
@@ -1009,7 +1238,8 @@ const diagnostics = [
     description: 'Examen direct à frais ou après coloration.',
     icon: 'microscope',
     cost: 5,
-    durationHours: 1
+    durationHours: 1,
+    sampleIds: ['urines', 'sang', 'crachat', 'endo-cervical', 'lcr']
   },
   {
     id: 'pcr',
@@ -1018,7 +1248,8 @@ const diagnostics = [
     description: 'Détection d’un acide nucléique : ARN16S, qPCR ou séquençage selon le cas.',
     icon: 'pcr',
     cost: 60,
-    durationHours: 12
+    durationHours: 12,
+    sampleIds: ['urines', 'sang', 'crachat', 'ecouvillon-nasopharyngé', 'endo-cervical', 'lcr']
   },
   {
     id: 'serologie',
@@ -1027,35 +1258,48 @@ const diagnostics = [
     description: 'Recherche d’anticorps dans le sérum.',
     icon: 'serum',
     cost: 20,
-    durationHours: 24
+    durationHours: 24,
+    sampleIds: ['sang']
   },
   {
     id: 'ziehl-neelsen',
     name: 'Ziehl-Neelsen / auramine',
     family: 'Coloration',
-    description: 'Recherche de bacilles acido-alcoolo-résistants.',
+    description: 'Recherche de BAAR directe sur l’échantillon ou sur une culture.',
     icon: 'microscope',
     cost: 10,
-    durationHours: 4
+    durationHours: 4,
+    sampleIds: ['crachat', 'sang', 'lcr'],
+    staining: true
   },
   {
     id: 'idr-tuberculine',
     name: 'IDR à la tuberculine',
     family: 'Test indirect',
-    description: 'Tubercul-test à lire à 72 h, avec faux positifs et faux négatifs possibles.',
+    description: 'Tubercul-test à lire à 72 h, sans prélèvement microbiologique.',
     icon: 'test',
     cost: 8,
-    durationHours: 72
+    durationHours: 72,
+    sampleIds: []
   },
   {
     id: 'echocardiographie',
     name: 'Échocardiographie',
     family: 'Imagerie cardiaque',
-    description: 'Recherche de végétations et d’atteinte valvulaire.',
+    description: 'Recherche de végétations et d’atteinte valvulaire, sans prélèvement.',
     icon: 'heart',
     cost: 150,
-    durationHours: 2
+    durationHours: 2,
+    sampleIds: []
   }
+];
+
+const diagnosticGroups = [
+  { id: 'biologie-moleculaire', label: 'Biologie moléculaire', icon: 'biomol', diagnosticIds: ['pcr'] },
+  { id: 'serologie', label: 'Sérologie', icon: 'serum', diagnosticIds: ['serologie'] },
+  { id: 'culture', label: 'Culture', icon: 'culture', diagnosticIds: ['hemocultures', 'ecbu', 'ecbc', 'culture', 'antibiogramme'] },
+  { id: 'coloration', label: 'Coloration', icon: 'staining', diagnosticIds: ['gram', 'ziehl-neelsen', 'observation-directe'] },
+  { id: 'autres', label: 'Autres examens', icon: 'test', diagnosticIds: ['trod-urinaire', 'idr-tuberculine', 'echocardiographie'] }
 ];
 
 function getDiagnostic(id) {
@@ -1108,6 +1352,65 @@ function getMedicationClasses() {
 }
 
 
+const recommendations = [
+  {
+    id: 'cystite-femme',
+    title: 'Cystite aiguë simple de la femme',
+    regimen: 'Fosfomycine trométamol en dose unique, ou nitrofurantoïne / pivmécillinam pendant 3 jours.',
+    source: 'SPILF/GPIP 2025',
+    url: 'https://www.infectiologie.com/UserFiles/File/spilf/atb/info-antibio/info-antibio-dureeatb.pdf'
+  },
+  {
+    id: 'cystite-homme',
+    title: 'Cystite de l’homme',
+    regimen: 'ECBU et antibiogramme systématiques. Fosfomycine trométamol J1-J3-J5 ou autre molécule adaptée pendant 7 jours.',
+    source: 'SPILF/GPIP 2025',
+    url: 'https://www.infectiologie.com/UserFiles/File/spilf/atb/info-antibio/info-antibio-dureeatb.pdf'
+  },
+  {
+    id: 'cystite-complicée',
+    title: 'Cystite compliquée ou associée aux soins',
+    regimen: 'ECBU et antibiogramme pour adapter le traitement. Durée habituelle de 7 jours ; fluoroquinolone seulement si l’indication compliquée et la sensibilité le permettent.',
+    source: 'Recommandations SPILF/GPIP',
+    url: 'https://www.infectiologie.com/UserFiles/File/spilf/atb/info-antibio/info-antibio-dureeatb.pdf'
+  },
+  {
+    id: 'endocardite-mrsa',
+    title: 'Endocardite à MRSA sur valve native',
+    regimen: 'Trois séries d’hémocultures avant les antibiotiques si possible, échocardiographie, puis vancomycine. Durée de 4 semaines pour une valve native non compliquée selon SPILF/GPIP 2025.',
+    source: 'ESC 2023 et SPILF/GPIP 2025',
+    url: 'https://academic.oup.com/eurheartj/article/44/39/3948/7243107'
+  },
+  {
+    id: 'tuberculose-sensible',
+    title: 'Tuberculose pulmonaire sensible aux antituberculeux',
+    regimen: '2HRZE/4HR : 2 mois de rifampicine + isoniazide + pyrazinamide + ethambutol, puis 4 mois de rifampicine + isoniazide.',
+    source: 'OMS / CDC',
+    url: 'https://www.cdc.gov/tb/hcp/treatment/tuberculosis-disease.html'
+  }
+];
+
+
+
+function sampleOutcomes(positiveSample, positiveOutcome) {
+  return Object.fromEntries(samples.map((sample) => [
+    sample.id,
+    sample.id === positiveSample
+      ? positiveOutcome
+      : { result: `${sample.label} : examen non contributif.`, helpful: false }
+  ]));
+}
+
+function makeAntibiogram(susceptibility, medicationIds) {
+  const labels = { sensitive: 'S', resistant: 'R', intermediate: 'I' };
+  return medicationIds.map((medicationId) => ({
+    medicationId,
+    result: labels[susceptibility[medicationId]] || 'I'
+  }));
+}
+
+
+
 
 function makeCystitisVariant({
   id,
@@ -1148,23 +1451,34 @@ function makeCystitisVariant({
         helpful: true,
         reveals: ['bacterie']
       },
+      ecbc: {
+        result: 'ECBC non indiqué dans ce contexte urinaire.',
+        helpful: false
+      },
       hemocultures: {
         result: 'Négatives. Il n’y a pas de bactériémie associée à cette cystite.',
         helpful: false
       },
       culture: {
-        result: microorganismCultureResult(microorganismId),
-        helpful: true,
-        reveals: ['bacterie']
+        samples: sampleOutcomes('urines', {
+          result: microorganismCultureResult(microorganismId),
+          helpful: true,
+          reveals: ['bacterie']
+        })
       },
       gram: {
-        result: microorganismGramResult(microorganismId),
-        helpful: true
+        samples: sampleOutcomes('urines', {
+          result: microorganismGramResult(microorganismId),
+          cultureResult: microorganismGramResult(microorganismId),
+          helpful: true
+        })
       },
       antibiogramme: {
-        result: antibiogramResult,
-        helpful: true,
-        reveals: ['resistance']
+        samples: sampleOutcomes('urines', {
+          result: antibiogramResult,
+          helpful: true,
+          reveals: ['resistance']
+        })
       },
       'observation-directe': {
         result: 'Examen peu contributif sur une urine non colorée.',
@@ -1192,6 +1506,7 @@ function makeCystitisVariant({
       }
     },
     susceptibility,
+    antibiogram: makeAntibiogram(susceptibility, ['fosfomycine', 'nitrofurantoine', 'pivmecillinam', 'amoxicilline', 'cefaleaxine', 'ciprofloxacine']),
     effectiveRegimens,
     treatmentDuration,
     evolution: {
@@ -1225,7 +1540,8 @@ const cystitisVariants = [
       nitrofurantoine: 'sensitive',
       pivmecillinam: 'sensitive',
       amoxicilline: 'resistant',
-      cefaleaxine: 'resistant'
+      cefaleaxine: 'resistant',
+      ciprofloxacine: 'intermediate'
     },
     effectiveRegimens: [
       ['nitrofurantoine'],
@@ -1288,7 +1604,8 @@ const cystitisVariants = [
       pivmecillinam: 'sensitive',
       nitrofurantoine: 'resistant',
       amoxicilline: 'resistant',
-      cefaleaxine: 'resistant'
+      cefaleaxine: 'resistant',
+      ciprofloxacine: 'intermediate'
     },
     effectiveRegimens: [
       ['fosfomycine'],
@@ -1301,6 +1618,7 @@ const cystitisVariants = [
 ];
 
 const cystitisCase = cystitisVariants[0];
+
 
 
 
@@ -1335,24 +1653,35 @@ const endocarditisCase = {
       result: 'Négatif. Il n’y a pas d’argument pour une infection urinaire.',
       helpful: false
     },
+    ecbc: {
+      result: 'ECBC non contributif pour cette endocardite.',
+      helpful: false
+    },
     hemocultures: {
       result: 'Trois flacons sur trois sont positifs à Staphylococcus aureus. La bactériémie est confirmée.',
       helpful: true,
       reveals: ['bacterie']
     },
     culture: {
-      result: microorganismCultureResult('staphylococcus-aureus'),
-      helpful: true,
-      reveals: ['bacterie']
+      samples: sampleOutcomes('sang', {
+        result: microorganismCultureResult('staphylococcus-aureus'),
+        helpful: true,
+        reveals: ['bacterie']
+      })
     },
     gram: {
-      result: microorganismGramResult('staphylococcus-aureus'),
-      helpful: true
+      samples: sampleOutcomes('sang', {
+        result: microorganismGramResult('staphylococcus-aureus'),
+        cultureResult: microorganismGramResult('staphylococcus-aureus'),
+        helpful: true
+      })
     },
     antibiogramme: {
-      result: 'Staphylococcus aureus résistant à la méthicilline (MRSA) : résistant à l’oxacilline et sensible à la vancomycine.',
-      helpful: true,
-      reveals: ['resistance']
+      samples: sampleOutcomes('sang', {
+        result: 'Staphylococcus aureus résistant à la méthicilline (MRSA) : résistant à l’oxacilline et sensible à la vancomycine.',
+        helpful: true,
+        reveals: ['resistance']
+      })
     },
     'observation-directe': {
       result: 'Examen peu contributif sans prélèvement cible.',
@@ -1382,8 +1711,14 @@ const endocarditisCase = {
   },
   susceptibility: {
     oxacilline: 'resistant',
-    vancomycine: 'sensitive'
+    vancomycine: 'sensitive',
+    gentamycine: 'intermediate'
   },
+  antibiogram: [
+    { medicationId: 'oxacilline', result: 'R' },
+    { medicationId: 'vancomycine', result: 'S' },
+    { medicationId: 'gentamycine', result: 'I' }
+  ],
   effectiveRegimens: [
     ['vancomycine']
   ],
@@ -1396,6 +1731,7 @@ const endocarditisCase = {
   },
   debrief: 'Les recommandations ESC 2023 recommandent trois séries d’hémocultures avant les antibiotiques si cela ne retarde pas le traitement, puis une échocardiographie transthoracique et souvent œsophagienne. Le diagnostic repose sur les critères de Duke modifiés. Pour une endocardite à MRSA sur valve native, la vancomycine est le traitement de référence. La durée dépend de la valve et des complications ; un avis cardiologique et chirurgical est nécessaire en cas de complication.'
 };
+
 
 
 
@@ -1434,39 +1770,55 @@ const tuberculosisCase = {
       result: 'Négatives. Pas de bactériémie mise en évidence.',
       helpful: false
     },
-    culture: {
-      result: 'Culture sur Lowenstein-Jensen, Coltesos ou gélose au sang, ou Milieu de Middlebrook liquide à 37 °C : croissance lente en plusieurs semaines à Mycobacterium tuberculosis. La culture permet l’antibiogramme.',
-      helpful: true,
-      reveals: ['bacterie'],
-      cost: 80,
-      durationHours: 504
-    },
-    gram: {
-      result: microorganismGramResult('mycobacterium-tuberculosis'),
+    ecbc: {
+      result: 'ECBC : leucocytes nombreux, pas de bactérie banale identifiée. Une culture mycobactérienne spécifique est nécessaire.',
       helpful: false
     },
+    culture: {
+      samples: sampleOutcomes('crachat', {
+        result: 'Culture sur Lowenstein-Jensen, Coltesos ou gélose au sang, ou Milieu de Middlebrook liquide à 37 °C : croissance lente en plusieurs semaines à Mycobacterium tuberculosis. La culture permet l’antibiogramme.',
+        helpful: true,
+        reveals: ['bacterie'],
+        cost: 80,
+        durationHours: 504
+      })
+    },
+    gram: {
+      samples: sampleOutcomes('crachat', {
+        result: microorganismGramResult('mycobacterium-tuberculosis'),
+        cultureResult: microorganismGramResult('mycobacterium-tuberculosis'),
+        helpful: false
+      })
+    },
     antibiogramme: {
-      result: 'M. tuberculosis sensible à la rifampicine, à l’isoniazide, au pyrazinamide et à l’éthambutol.',
-      helpful: true,
-      reveals: ['resistance']
+      samples: sampleOutcomes('crachat', {
+        result: 'M. tuberculosis sensible à la rifampicine, à l’isoniazide, au pyrazinamide et à l’éthambutol.',
+        helpful: true,
+        reveals: ['resistance']
+      })
     },
     'observation-directe': {
       result: 'Examen direct sans coloration non contributif.',
       helpful: false
     },
     pcr: {
-      result: 'PCR ARN16S positive pour une mycobactérie. qPCR / séquençage : identification de M. tuberculosis et sensibilité à la rifampicine.',
-      helpful: true,
-      reveals: ['bacterie']
+      samples: sampleOutcomes('crachat', {
+        result: 'PCR ARN16S positive pour une mycobactérie. qPCR / séquençage : identification de M. tuberculosis et sensibilité à la rifampicine.',
+        helpful: true,
+        reveals: ['bacterie']
+      })
     },
     serologie: {
       result: 'Négative. Les tests sérologiques ne confirment pas la tuberculose.',
       helpful: false
     },
     'ziehl-neelsen': {
-      result: 'Positif : bacilles droits légèrement incurvés, BAAR à Ziehl-Neelsen ou auramine.',
-      helpful: true,
-      reveals: ['baar']
+      samples: sampleOutcomes('crachat', {
+        result: 'Positif : bacilles droits légèrement incurvés, BAAR à Ziehl-Neelsen ou auramine.',
+        cultureResult: 'Positif : bacilles BAAR à Ziehl-Neelsen ou auramine sur culture.',
+        helpful: true,
+        reveals: ['baar']
+      })
     },
     'idr-tuberculine': {
       result: 'Induration à 72 h. Test indirect : faux positifs possibles avec le BCG ou d’autres mycobactéries, faux négatifs possibles dans la tuberculose miliaire ou l’immunosuppression.',
@@ -1483,6 +1835,12 @@ const tuberculosisCase = {
     pyrazinamide: 'sensitive',
     ethambutol: 'sensitive'
   },
+  antibiogram: [
+    { medicationId: 'rifampicine', result: 'S' },
+    { medicationId: 'isoniazide', result: 'S' },
+    { medicationId: 'pyrazinamide', result: 'S' },
+    { medicationId: 'ethambutol', result: 'S' }
+  ],
   effectiveRegimens: [
     ['rifampicine', 'isoniazide', 'pyrazinamide', 'ethambutol']
   ],
@@ -1510,18 +1868,23 @@ function getCase(id) {
 
 
 
+
 function formatDuration(hours) {
   if (hours < 24) return `${hours} h`;
   const days = hours / 24;
   return Number.isInteger(days) ? `${days} j` : `${days.toFixed(1)} j`;
 }
 
-function getDiagnosticCost(testCase, diagnostic) {
-  return testCase.diagnostics[diagnostic.id]?.cost ?? diagnostic.cost ?? 0;
+function getDiagnosticCost(testCase, diagnostic, sampleId = null) {
+  const entry = testCase.diagnostics[diagnostic.id];
+  const sampleEntry = sampleId ? entry?.samples?.[sampleId] : null;
+  return sampleEntry?.cost ?? entry?.cost ?? diagnostic.cost ?? 0;
 }
 
-function getDiagnosticDuration(testCase, diagnostic) {
-  return testCase.diagnostics[diagnostic.id]?.durationHours ?? diagnostic.durationHours ?? 0;
+function getDiagnosticDuration(testCase, diagnostic, sampleId = null) {
+  const entry = testCase.diagnostics[diagnostic.id];
+  const sampleEntry = sampleId ? entry?.samples?.[sampleId] : null;
+  return sampleEntry?.durationHours ?? entry?.durationHours ?? diagnostic.durationHours ?? 0;
 }
 
 function createInitialState(testCase) {
@@ -1529,6 +1892,7 @@ function createInitialState(testCase) {
     caseId: testCase.id,
     phase: 'presentation',
     results: [],
+    selectedSampleId: null,
     selectedMicroorganismId: null,
     treatmentIds: [],
     patientStatus: 'stable',
@@ -1546,37 +1910,77 @@ function beginDiagnostics(state) {
   return {
     ...state,
     phase: 'diagnostics',
-    message: 'À vous de jouer : choisissez les examens utiles, puis identifiez le microorganisme.'
+    message: 'Choisissez un prélèvement, puis une catégorie d’examen.'
   };
 }
 
-function hasResult(state, testId) {
-  return state.results.some((result) => result.testId === testId);
+function selectSample(state, sampleId) {
+  const sample = getSample(sampleId);
+  if (!sample) return state;
+  return {
+    ...state,
+    selectedSampleId: sampleId,
+    message: `Prélèvement : ${sample.label}. Choisissez une catégorie d’examen.`
+  };
 }
 
-function hasBacterialResult(state, testId) {
-  return state.results.some((result) => result.testId === testId && (result.reveals || []).includes('bacterie'));
+function hasResult(state, testId, sampleId = null, target = null) {
+  return state.results.some((result) => (
+    result.testId === testId
+    && (sampleId === null || result.sampleId === sampleId)
+    && (target === null || result.target === target)
+  ));
 }
 
-function performDiagnostic(state, testCase, diagnostic) {
+function hasBacterialResult(state, testId = null, sampleId = null) {
+  return state.results.some((result) => (
+    (testId === null || result.testId === testId)
+    && (sampleId === null || result.sampleId === sampleId)
+    && (result.reveals || []).includes('bacterie')
+  ));
+}
+
+function performDiagnostic(state, testCase, diagnostic, sampleId = null, target = 'sample') {
   if (state.phase !== 'diagnostics') {
     return { ...state, message: 'Les examens sont disponibles pendant la phase de diagnostic.' };
   }
-  if (hasResult(state, diagnostic.id)) {
-    return { ...state, message: `${diagnostic.name} a déjà été réalisé.` };
+  const entry = testCase.diagnostics[diagnostic.id];
+  if (!entry) {
+    return { ...state, message: `Le résultat de ${diagnostic.name} n’est pas défini pour ce cas.` };
+  }
+  const sampleEntries = entry.samples || {};
+  const defaultSampleId = Object.keys(sampleEntries).find((id) => sampleEntries[id]?.helpful)
+    || Object.keys(sampleEntries)[0]
+    || diagnostic.sampleIds[0]
+    || null;
+  const resolvedSampleId = diagnostic.sampleIds.length === 0
+    ? null
+    : sampleId || state.selectedSampleId || defaultSampleId;
+  if (diagnostic.sampleIds.length > 0 && !diagnostic.sampleIds.includes(resolvedSampleId)) {
+    return { ...state, message: `${diagnostic.name} ne peut pas être réalisé sur ce prélèvement.` };
+  }
+  if (hasResult(state, diagnostic.id, resolvedSampleId, target)) {
+    return { ...state, message: `${diagnostic.name} a déjà été réalisé sur ce prélèvement.` };
+  }
+  if (target === 'culture' && !hasBacterialResult(state, null, resolvedSampleId)) {
+    return { ...state, message: 'La coloration sur culture nécessite une culture positive sur ce prélèvement.' };
   }
   const prerequisites = diagnostic.requiresAny || [];
-  const prerequisiteMet = prerequisites.length === 0 || prerequisites.some((requiredTest) => hasBacterialResult(state, requiredTest));
+  const prerequisiteMet = prerequisites.length === 0 || prerequisites.some((requiredTest) => hasBacterialResult(state, requiredTest, resolvedSampleId));
   if (!prerequisiteMet) {
     const labels = prerequisites.map((testId) => getDiagnostic(testId)?.name || testId);
     return { ...state, message: `Cet examen nécessite d’abord : ${labels.join(' ou ')}.` };
   }
-  const outcome = testCase.diagnostics[diagnostic.id];
-  if (!outcome) {
-    return { ...state, message: `Le résultat de ${diagnostic.name} n’est pas défini pour ce cas.` };
+  let outcome = entry.samples?.[resolvedSampleId];
+  if (entry.samples && !outcome) {
+    outcome = { result: `${diagnostic.name} non contributif sur ce prélèvement.`, helpful: false };
   }
-  const cost = getDiagnosticCost(testCase, diagnostic);
-  const durationHours = getDiagnosticDuration(testCase, diagnostic);
+  if (!outcome) outcome = entry;
+  if (target === 'culture' && outcome.cultureResult) {
+    outcome = { ...outcome, result: outcome.cultureResult };
+  }
+  const cost = getDiagnosticCost(testCase, diagnostic, resolvedSampleId);
+  const durationHours = getDiagnosticDuration(testCase, diagnostic, resolvedSampleId);
   const result = {
     testId: diagnostic.id,
     name: diagnostic.name,
@@ -1584,7 +1988,11 @@ function performDiagnostic(state, testCase, diagnostic) {
     helpful: outcome.helpful,
     reveals: outcome.reveals || [],
     cost,
-    durationHours
+    durationHours,
+    sampleId: resolvedSampleId,
+    sampleLabel: getSample(resolvedSampleId)?.label || 'Sans prélèvement',
+    target,
+    antibiogram: outcome.antibiogram || testCase.antibiogram || []
   };
   const errors = outcome.helpful
     ? state.errors
@@ -1595,7 +2003,7 @@ function performDiagnostic(state, testCase, diagnostic) {
     spent: state.spent + cost,
     timeSpent: state.timeSpent + durationHours,
     errors,
-    message: `${diagnostic.name} : ${outcome.result}`
+    message: `${diagnostic.name} (${result.sampleLabel}) : ${outcome.result}`
   };
 }
 
@@ -1742,10 +2150,11 @@ function returnToLaboratory(state) {
   return {
     ...state,
     phase: 'diagnostics',
+    selectedSampleId: null,
     selectedMicroorganismId: null,
     treatmentIds: [],
     score: null,
-    message: 'Retour au laboratoire. Réalisez les examens manquants, puis identifiez de nouveau le microorganisme et la prescription.'
+    message: 'Retour au laboratoire. Choisissez un nouveau prélèvement et reprenez la démarche diagnostique.'
   };
 }
 
@@ -1855,13 +2264,32 @@ function cabinetArt() {
 
 
 
+
+
 const root = document.querySelector('#app');
 let currentCase = cases[0];
 let state = createInitialState(currentCase);
 let medicationQuery = '';
 let medicationClass = 'Tous';
+let openCategory = null;
+let bookOpen = false;
 
 const phaseSteps = ['Présentation', 'Diagnostic', 'Traitement', 'Évolution'];
+const icons = {
+  biomol: '🧬',
+  serum: '🧪',
+  culture: '🫧',
+  staining: '🔬',
+  test: '⚗️',
+  heart: '♥',
+  blood: '🩸',
+  urines: '💧',
+  crachat: '🫁',
+  swab: '👃',
+  cervical: '🩺',
+  lcr: '💉',
+  book: '📖'
+};
 
 function escapeHtml(value) {
   return String(value).replace(/[&<>"']/g, (character) => ({
@@ -1871,6 +2299,10 @@ function escapeHtml(value) {
     '"': '&quot;',
     "'": '&#039;'
   })[character]);
+}
+
+function icon(name) {
+  return `<span class="lab-icon" aria-hidden="true">${icons[name] || '⚙️'}</span>`;
 }
 
 function currentPhaseIndex() {
@@ -1926,43 +2358,74 @@ function dialogue() {
     </div>`;
 }
 
-function stations() {
+function sampleButton(sample) {
+  const selected = state.selectedSampleId === sample.id;
   return `
-    <div class="stations" aria-label="Postes du laboratoire">
-      <div class="station">${microscopeArt()}<span>Microscope</span></div>
-      <div class="station">${pcrArt()}<span>Kit PCR</span></div>
-      <div class="station">${medicineBoxArt()}<span>Boîte à médicaments</span></div>
-    </div>`;
+    <button class="sample-choice ${selected ? 'selected' : ''}" data-action="select-sample" data-id="${sample.id}" aria-pressed="${selected}">
+      ${icon(sample.icon)}
+      <span>${escapeHtml(sample.label)}</span>
+    </button>`;
 }
 
-function diagnosticsList() {
-  return diagnostics.map((diagnostic) => {
-    const done = hasResult(state, diagnostic.id);
-    const prerequisites = diagnostic.requiresAny || [];
-    const prerequisiteMet = prerequisites.length === 0 || prerequisites.some((requiredTest) => hasBacterialResult(state, requiredTest));
-    const prerequisiteLabels = prerequisites.map((testId) => getDiagnostic(testId)?.name || testId);
-    const cost = getDiagnosticCost(currentCase, diagnostic);
-    const durationHours = getDiagnosticDuration(currentCase, diagnostic);
-    const disabled = state.phase !== 'diagnostics' || done || !prerequisiteMet;
-    const actionLabel = done
-      ? 'Terminé'
-      : !prerequisiteMet
-        ? `Prérequis : ${prerequisiteLabels.join(' ou ')}`
-        : 'Réaliser';
+function diagnosticButton(diagnostic, target = 'sample') {
+  const sampleId = diagnostic.sampleIds.length === 0 ? null : state.selectedSampleId;
+  const sampleAllowed = diagnostic.sampleIds.length === 0 || diagnostic.sampleIds.includes(sampleId);
+  const done = hasResult(state, diagnostic.id, sampleId, target);
+  const requiresCulture = target === 'culture' || (diagnostic.requiresAny || []).length > 0;
+  const prerequisiteMet = !requiresCulture || hasBacterialResult(state, null, sampleId);
+  const cost = getDiagnosticCost(currentCase, diagnostic, sampleId);
+  const durationHours = getDiagnosticDuration(currentCase, diagnostic, sampleId);
+  let actionLabel = target === 'culture' ? 'Sur culture' : diagnostic.staining ? 'Direct' : 'Réaliser';
+  if (!sampleId && diagnostic.sampleIds.length > 0) actionLabel = 'Choisir un prélèvement';
+  else if (!sampleAllowed) actionLabel = 'Prélèvement incompatible';
+  else if (done) actionLabel = 'Terminé';
+  else if (!prerequisiteMet) actionLabel = 'Culture positive requise';
+  const disabled = state.phase !== 'diagnostics' || !sampleAllowed || done || !prerequisiteMet;
+  return `
+    <button class="choice diagnostic-choice ${done ? 'done' : ''}" data-action="run-test" data-id="${diagnostic.id}" data-target="${target}" ${disabled ? 'disabled' : ''}>
+      <span>
+        <strong>${escapeHtml(diagnostic.name)}</strong>
+        <small>${cost} € · ${formatDuration(durationHours)}</small>
+      </span>
+      <em>${escapeHtml(actionLabel)}</em>
+    </button>`;
+}
+
+function examCategories() {
+  return diagnosticGroups.map((group) => {
+    const items = group.diagnosticIds.map((id) => getDiagnostic(id)).filter(Boolean);
+    const open = openCategory === group.id;
     return `
-      <button class="choice diagnostic-choice ${done ? 'done' : ''}" data-action="run-test" data-id="${diagnostic.id}" ${disabled ? 'disabled' : ''}>
-        <span>
-          <strong>${escapeHtml(diagnostic.name)}</strong>
-          <small>${escapeHtml(diagnostic.family)} · ${cost} € · ${formatDuration(durationHours)}</small>
-        </span>
-        <em>${escapeHtml(actionLabel)}</em>
-      </button>`;
+      <div class="exam-category ${open ? 'open' : ''}">
+        <button class="category-button" data-action="toggle-category" data-id="${group.id}" aria-expanded="${open}">
+          ${icon(group.icon)}
+          <span>${escapeHtml(group.label)}</span>
+        </button>
+        <div class="category-submenu">
+          ${items.map((diagnostic) => diagnostic.staining
+            ? `<div class="staining-choices">${diagnosticButton(diagnostic, 'sample')}${diagnosticButton(diagnostic, 'culture')}</div>`
+            : diagnosticButton(diagnostic)).join('')}
+        </div>
+      </div>`;
   }).join('');
+}
+
+function antibiogramTable(antibiogram) {
+  return `
+    <table class="antibiogram-table">
+      <thead><tr><th>Antibiotique</th><th>S/R/I</th></tr></thead>
+      <tbody>
+        ${antibiogram.map((item) => {
+          const medication = getMedication(item.medicationId);
+          return `<tr><td>${escapeHtml(medication?.dci || item.medicationId)}</td><td><span class="sr-i ${item.result.toLowerCase()}">${item.result}</span></td></tr>`;
+        }).join('')}
+      </tbody>
+    </table>`;
 }
 
 function resultsList() {
   if (state.results.length === 0) {
-    return '<p class="empty">Aucun résultat. Choisissez un examen dans la fenêtre de gauche.</p>';
+    return '<p class="empty">Choisissez un prélèvement puis un examen. Les résultats s’afficheront ici.</p>';
   }
   return state.results.map((result) => `
     <article class="result ${result.helpful ? 'helpful' : 'not-helpful'}">
@@ -1970,7 +2433,10 @@ function resultsList() {
         <strong>${escapeHtml(result.name)}</strong>
         <span class="badge ${result.helpful ? 'sensitive' : ''}">${result.helpful ? 'Contributif' : 'Peu contributif'}</span>
       </div>
-      <p>${escapeHtml(result.result)}</p>
+      <p class="muted">${escapeHtml(result.sampleLabel)} · ${result.target === 'culture' ? 'sur culture' : 'direct'}</p>
+      ${result.testId === 'antibiogramme' && result.antibiogram?.length
+        ? antibiogramTable(result.antibiogram)
+        : `<p>${escapeHtml(result.result)}</p>`}
       <p class="muted">Coût : ${result.cost} € · Délai : ${formatDuration(result.durationHours)}</p>
     </article>`).join('');
 }
@@ -2012,15 +2478,22 @@ function microorganismList() {
 }
 
 function diagnosticsPhase() {
+  const selectedSample = getSample(state.selectedSampleId);
   return `
-    <div class="diagnostic-grid">
-      <section class="scroll-window">
-        <h3>Fenêtre des examens</h3>
-        <div class="scroll-list diagnostic-list">${diagnosticsList()}</div>
+    <div class="lab-workspace">
+      <section class="sample-window scroll-window">
+        <h3>1. Prélèvement</h3>
+        <div class="sample-list">${samples.map(sampleButton).join('')}</div>
       </section>
-      <section class="scroll-window">
-        <h3>Carnet de résultats</h3>
-        <div class="scroll-list results-list">${resultsList()}</div>
+      <section class="exam-window scroll-window">
+        <h3>2. Examens ${selectedSample ? `<span class="muted">— ${escapeHtml(selectedSample.label)}</span>` : ''}</h3>
+        <div class="exam-categories">${examCategories()}</div>
+      </section>
+      <section class="computer-window">
+        <div class="computer-screen">
+          <h3>3. Écran de résultats</h3>
+          <div class="screen-results">${resultsList()}</div>
+        </div>
       </section>
     </div>
     <section class="scroll-window diagnosis-window">
@@ -2106,6 +2579,7 @@ function medicationList() {
     const susceptibility = antibiogramDone ? currentCase.susceptibility[medication.id] : null;
     const selected = state.treatmentIds.includes(medication.id);
     const disabled = state.phase !== 'treatment';
+    const susceptibilityLabel = susceptibility === 'sensitive' ? 'Sensible' : susceptibility === 'resistant' ? 'Résistant' : 'Intermédiaire';
     return `
       <button class="choice medication-choice ${selected ? 'selected' : ''}" data-action="toggle-medication" data-id="${medication.id}" aria-pressed="${selected}" ${disabled ? 'disabled' : ''}>
         <span>
@@ -2114,7 +2588,7 @@ function medicationList() {
         </span>
         <span class="badges">
           ${selected ? '<span class="badge sensitive">Sélectionné</span>' : ''}
-          ${susceptibility ? `<span class="badge ${susceptibility}">${susceptibility === 'sensitive' ? 'Sensible' : 'Résistant'}</span>` : ''}
+          ${susceptibility ? `<span class="badge ${susceptibility}">${susceptibilityLabel}</span>` : ''}
         </span>
       </button>`;
   }).join('');
@@ -2148,6 +2622,26 @@ function pharmacyPanel() {
     </aside>`;
 }
 
+function bookPanel() {
+  return `
+    <div class="book-overlay">
+      <section class="book-panel" role="dialog" aria-modal="true" aria-label="Livre des recommandations">
+        <header class="book-header">
+          <h2>${icon('book')} Livre des recommandations</h2>
+          <button data-action="toggle-book">Fermer</button>
+        </header>
+        <div class="book-entries">
+          ${recommendations.map((recommendation) => `
+            <article class="book-entry">
+              <h3>${escapeHtml(recommendation.title)}</h3>
+              <p>${escapeHtml(recommendation.regimen)}</p>
+              <a href="${escapeHtml(recommendation.url)}" target="_blank" rel="noopener">${escapeHtml(recommendation.source)}</a>
+            </article>`).join('')}
+        </div>
+      </section>
+    </div>`;
+}
+
 function renderMedicationList() {
   const list = document.querySelector('#medication-list');
   if (list) list.innerHTML = medicationList();
@@ -2164,6 +2658,7 @@ function render() {
           ${cases.map((clinicalCase) => `<option value="${clinicalCase.id}" ${clinicalCase.id === currentCase.id ? 'selected' : ''}>${clinicalCase.number}. ${escapeHtml(clinicalCase.title)}</option>`).join('')}
         </select>
       </label>
+      <button class="book-button" data-action="toggle-book">${icon('book')} Recommandations</button>
       <button data-action="restart">↻ Recommencer</button>
     </header>
     <nav class="steps" aria-label="Progression">
@@ -2173,30 +2668,38 @@ function render() {
       ${patientPanel()}
       <section class="panel lab-panel">
         ${dialogue()}
-        ${stations()}
         ${phaseContent()}
       </section>
       ${pharmacyPanel()}
     </main>
-    <footer>Application pédagogique — ne remplace pas un avis médical.</footer>`;
+    <footer>Application pédagogique — ne remplace pas un avis médical.</footer>
+    ${bookOpen ? bookPanel() : ''}`;
 }
 
 root.addEventListener('click', (event) => {
   const button = event.target.closest('button[data-action]');
   if (!button || button.disabled) return;
-  const { action, id } = button.dataset;
+  const { action, id, target } = button.dataset;
   if (action === 'begin') state = beginDiagnostics(state);
-  if (action === 'run-test') state = performDiagnostic(state, currentCase, getDiagnostic(id));
+  if (action === 'select-sample') {
+    state = selectSample(state, id);
+    openCategory = null;
+  }
+  if (action === 'toggle-category') openCategory = openCategory === id ? null : id;
+  if (action === 'run-test') state = performDiagnostic(state, currentCase, getDiagnostic(id), state.selectedSampleId, target || 'sample');
   if (action === 'select-microorganism') state = selectMicroorganism(state, currentCase, id);
   if (action === 'confirm-microorganism') state = confirmMicroorganism(state, currentCase);
   if (action === 'toggle-medication') state = toggleTreatment(state, currentCase, getMedication(id));
   if (action === 'confirm-treatment') state = confirmTreatment(state, currentCase);
   if (action === 'advance') state = advanceTime(state, currentCase);
   if (action === 'return-lab') state = returnToLaboratory(state);
+  if (action === 'toggle-book') bookOpen = !bookOpen;
   if (action === 'restart') {
     state = createInitialState(currentCase);
     medicationQuery = '';
     medicationClass = 'Tous';
+    openCategory = null;
+    bookOpen = false;
   }
   render();
 });
@@ -2214,6 +2717,7 @@ root.addEventListener('change', (event) => {
     state = createInitialState(currentCase);
     medicationQuery = '';
     medicationClass = 'Tous';
+    openCategory = null;
     render();
   }
   if (event.target.id === 'class-filter') {

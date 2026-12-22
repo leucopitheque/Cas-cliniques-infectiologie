@@ -1,6 +1,7 @@
 import { getDiagnostic } from '../data/diagnostics.js';
 import { getMedication } from '../data/medications.js';
 import { getMicroorganism } from '../data/microorganisms.js';
+import { getSample } from '../data/samples.js';
 
 export function formatDuration(hours) {
   if (hours < 24) return `${hours} h`;
@@ -8,12 +9,16 @@ export function formatDuration(hours) {
   return Number.isInteger(days) ? `${days} j` : `${days.toFixed(1)} j`;
 }
 
-export function getDiagnosticCost(testCase, diagnostic) {
-  return testCase.diagnostics[diagnostic.id]?.cost ?? diagnostic.cost ?? 0;
+export function getDiagnosticCost(testCase, diagnostic, sampleId = null) {
+  const entry = testCase.diagnostics[diagnostic.id];
+  const sampleEntry = sampleId ? entry?.samples?.[sampleId] : null;
+  return sampleEntry?.cost ?? entry?.cost ?? diagnostic.cost ?? 0;
 }
 
-export function getDiagnosticDuration(testCase, diagnostic) {
-  return testCase.diagnostics[diagnostic.id]?.durationHours ?? diagnostic.durationHours ?? 0;
+export function getDiagnosticDuration(testCase, diagnostic, sampleId = null) {
+  const entry = testCase.diagnostics[diagnostic.id];
+  const sampleEntry = sampleId ? entry?.samples?.[sampleId] : null;
+  return sampleEntry?.durationHours ?? entry?.durationHours ?? diagnostic.durationHours ?? 0;
 }
 
 export function createInitialState(testCase) {
@@ -21,6 +26,7 @@ export function createInitialState(testCase) {
     caseId: testCase.id,
     phase: 'presentation',
     results: [],
+    selectedSampleId: null,
     selectedMicroorganismId: null,
     treatmentIds: [],
     patientStatus: 'stable',
@@ -38,37 +44,77 @@ export function beginDiagnostics(state) {
   return {
     ...state,
     phase: 'diagnostics',
-    message: 'À vous de jouer : choisissez les examens utiles, puis identifiez le microorganisme.'
+    message: 'Choisissez un prélèvement, puis une catégorie d’examen.'
   };
 }
 
-export function hasResult(state, testId) {
-  return state.results.some((result) => result.testId === testId);
+export function selectSample(state, sampleId) {
+  const sample = getSample(sampleId);
+  if (!sample) return state;
+  return {
+    ...state,
+    selectedSampleId: sampleId,
+    message: `Prélèvement : ${sample.label}. Choisissez une catégorie d’examen.`
+  };
 }
 
-export function hasBacterialResult(state, testId) {
-  return state.results.some((result) => result.testId === testId && (result.reveals || []).includes('bacterie'));
+export function hasResult(state, testId, sampleId = null, target = null) {
+  return state.results.some((result) => (
+    result.testId === testId
+    && (sampleId === null || result.sampleId === sampleId)
+    && (target === null || result.target === target)
+  ));
 }
 
-export function performDiagnostic(state, testCase, diagnostic) {
+export function hasBacterialResult(state, testId = null, sampleId = null) {
+  return state.results.some((result) => (
+    (testId === null || result.testId === testId)
+    && (sampleId === null || result.sampleId === sampleId)
+    && (result.reveals || []).includes('bacterie')
+  ));
+}
+
+export function performDiagnostic(state, testCase, diagnostic, sampleId = null, target = 'sample') {
   if (state.phase !== 'diagnostics') {
     return { ...state, message: 'Les examens sont disponibles pendant la phase de diagnostic.' };
   }
-  if (hasResult(state, diagnostic.id)) {
-    return { ...state, message: `${diagnostic.name} a déjà été réalisé.` };
+  const entry = testCase.diagnostics[diagnostic.id];
+  if (!entry) {
+    return { ...state, message: `Le résultat de ${diagnostic.name} n’est pas défini pour ce cas.` };
+  }
+  const sampleEntries = entry.samples || {};
+  const defaultSampleId = Object.keys(sampleEntries).find((id) => sampleEntries[id]?.helpful)
+    || Object.keys(sampleEntries)[0]
+    || diagnostic.sampleIds[0]
+    || null;
+  const resolvedSampleId = diagnostic.sampleIds.length === 0
+    ? null
+    : sampleId || state.selectedSampleId || defaultSampleId;
+  if (diagnostic.sampleIds.length > 0 && !diagnostic.sampleIds.includes(resolvedSampleId)) {
+    return { ...state, message: `${diagnostic.name} ne peut pas être réalisé sur ce prélèvement.` };
+  }
+  if (hasResult(state, diagnostic.id, resolvedSampleId, target)) {
+    return { ...state, message: `${diagnostic.name} a déjà été réalisé sur ce prélèvement.` };
+  }
+  if (target === 'culture' && !hasBacterialResult(state, null, resolvedSampleId)) {
+    return { ...state, message: 'La coloration sur culture nécessite une culture positive sur ce prélèvement.' };
   }
   const prerequisites = diagnostic.requiresAny || [];
-  const prerequisiteMet = prerequisites.length === 0 || prerequisites.some((requiredTest) => hasBacterialResult(state, requiredTest));
+  const prerequisiteMet = prerequisites.length === 0 || prerequisites.some((requiredTest) => hasBacterialResult(state, requiredTest, resolvedSampleId));
   if (!prerequisiteMet) {
     const labels = prerequisites.map((testId) => getDiagnostic(testId)?.name || testId);
     return { ...state, message: `Cet examen nécessite d’abord : ${labels.join(' ou ')}.` };
   }
-  const outcome = testCase.diagnostics[diagnostic.id];
-  if (!outcome) {
-    return { ...state, message: `Le résultat de ${diagnostic.name} n’est pas défini pour ce cas.` };
+  let outcome = entry.samples?.[resolvedSampleId];
+  if (entry.samples && !outcome) {
+    outcome = { result: `${diagnostic.name} non contributif sur ce prélèvement.`, helpful: false };
   }
-  const cost = getDiagnosticCost(testCase, diagnostic);
-  const durationHours = getDiagnosticDuration(testCase, diagnostic);
+  if (!outcome) outcome = entry;
+  if (target === 'culture' && outcome.cultureResult) {
+    outcome = { ...outcome, result: outcome.cultureResult };
+  }
+  const cost = getDiagnosticCost(testCase, diagnostic, resolvedSampleId);
+  const durationHours = getDiagnosticDuration(testCase, diagnostic, resolvedSampleId);
   const result = {
     testId: diagnostic.id,
     name: diagnostic.name,
@@ -76,7 +122,11 @@ export function performDiagnostic(state, testCase, diagnostic) {
     helpful: outcome.helpful,
     reveals: outcome.reveals || [],
     cost,
-    durationHours
+    durationHours,
+    sampleId: resolvedSampleId,
+    sampleLabel: getSample(resolvedSampleId)?.label || 'Sans prélèvement',
+    target,
+    antibiogram: outcome.antibiogram || testCase.antibiogram || []
   };
   const errors = outcome.helpful
     ? state.errors
@@ -87,7 +137,7 @@ export function performDiagnostic(state, testCase, diagnostic) {
     spent: state.spent + cost,
     timeSpent: state.timeSpent + durationHours,
     errors,
-    message: `${diagnostic.name} : ${outcome.result}`
+    message: `${diagnostic.name} (${result.sampleLabel}) : ${outcome.result}`
   };
 }
 
@@ -234,9 +284,10 @@ export function returnToLaboratory(state) {
   return {
     ...state,
     phase: 'diagnostics',
+    selectedSampleId: null,
     selectedMicroorganismId: null,
     treatmentIds: [],
     score: null,
-    message: 'Retour au laboratoire. Réalisez les examens manquants, puis identifiez de nouveau le microorganisme et la prescription.'
+    message: 'Retour au laboratoire. Choisissez un nouveau prélèvement et reprenez la démarche diagnostique.'
   };
 }
