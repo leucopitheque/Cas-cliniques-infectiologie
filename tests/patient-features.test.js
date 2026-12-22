@@ -4,6 +4,7 @@ import { cases, getRandomCase } from '../cases/index.js';
 import { getDiagnostic } from '../data/diagnostics.js';
 import { getMedication } from '../data/medications.js';
 import {
+  advanceTime,
   beginDiagnostics,
   confirmMicroorganism,
   confirmTreatment,
@@ -30,7 +31,6 @@ test('la banque aléatoire exclut le cas courant et les cas documentent le docte
   for (const clinicalCase of cases) {
     assert.ok(clinicalCase.patient.context);
     assert.ok(clinicalCase.diagnosticHypothesis);
-    assert.ok(clinicalCase.patient.worseningAfterHours > 0);
     assert.ok(Array.isArray(clinicalCase.patient.currentMedications));
     assert.ok(clinicalCase.patient.biology);
   }
@@ -48,24 +48,42 @@ test('le prélèvement sanguin fournit une NFS et un bilan bio avec les données
   }
 });
 
-test('le temps des examens fait avancer le patient et l’annulation restaure l’état', () => {
+test('le temps des examens fait avancer le patient sans aggravation et l’annulation restaure l’état', () => {
   const clinicalCase = cases.find((item) => item.id === 'tuberculose-pulmonaire');
   let state = beginDiagnostics(createInitialState(clinicalCase));
   state = performDiagnostic(state, clinicalCase, getDiagnostic('culture'), 'crachat');
   assert.equal(state.patientHours, 504);
   assert.equal(state.day, 21);
-  assert.equal(state.delayed, true);
-  assert.match(state.clinicalAlert, /état du patient s’aggrave/);
-  assert.ok(state.errors.some((error) => error.type === 'delay'));
+  assert.equal(state.patientStatus, 'stable');
+  assert.equal(state.errors.some((error) => error.type === 'delay'), false);
 
   const undone = undoLastAction(state);
   assert.equal(undone.patientHours, 0);
   assert.equal(undone.day, 0);
-  assert.equal(undone.delayed, false);
-  assert.equal(undone.clinicalAlert, null);
+  assert.equal(undone.patientStatus, 'stable');
   assert.equal(undone.results.length, 0);
   assert.equal(undone.spent, 0);
   assert.equal(undone.message, 'Action annulée.');
+});
+
+test('un diagnostic long ne fait pas échouer un cas correctement traité', () => {
+  const clinicalCase = cases.find((item) => item.id === 'tuberculose-pulmonaire');
+  let state = beginDiagnostics(createInitialState(clinicalCase));
+  state = performDiagnostic(state, clinicalCase, getDiagnostic('culture'), 'crachat');
+  state = selectMicroorganism(state, clinicalCase, clinicalCase.microorganismId);
+  state = confirmMicroorganism(state, clinicalCase);
+  for (const medicationId of ['rifampicine', 'isoniazide', 'pyrazinamide', 'ethambutol']) {
+    state = toggleTreatment(state, clinicalCase, getMedication(medicationId));
+  }
+  for (const monitoringId of getRequiredMonitoring(clinicalCase, state.treatmentIds)) {
+    state = toggleMonitoring(state, clinicalCase, monitoringId);
+  }
+  state = confirmTreatment(state, clinicalCase);
+  state = advanceTime(state, clinicalCase);
+  assert.equal(state.phase, 'outcome');
+  assert.equal(state.patientStatus, 'ameliore');
+  assert.equal(state.day, 35);
+  assert.equal(state.errors.some((error) => error.type === 'delay'), false);
 });
 
 test('les contre-indications et interactions dépendent des données du patient', () => {
@@ -99,20 +117,25 @@ test('le DFG et les transaminases du bilan influencent les contre-indications', 
   assert.ok(getTreatmentSafetyIssues(liverCase, ['rifampicine']).some((issue) => issue.type === 'contraindication'));
 });
 
-test('le suivi biologique recommandé peut être retiré puis rétabli avant validation', () => {
+test('le suivi biologique est à choisir sans suggestion et obligatoire pour valider', () => {
   const clinicalCase = cases.find((item) => item.id === 'cystite-karim-e-coli');
   let state = treatmentState(clinicalCase);
   state = toggleTreatment(state, clinicalCase, getMedication('pivmecillinam'));
-  assert.deepEqual(state.monitoringIds, ['dfg']);
+  assert.deepEqual(state.monitoringIds, []);
   assert.deepEqual(getRequiredMonitoring(clinicalCase, state.treatmentIds), ['dfg']);
 
-  state = toggleMonitoring(state, clinicalCase, 'dfg');
-  assert.deepEqual(state.monitoringIds, []);
   const missing = confirmTreatment(state, clinicalCase);
   assert.equal(missing.phase, 'treatment');
-  assert.match(missing.message, /Suivi biologique requis : DFG/);
+  assert.match(missing.message, /Suivi biologique incomplet ou non adapté/);
 
   state = toggleMonitoring(state, clinicalCase, 'dfg');
+  assert.deepEqual(state.monitoringIds, ['dfg']);
+  state = toggleMonitoring(state, clinicalCase, 'nfs');
+  const extra = confirmTreatment(state, clinicalCase);
+  assert.equal(extra.phase, 'treatment');
+  assert.match(extra.message, /Suivi biologique incomplet ou non adapté/);
+
+  state = toggleMonitoring(state, clinicalCase, 'nfs');
   state = confirmTreatment(state, clinicalCase);
   assert.equal(state.phase, 'evolution');
   const undone = undoLastAction(state);

@@ -950,11 +950,13 @@ footer {
   box-shadow: none;
 }
 
-.medication-item {
+.medication-item,
+.microorganism-item {
   position: relative;
 }
 
-.medication-tooltip {
+.medication-tooltip,
+.microorganism-tooltip {
   position: fixed;
   z-index: 30;
   left: 16px;
@@ -972,17 +974,23 @@ footer {
 
 .medication-tooltip strong,
 .medication-tooltip span,
-.medication-tooltip a {
+.medication-tooltip a,
+.microorganism-tooltip strong,
+.microorganism-tooltip span,
+.microorganism-tooltip a {
   display: block;
   margin-bottom: 6px;
 }
 
-.medication-tooltip a {
+.medication-tooltip a,
+.microorganism-tooltip a {
   color: var(--yellow);
 }
 
 .medication-item:hover .medication-tooltip,
-.medication-item:focus-within .medication-tooltip {
+.medication-item:focus-within .medication-tooltip,
+.microorganism-item:hover .microorganism-tooltip,
+.microorganism-item:focus-within .microorganism-tooltip {
   display: grid;
   gap: 6px;
 }
@@ -1047,7 +1055,6 @@ footer {
   font-size: 0.8rem;
 }
 
-.clinical-alert,
 .safety-warning {
   margin: 8px;
   padding: 10px;
@@ -2019,8 +2026,7 @@ const cystitisVariants = [
       symptoms: ['Brûlures urinaires', 'Pollakiurie', 'Gêne pelvienne', 'Pas de fièvre'],
       biology: { crp: 8, dfg: 105, transaminases: 'normales', leukocytes: 7500, hemoglobin: 13.2 },
       conditions: [],
-      currentMedications: [],
-      worseningAfterHours: 72
+      currentMedications: []
     },
     microorganismId: 'e-coli',
     antibiogramResult: 'E. coli résistante à la fosfomycine. Sensible à la nitrofurantoïne et au pivmécillinam.',
@@ -2059,8 +2065,7 @@ const cystitisVariants = [
       symptoms: ['Brûlures urinaires', 'Pollakiurie', 'Infection associée aux soins', 'Pas de fièvre'],
       biology: { crp: 45, dfg: 90, transaminases: 'normales', leukocytes: 12000, hemoglobin: 12.8 },
       conditions: [],
-      currentMedications: [],
-      worseningAfterHours: 48
+      currentMedications: []
     },
     microorganismId: 'pseudomonas-aeruginosa',
     antibiogramResult: 'P. aeruginosa résistante à la fosfomycine et à la nitrofurantoïne, sensible à la ciprofloxacine.',
@@ -2097,8 +2102,7 @@ const cystitisVariants = [
       symptoms: ['Brûlures urinaires', 'Pollakiurie', 'Pas de fièvre'],
       biology: { crp: 60, dfg: 35, transaminases: 'normales', leukocytes: 13500, hemoglobin: 14.1 },
       conditions: ['renale-insufficiency'],
-      currentMedications: [],
-      worseningAfterHours: 48
+      currentMedications: []
     },
     microorganismId: 'e-coli',
     antibiogramResult: 'E. coli sensible à la fosfomycine et au pivmécillinam, résistante à la nitrofurantoïne.',
@@ -2140,8 +2144,7 @@ const endocarditisPatient = {
   ],
   biology: { crp: 85, dfg: 40, transaminases: 'normales', leukocytes: 14000, hemoglobin: 11.8 },
   conditions: ['renale-insufficiency'],
-  currentMedications: ['warfarin'],
-  worseningAfterHours: 48
+  currentMedications: ['warfarin']
 };
 
 const endocarditisCase = {
@@ -2262,8 +2265,7 @@ const tuberculosisPatient = {
   ],
   biology: { crp: 65, dfg: 100, transaminases: 'normales', leukocytes: 11000, hemoglobin: 11.5 },
   conditions: [],
-  currentMedications: [],
-  worseningAfterHours: 72
+  currentMedications: []
 };
 
 const tuberculosisCase = {
@@ -2398,7 +2400,6 @@ function getRandomCase(random = Math.random, excludeId = null) {
 
 
 
-const defaultWorseningAfterHours = 72;
 const maxUndoSteps = 50;
 
 function formatDuration(hours) {
@@ -2456,8 +2457,6 @@ function createInitialState(testCase) {
     patientStatus: 'stable',
     patientHours: 0,
     day: 0,
-    delayed: false,
-    clinicalAlert: null,
     spent: 0,
     timeSpent: 0,
     errors: [],
@@ -2608,21 +2607,9 @@ function getMonitoringLabel(id) {
   return monitoringOptions.find((option) => option.id === id)?.label || id;
 }
 
-function advancePatientClock(state, testCase, durationHours, diagnostic = false) {
+function advancePatientClock(state, durationHours) {
   const patientHours = (state.patientHours || 0) + durationHours;
-  const day = Math.floor(patientHours / 24);
-  const worseningAfterHours = testCase.patient?.worseningAfterHours ?? defaultWorseningAfterHours;
-  let delayed = state.delayed;
-  let clinicalAlert = state.clinicalAlert;
-  let errors = state.errors;
-  let patientStatus = state.patientStatus;
-  if (diagnostic && !delayed && patientHours >= worseningAfterHours) {
-    delayed = true;
-    patientStatus = 'aggrave';
-    clinicalAlert = `Alerte : après ${formatDuration(patientHours)} de diagnostic, l’état du patient s’aggrave. Un diagnostic plus rapide était essentiel.`;
-    errors = [...errors, { type: 'delay', label: 'Diagnostic trop tardif : aggravation de l’état du patient' }];
-  }
-  return { ...state, patientHours, day, delayed, clinicalAlert, errors, patientStatus };
+  return { ...state, patientHours, day: Math.floor(patientHours / 24) };
 }
 
 function performDiagnostic(state, testCase, diagnostic, sampleId = null, target = 'sample') {
@@ -2679,20 +2666,17 @@ function performDiagnostic(state, testCase, diagnostic, sampleId = null, target 
     target,
     antibiogram: outcome.antibiogram || testCase.antibiogram || []
   };
-  const timedState = advancePatientClock(state, testCase, durationHours, true);
+  const timedState = advancePatientClock(state, durationHours);
   const errors = outcome.helpful
     ? timedState.errors
     : [...timedState.errors, { type: 'exam', label: `Examen peu contributif : ${diagnostic.name}` }];
-  const alert = timedState.clinicalAlert && timedState.clinicalAlert !== state.clinicalAlert
-    ? ` ${timedState.clinicalAlert}`
-    : '';
   return remember(state, {
     ...timedState,
     results: [...state.results, result],
     spent: state.spent + cost,
     timeSpent: state.timeSpent + durationHours,
     errors,
-    message: `${diagnostic.name} (${result.sampleLabel}) : ${outcome.result}${alert}`
+    message: `${diagnostic.name} (${result.sampleLabel}) : ${outcome.result}`
   });
 }
 
@@ -2749,11 +2733,9 @@ function toggleTreatment(state, testCase, medication) {
       return { ...state, message: `Choix impossible : ${safetyIssues.map((issue) => issue.message).join(' ')}` };
     }
   }
-  const requiredMonitoring = getRequiredMonitoring(testCase, treatmentIds);
   return remember(state, {
     ...state,
     treatmentIds,
-    monitoringIds: [...new Set([...state.monitoringIds, ...requiredMonitoring])],
     message: selected
       ? `${medication.dci} retiré de la prescription.`
       : `${medication.dci} ajouté à la prescription. Vous pouvez sélectionner plusieurs molécules.`
@@ -2786,11 +2768,13 @@ function confirmTreatment(state, testCase) {
     return { ...state, message: `Prescription impossible : ${safetyIssues.map((issue) => issue.message).join(' ')}` };
   }
   const requiredMonitoring = getRequiredMonitoring(testCase, state.treatmentIds);
-  const missingMonitoring = requiredMonitoring.filter((id) => !state.monitoringIds.includes(id));
-  if (missingMonitoring.length > 0) {
+  const selectedMonitoring = new Set(state.monitoringIds);
+  const monitoringMatches = selectedMonitoring.size === requiredMonitoring.length
+    && requiredMonitoring.every((id) => selectedMonitoring.has(id));
+  if (!monitoringMatches) {
     return {
       ...state,
-      message: `Suivi biologique requis : ${missingMonitoring.map(getMonitoringLabel).join(', ')}.`
+      message: 'Suivi biologique incomplet ou non adapté. Vérifiez les contrôles nécessaires pour ce traitement.'
     };
   }
   const names = state.treatmentIds.map((id) => getMedication(id)?.dci || id).join(' + ');
@@ -2811,15 +2795,12 @@ function evaluateOutcome(state, testCase) {
   const hasResistant = state.treatmentIds.some((id) => testCase.susceptibility[id] === 'resistant');
   const safetyIssues = getTreatmentSafetyIssues(testCase, state.treatmentIds);
   const hasSafetyIssue = safetyIssues.length > 0;
-  const delayed = Boolean(state.delayed);
-  const common = { microorganismCorrect, regimenMatches, hasResistant, hasSafetyIssue, safetyIssues, delayed };
-  if (!microorganismCorrect || hasResistant || hasSafetyIssue || delayed) {
+  const common = { microorganismCorrect, regimenMatches, hasResistant, hasSafetyIssue, safetyIssues };
+  if (!microorganismCorrect || hasResistant || hasSafetyIssue) {
     return {
       ...common,
       status: 'aggrave',
-      text: delayed && !hasSafetyIssue
-        ? `${testCase.evolution.aggravated} Le diagnostic a été trop tardif.`
-        : testCase.evolution.aggravated
+      text: testCase.evolution.aggravated
     };
   }
   if (regimenMatches) {
@@ -2864,9 +2845,6 @@ function advanceTime(state, testCase) {
   }
   if (!outcome.regimenMatches || outcome.hasResistant) {
     errors.push({ type: 'treatment', label: 'Prescription inadaptée' });
-  }
-  if (outcome.delayed && !errors.some((error) => error.type === 'delay')) {
-    errors.push({ type: 'delay', label: 'Diagnostic trop tardif : aggravation de l’état du patient' });
   }
   if (outcome.hasSafetyIssue) {
     errors.push({ type: 'safety', label: 'Prescription contre-indiquée ou interaction médicamenteuse' });
@@ -3130,7 +3108,6 @@ function patientPanel() {
         <span class="badge ${state.patientStatus}">${statusLabel(state.patientStatus)}</span>
         <span>Jour ${state.day} · ${formatDuration(state.patientHours)}</span>
       </div>
-      ${state.clinicalAlert ? `<div class="clinical-alert" role="alert">${escapeHtml(state.clinicalAlert)}</div>` : ''}
       <p class="patient-biology-summary">CRP ${escapeHtml(formatBiologyValue('crp', biology.crp ?? '—'))} · DFG ${escapeHtml(formatBiologyValue('dfg', biology.dfg ?? '—'))}</p>
       <details class="patient-data">
         <summary>Biologie et traitements</summary>
@@ -3244,13 +3221,33 @@ function resultsList() {
     </article>`).join('');
 }
 
+function microorganismTooltip(microorganism) {
+  const categoryLabels = { bacterie: 'Bactérie', virus: 'Virus', parasite: 'Parasite' };
+  const gramLabels = { 'gram-negatif': 'Gram négatif', 'gram-positif': 'Gram positif', autre: 'Autre coloration' };
+  const infections = microorganism.typicalInfections?.length
+    ? microorganism.typicalInfections.join(' ; ')
+    : 'Non renseignées';
+  return `
+    <span class="microorganism-tooltip" role="tooltip">
+      <strong>${escapeHtml(microorganism.name)}</strong>
+      <span>${escapeHtml(categoryLabels[microorganism.category] || microorganism.category)} · ${escapeHtml(gramLabels[microorganism.gramGroup] || 'Classification non renseignée')}</span>
+      <span><strong>Morphologie :</strong> ${escapeHtml(microorganism.morphology || 'Non renseignée')}</span>
+      <span><strong>Coloration :</strong> ${escapeHtml(microorganism.gram || 'Non renseignée')}</span>
+      <span><strong>Catalase / oxydase :</strong> ${escapeHtml(microorganism.catalase || 'Non renseigné')} / ${escapeHtml(microorganism.oxidase || 'Non renseigné')}</span>
+      <span><strong>Infections typiques :</strong> ${escapeHtml(infections)}</span>
+    </span>`;
+}
+
 function microorganismChoice(microorganism) {
   const selected = state.selectedMicroorganismId === microorganism.id;
   return `
-    <button class="choice microorganism-choice ${selected ? 'selected' : ''}" data-action="select-microorganism" data-id="${microorganism.id}" aria-pressed="${selected}">
-      <span class="radio-pixel"></span>
-      <span>${escapeHtml(microorganism.name)}</span>
-    </button>`;
+    <div class="microorganism-item">
+      <button class="choice microorganism-choice ${selected ? 'selected' : ''}" data-action="select-microorganism" data-id="${microorganism.id}" aria-pressed="${selected}">
+        <span class="radio-pixel"></span>
+        <span>${escapeHtml(microorganism.name)}</span>
+      </button>
+      ${microorganismTooltip(microorganism)}
+    </div>`;
 }
 
 function microorganismList() {
@@ -3374,23 +3371,27 @@ function diagnosticsPhase() {
 }
 
 function monitoringSelector() {
-  const required = getRequiredMonitoring(currentCase, state.treatmentIds);
   return `
     <section class="monitoring-panel">
       <h3>Suivi biologique après traitement</h3>
-      <p class="muted">Sélectionnez les contrôles nécessaires. Les contrôles recommandés sont présélectionnés.</p>
+      <p class="muted">Choisissez vous-même les contrôles nécessaires pour ce traitement.</p>
       <div class="monitoring-choices">
         ${monitoringOptions.map((option) => {
           const selected = state.monitoringIds.includes(option.id);
-          const isRequired = required.includes(option.id);
           return `<button class="choice monitoring-choice ${selected ? 'selected' : ''}" data-action="toggle-monitoring" data-id="${option.id}" aria-pressed="${selected}">
             <span>${escapeHtml(option.label)}</span>
-            ${isRequired ? '<span class="badge sensitive">Recommandé</span>' : ''}
           </button>`;
         }).join('')}
       </div>
       <p class="muted">Suivi sélectionné : ${state.monitoringIds.length > 0 ? state.monitoringIds.map(getMonitoringLabel).map(escapeHtml).join(', ') : 'aucun'}</p>
     </section>`;
+}
+
+function requiredMonitoringLabel() {
+  const required = getRequiredMonitoring(currentCase, state.treatmentIds);
+  return required.length > 0
+    ? required.map(getMonitoringLabel).map(escapeHtml).join(', ')
+    : 'Aucun suivi spécifique';
 }
 
 function treatmentSafetyWarnings() {
@@ -3463,6 +3464,7 @@ function phaseContent() {
       <details>
         <summary>Compte rendu pédagogique</summary>
         <p><strong>Durée(s) de référence :</strong> ${escapeHtml(currentCase.treatmentDuration)}</p>
+        <p><strong>Suivi biologique nécessaire :</strong> ${requiredMonitoringLabel()}</p>
         <p>${escapeHtml(currentCase.debrief)}</p>
       </details>
       <div class="button-row">
@@ -3565,10 +3567,10 @@ function bookPanel() {
     </div>`;
 }
 
-function moveMedicationTooltip(event) {
-  const item = event.target.closest('.medication-item');
-  if (!item || event.target.closest('.medication-tooltip')) return;
-  const tooltip = item.querySelector('.medication-tooltip');
+function moveHoverTooltip(event) {
+  const item = event.target.closest('.medication-item, .microorganism-item');
+  if (!item || event.target.closest('.medication-tooltip, .microorganism-tooltip')) return;
+  const tooltip = item.querySelector('.medication-tooltip, .microorganism-tooltip');
   if (!tooltip) return;
   const offset = 16;
   const margin = 8;
@@ -3670,7 +3672,7 @@ root.addEventListener('click', (event) => {
   render();
 });
 
-root.addEventListener('pointermove', moveMedicationTooltip);
+root.addEventListener('pointermove', moveHoverTooltip);
 
 root.addEventListener('input', (event) => {
   if (event.target.id === 'medication-search') {

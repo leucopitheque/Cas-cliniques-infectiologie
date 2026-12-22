@@ -16,8 +16,7 @@ const endocarditisPatient = {
   ],
   biology: { crp: 85, dfg: 40, transaminases: 'normales', leukocytes: 14000, hemoglobin: 11.8 },
   conditions: ['renale-insufficiency'],
-  currentMedications: ['warfarin'],
-  worseningAfterHours: 48
+  currentMedications: ['warfarin']
 };
 
 export const endocarditisCase = {

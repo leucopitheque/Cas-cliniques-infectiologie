@@ -9,7 +9,6 @@ import {
   monitoringOptions
 } from '../data/patientSafety.js';
 
-const defaultWorseningAfterHours = 72;
 const maxUndoSteps = 50;
 
 export function formatDuration(hours) {
@@ -67,8 +66,6 @@ export function createInitialState(testCase) {
     patientStatus: 'stable',
     patientHours: 0,
     day: 0,
-    delayed: false,
-    clinicalAlert: null,
     spent: 0,
     timeSpent: 0,
     errors: [],
@@ -219,21 +216,9 @@ export function getMonitoringLabel(id) {
   return monitoringOptions.find((option) => option.id === id)?.label || id;
 }
 
-function advancePatientClock(state, testCase, durationHours, diagnostic = false) {
+function advancePatientClock(state, durationHours) {
   const patientHours = (state.patientHours || 0) + durationHours;
-  const day = Math.floor(patientHours / 24);
-  const worseningAfterHours = testCase.patient?.worseningAfterHours ?? defaultWorseningAfterHours;
-  let delayed = state.delayed;
-  let clinicalAlert = state.clinicalAlert;
-  let errors = state.errors;
-  let patientStatus = state.patientStatus;
-  if (diagnostic && !delayed && patientHours >= worseningAfterHours) {
-    delayed = true;
-    patientStatus = 'aggrave';
-    clinicalAlert = `Alerte : après ${formatDuration(patientHours)} de diagnostic, l’état du patient s’aggrave. Un diagnostic plus rapide était essentiel.`;
-    errors = [...errors, { type: 'delay', label: 'Diagnostic trop tardif : aggravation de l’état du patient' }];
-  }
-  return { ...state, patientHours, day, delayed, clinicalAlert, errors, patientStatus };
+  return { ...state, patientHours, day: Math.floor(patientHours / 24) };
 }
 
 export function performDiagnostic(state, testCase, diagnostic, sampleId = null, target = 'sample') {
@@ -290,20 +275,17 @@ export function performDiagnostic(state, testCase, diagnostic, sampleId = null, 
     target,
     antibiogram: outcome.antibiogram || testCase.antibiogram || []
   };
-  const timedState = advancePatientClock(state, testCase, durationHours, true);
+  const timedState = advancePatientClock(state, durationHours);
   const errors = outcome.helpful
     ? timedState.errors
     : [...timedState.errors, { type: 'exam', label: `Examen peu contributif : ${diagnostic.name}` }];
-  const alert = timedState.clinicalAlert && timedState.clinicalAlert !== state.clinicalAlert
-    ? ` ${timedState.clinicalAlert}`
-    : '';
   return remember(state, {
     ...timedState,
     results: [...state.results, result],
     spent: state.spent + cost,
     timeSpent: state.timeSpent + durationHours,
     errors,
-    message: `${diagnostic.name} (${result.sampleLabel}) : ${outcome.result}${alert}`
+    message: `${diagnostic.name} (${result.sampleLabel}) : ${outcome.result}`
   });
 }
 
@@ -360,11 +342,9 @@ export function toggleTreatment(state, testCase, medication) {
       return { ...state, message: `Choix impossible : ${safetyIssues.map((issue) => issue.message).join(' ')}` };
     }
   }
-  const requiredMonitoring = getRequiredMonitoring(testCase, treatmentIds);
   return remember(state, {
     ...state,
     treatmentIds,
-    monitoringIds: [...new Set([...state.monitoringIds, ...requiredMonitoring])],
     message: selected
       ? `${medication.dci} retiré de la prescription.`
       : `${medication.dci} ajouté à la prescription. Vous pouvez sélectionner plusieurs molécules.`
@@ -397,11 +377,13 @@ export function confirmTreatment(state, testCase) {
     return { ...state, message: `Prescription impossible : ${safetyIssues.map((issue) => issue.message).join(' ')}` };
   }
   const requiredMonitoring = getRequiredMonitoring(testCase, state.treatmentIds);
-  const missingMonitoring = requiredMonitoring.filter((id) => !state.monitoringIds.includes(id));
-  if (missingMonitoring.length > 0) {
+  const selectedMonitoring = new Set(state.monitoringIds);
+  const monitoringMatches = selectedMonitoring.size === requiredMonitoring.length
+    && requiredMonitoring.every((id) => selectedMonitoring.has(id));
+  if (!monitoringMatches) {
     return {
       ...state,
-      message: `Suivi biologique requis : ${missingMonitoring.map(getMonitoringLabel).join(', ')}.`
+      message: 'Suivi biologique incomplet ou non adapté. Vérifiez les contrôles nécessaires pour ce traitement.'
     };
   }
   const names = state.treatmentIds.map((id) => getMedication(id)?.dci || id).join(' + ');
@@ -422,15 +404,12 @@ export function evaluateOutcome(state, testCase) {
   const hasResistant = state.treatmentIds.some((id) => testCase.susceptibility[id] === 'resistant');
   const safetyIssues = getTreatmentSafetyIssues(testCase, state.treatmentIds);
   const hasSafetyIssue = safetyIssues.length > 0;
-  const delayed = Boolean(state.delayed);
-  const common = { microorganismCorrect, regimenMatches, hasResistant, hasSafetyIssue, safetyIssues, delayed };
-  if (!microorganismCorrect || hasResistant || hasSafetyIssue || delayed) {
+  const common = { microorganismCorrect, regimenMatches, hasResistant, hasSafetyIssue, safetyIssues };
+  if (!microorganismCorrect || hasResistant || hasSafetyIssue) {
     return {
       ...common,
       status: 'aggrave',
-      text: delayed && !hasSafetyIssue
-        ? `${testCase.evolution.aggravated} Le diagnostic a été trop tardif.`
-        : testCase.evolution.aggravated
+      text: testCase.evolution.aggravated
     };
   }
   if (regimenMatches) {
@@ -475,9 +454,6 @@ export function advanceTime(state, testCase) {
   }
   if (!outcome.regimenMatches || outcome.hasResistant) {
     errors.push({ type: 'treatment', label: 'Prescription inadaptée' });
-  }
-  if (outcome.delayed && !errors.some((error) => error.type === 'delay')) {
-    errors.push({ type: 'delay', label: 'Diagnostic trop tardif : aggravation de l’état du patient' });
   }
   if (outcome.hasSafetyIssue) {
     errors.push({ type: 'safety', label: 'Prescription contre-indiquée ou interaction médicamenteuse' });

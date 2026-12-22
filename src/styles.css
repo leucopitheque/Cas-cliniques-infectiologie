@@ -942,11 +942,13 @@ footer {
   box-shadow: none;
 }
 
-.medication-item {
+.medication-item,
+.microorganism-item {
   position: relative;
 }
 
-.medication-tooltip {
+.medication-tooltip,
+.microorganism-tooltip {
   position: fixed;
   z-index: 30;
   left: 16px;
@@ -964,17 +966,23 @@ footer {
 
 .medication-tooltip strong,
 .medication-tooltip span,
-.medication-tooltip a {
+.medication-tooltip a,
+.microorganism-tooltip strong,
+.microorganism-tooltip span,
+.microorganism-tooltip a {
   display: block;
   margin-bottom: 6px;
 }
 
-.medication-tooltip a {
+.medication-tooltip a,
+.microorganism-tooltip a {
   color: var(--yellow);
 }
 
 .medication-item:hover .medication-tooltip,
-.medication-item:focus-within .medication-tooltip {
+.medication-item:focus-within .medication-tooltip,
+.microorganism-item:hover .microorganism-tooltip,
+.microorganism-item:focus-within .microorganism-tooltip {
   display: grid;
   gap: 6px;
 }
@@ -1039,7 +1047,6 @@ footer {
   font-size: 0.8rem;
 }
 
-.clinical-alert,
 .safety-warning {
   margin: 8px;
   padding: 10px;

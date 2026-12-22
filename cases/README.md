@@ -24,8 +24,7 @@ const patient = {
     hemoglobin: 13.2
   },
   conditions: [],
-  currentMedications: [],
-  worseningAfterHours: 72
+  currentMedications: []
 };
 
 export const monCas = {
@@ -78,7 +77,7 @@ export const monCas = {
 
 Les identifiants de diagnostics doivent exister dans `data/diagnostics.js`, ceux des médicaments dans `data/medications.js` et ceux des microorganismes dans `data/microorganisms.js`. La banque contient les 19 bactéries du programme, classées en Gram négatif, Gram positif et autres colorations ; les groupes virus et parasites sont prêts pour les futurs cas. `microorganismGramResult` et `microorganismCultureResult` génèrent les résultats ; la catalase et l’oxydase sont intégrées à la culture plutôt qu’à des examens séparés. La sensibilité peut valoir `sensitive`, `resistant`, `intermediate` ou être omise pour un choix non documenté.
 
-`bloodDiagnostics(patient, helpful)` génère la NFS et le bilan bio à partir des valeurs biologiques du patient. Les valeurs de `dfg` et de `transaminases` peuvent aussi activer les contre-indications simplifiées définies dans `data/patientSafety.js`. Les traitements en cours sont utilisés pour détecter les interactions. Le seuil `worseningAfterHours` fixe le délai au-delà duquel le diagnostic est trop tardif et le patient s’aggrave.
+`bloodDiagnostics(patient, helpful)` génère la NFS et le bilan bio à partir des valeurs biologiques du patient. Les valeurs de `dfg` et de `transaminases` peuvent aussi activer les contre-indications simplifiées définies dans `data/patientSafety.js`. Les traitements en cours sont utilisés pour détecter les interactions. Le temps des examens avance l’horloge du patient sans provoquer d’aggravation liée au délai. Le suivi biologique est choisi par le joueur sans suggestion automatique ; les contrôles requis sont définis par les règles de `data/patientSafety.js`, doivent être indiqués pour valider la prescription et sont rappelés dans le compte rendu pédagogique.
 
 Pour un résultat dépendant du prélèvement, utilisez `sampleOutcomes` depuis `cases/utils.js`. Pour l’antibiogramme brut, définissez `antibiogram` avec des entrées `{ medicationId, result: 'S' | 'R' | 'I' }`, ou utilisez `makeAntibiogram`. Les colorations de Gram et de Ziehl-Neelsen acceptent `target: 'sample'` pour un examen direct ou `target: 'culture'` pour une coloration sur culture ; `cultureResult` permet de fournir le résultat de cette seconde situation.
 

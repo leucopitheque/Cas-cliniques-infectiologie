@@ -12,16 +12,25 @@ import {
   confirmTreatment,
   createInitialState,
   dismissResult,
+  getRequiredMonitoring,
   hasResult,
   performDiagnostic,
   returnToLaboratory,
   selectMicroorganism,
   selectSample,
+  toggleMonitoring,
   toggleTreatment
 } from '../src/engine.js';
 
 function diagnosticsState(testCase = cystitisCase) {
   return beginDiagnostics(createInitialState(testCase));
+}
+
+function selectRequiredMonitoring(state, testCase) {
+  for (const monitoringId of getRequiredMonitoring(testCase, state.treatmentIds)) {
+    state = toggleMonitoring(state, testCase, monitoringId);
+  }
+  return state;
 }
 
 function treatmentState(testCase, medicationIds, microorganismId = testCase.microorganismId) {
@@ -31,6 +40,7 @@ function treatmentState(testCase, medicationIds, microorganismId = testCase.micr
   for (const medicationId of medicationIds) {
     state = toggleTreatment(state, testCase, getMedication(medicationId));
   }
+  state = selectRequiredMonitoring(state, testCase);
   state = confirmTreatment(state, testCase);
   return state;
 }
@@ -77,6 +87,7 @@ test('le score récompense une démarche ciblée', () => {
   state = selectMicroorganism(state, cystitisCase, cystitisCase.microorganismId);
   state = confirmMicroorganism(state, cystitisCase);
   state = toggleTreatment(state, cystitisCase, getMedication('nitrofurantoine'));
+  state = selectRequiredMonitoring(state, cystitisCase);
   state = confirmTreatment(state, cystitisCase);
   state = advanceTime(state, cystitisCase);
   assert.equal(state.patientStatus, 'ameliore');
@@ -90,6 +101,7 @@ test('le score pénalise un examen peu contributif et son coût', () => {
   state = selectMicroorganism(state, cystitisCase, cystitisCase.microorganismId);
   state = confirmMicroorganism(state, cystitisCase);
   state = toggleTreatment(state, cystitisCase, getMedication('nitrofurantoine'));
+  state = selectRequiredMonitoring(state, cystitisCase);
   state = confirmTreatment(state, cystitisCase);
   state = advanceTime(state, cystitisCase);
   assert.equal(state.patientStatus, 'ameliore');

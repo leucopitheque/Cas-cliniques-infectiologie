@@ -129,8 +129,7 @@ export const cystitisVariants = [
       symptoms: ['Brûlures urinaires', 'Pollakiurie', 'Gêne pelvienne', 'Pas de fièvre'],
       biology: { crp: 8, dfg: 105, transaminases: 'normales', leukocytes: 7500, hemoglobin: 13.2 },
       conditions: [],
-      currentMedications: [],
-      worseningAfterHours: 72
+      currentMedications: []
     },
     microorganismId: 'e-coli',
     antibiogramResult: 'E. coli résistante à la fosfomycine. Sensible à la nitrofurantoïne et au pivmécillinam.',
@@ -169,8 +168,7 @@ export const cystitisVariants = [
       symptoms: ['Brûlures urinaires', 'Pollakiurie', 'Infection associée aux soins', 'Pas de fièvre'],
       biology: { crp: 45, dfg: 90, transaminases: 'normales', leukocytes: 12000, hemoglobin: 12.8 },
       conditions: [],
-      currentMedications: [],
-      worseningAfterHours: 48
+      currentMedications: []
     },
     microorganismId: 'pseudomonas-aeruginosa',
     antibiogramResult: 'P. aeruginosa résistante à la fosfomycine et à la nitrofurantoïne, sensible à la ciprofloxacine.',
@@ -207,8 +205,7 @@ export const cystitisVariants = [
       symptoms: ['Brûlures urinaires', 'Pollakiurie', 'Pas de fièvre'],
       biology: { crp: 60, dfg: 35, transaminases: 'normales', leukocytes: 13500, hemoglobin: 14.1 },
       conditions: ['renale-insufficiency'],
-      currentMedications: [],
-      worseningAfterHours: 48
+      currentMedications: []
     },
     microorganismId: 'e-coli',
     antibiogramResult: 'E. coli sensible à la fosfomycine et au pivmécillinam, résistante à la nitrofurantoïne.',

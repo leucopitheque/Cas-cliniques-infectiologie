@@ -130,7 +130,6 @@ function patientPanel() {
         <span class="badge ${state.patientStatus}">${statusLabel(state.patientStatus)}</span>
         <span>Jour ${state.day} · ${formatDuration(state.patientHours)}</span>
       </div>
-      ${state.clinicalAlert ? `<div class="clinical-alert" role="alert">${escapeHtml(state.clinicalAlert)}</div>` : ''}
       <p class="patient-biology-summary">CRP ${escapeHtml(formatBiologyValue('crp', biology.crp ?? '—'))} · DFG ${escapeHtml(formatBiologyValue('dfg', biology.dfg ?? '—'))}</p>
       <details class="patient-data">
         <summary>Biologie et traitements</summary>
@@ -244,13 +243,33 @@ function resultsList() {
     </article>`).join('');
 }
 
+function microorganismTooltip(microorganism) {
+  const categoryLabels = { bacterie: 'Bactérie', virus: 'Virus', parasite: 'Parasite' };
+  const gramLabels = { 'gram-negatif': 'Gram négatif', 'gram-positif': 'Gram positif', autre: 'Autre coloration' };
+  const infections = microorganism.typicalInfections?.length
+    ? microorganism.typicalInfections.join(' ; ')
+    : 'Non renseignées';
+  return `
+    <span class="microorganism-tooltip" role="tooltip">
+      <strong>${escapeHtml(microorganism.name)}</strong>
+      <span>${escapeHtml(categoryLabels[microorganism.category] || microorganism.category)} · ${escapeHtml(gramLabels[microorganism.gramGroup] || 'Classification non renseignée')}</span>
+      <span><strong>Morphologie :</strong> ${escapeHtml(microorganism.morphology || 'Non renseignée')}</span>
+      <span><strong>Coloration :</strong> ${escapeHtml(microorganism.gram || 'Non renseignée')}</span>
+      <span><strong>Catalase / oxydase :</strong> ${escapeHtml(microorganism.catalase || 'Non renseigné')} / ${escapeHtml(microorganism.oxidase || 'Non renseigné')}</span>
+      <span><strong>Infections typiques :</strong> ${escapeHtml(infections)}</span>
+    </span>`;
+}
+
 function microorganismChoice(microorganism) {
   const selected = state.selectedMicroorganismId === microorganism.id;
   return `
-    <button class="choice microorganism-choice ${selected ? 'selected' : ''}" data-action="select-microorganism" data-id="${microorganism.id}" aria-pressed="${selected}">
-      <span class="radio-pixel"></span>
-      <span>${escapeHtml(microorganism.name)}</span>
-    </button>`;
+    <div class="microorganism-item">
+      <button class="choice microorganism-choice ${selected ? 'selected' : ''}" data-action="select-microorganism" data-id="${microorganism.id}" aria-pressed="${selected}">
+        <span class="radio-pixel"></span>
+        <span>${escapeHtml(microorganism.name)}</span>
+      </button>
+      ${microorganismTooltip(microorganism)}
+    </div>`;
 }
 
 function microorganismList() {
@@ -374,23 +393,27 @@ function diagnosticsPhase() {
 }
 
 function monitoringSelector() {
-  const required = getRequiredMonitoring(currentCase, state.treatmentIds);
   return `
     <section class="monitoring-panel">
       <h3>Suivi biologique après traitement</h3>
-      <p class="muted">Sélectionnez les contrôles nécessaires. Les contrôles recommandés sont présélectionnés.</p>
+      <p class="muted">Choisissez vous-même les contrôles nécessaires pour ce traitement.</p>
       <div class="monitoring-choices">
         ${monitoringOptions.map((option) => {
           const selected = state.monitoringIds.includes(option.id);
-          const isRequired = required.includes(option.id);
           return `<button class="choice monitoring-choice ${selected ? 'selected' : ''}" data-action="toggle-monitoring" data-id="${option.id}" aria-pressed="${selected}">
             <span>${escapeHtml(option.label)}</span>
-            ${isRequired ? '<span class="badge sensitive">Recommandé</span>' : ''}
           </button>`;
         }).join('')}
       </div>
       <p class="muted">Suivi sélectionné : ${state.monitoringIds.length > 0 ? state.monitoringIds.map(getMonitoringLabel).map(escapeHtml).join(', ') : 'aucun'}</p>
     </section>`;
+}
+
+function requiredMonitoringLabel() {
+  const required = getRequiredMonitoring(currentCase, state.treatmentIds);
+  return required.length > 0
+    ? required.map(getMonitoringLabel).map(escapeHtml).join(', ')
+    : 'Aucun suivi spécifique';
 }
 
 function treatmentSafetyWarnings() {
@@ -463,6 +486,7 @@ function phaseContent() {
       <details>
         <summary>Compte rendu pédagogique</summary>
         <p><strong>Durée(s) de référence :</strong> ${escapeHtml(currentCase.treatmentDuration)}</p>
+        <p><strong>Suivi biologique nécessaire :</strong> ${requiredMonitoringLabel()}</p>
         <p>${escapeHtml(currentCase.debrief)}</p>
       </details>
       <div class="button-row">
@@ -565,10 +589,10 @@ function bookPanel() {
     </div>`;
 }
 
-function moveMedicationTooltip(event) {
-  const item = event.target.closest('.medication-item');
-  if (!item || event.target.closest('.medication-tooltip')) return;
-  const tooltip = item.querySelector('.medication-tooltip');
+function moveHoverTooltip(event) {
+  const item = event.target.closest('.medication-item, .microorganism-item');
+  if (!item || event.target.closest('.medication-tooltip, .microorganism-tooltip')) return;
+  const tooltip = item.querySelector('.medication-tooltip, .microorganism-tooltip');
   if (!tooltip) return;
   const offset = 16;
   const margin = 8;
@@ -670,7 +694,7 @@ root.addEventListener('click', (event) => {
   render();
 });
 
-root.addEventListener('pointermove', moveMedicationTooltip);
+root.addEventListener('pointermove', moveHoverTooltip);
 
 root.addEventListener('input', (event) => {
   if (event.target.id === 'medication-search') {

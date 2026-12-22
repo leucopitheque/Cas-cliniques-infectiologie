@@ -80,7 +80,7 @@ test('l’infobulle des médicaments suit la souris et reste dans la fenêtre', 
   const tooltip = { style: {}, offsetWidth: 300, offsetHeight: 120 };
   const item = { querySelector: () => tooltip };
   const target = {
-    closest: (selector) => selector === '.medication-item' ? item : null
+    closest: (selector) => ['.medication-item', '.medication-item, .microorganism-item'].includes(selector) ? item : null
   };
   pointerMove(target, 100, 120);
   assert.equal(tooltip.style.left, '116px');
@@ -88,6 +88,23 @@ test('l’infobulle des médicaments suit la souris et reste dans la fenêtre', 
   pointerMove(target, 490, 390);
   assert.equal(tooltip.style.left, '174px');
   assert.equal(tooltip.style.top, '254px');
+});
+
+test('les microorganismes ont une infobulle détaillée qui suit la souris', () => {
+  const { root, click, pointerMove } = createHarness({ innerWidth: 500, innerHeight: 400 });
+  click('begin');
+  assert.match(root.innerHTML, /microorganism-tooltip/);
+  assert.match(root.innerHTML, /Morphologie/);
+  assert.match(root.innerHTML, /Coloration/);
+  assert.match(root.innerHTML, /Infections typiques/);
+  const tooltip = { style: {}, offsetWidth: 300, offsetHeight: 120 };
+  const item = { querySelector: () => tooltip };
+  const target = {
+    closest: (selector) => selector === '.medication-item, .microorganism-item' ? item : null
+  };
+  pointerMove(target, 100, 120);
+  assert.equal(tooltip.style.left, '116px');
+  assert.equal(tooltip.style.top, '136px');
 });
 
 test('le parcours menus, résultats masqués, recherche, prescription et livre fonctionne', () => {
@@ -122,6 +139,8 @@ test('le parcours menus, résultats masqués, recherche, prescription et livre f
   assert.match(root.innerHTML, /Effets indésirables/);
   click('toggle-medication', { id: 'nitrofurantoine' });
   assert.match(root.innerHTML, /Sélectionné/);
+  click('toggle-monitoring', { id: 'nfs' });
+  click('toggle-monitoring', { id: 'dfg' });
   click('confirm-treatment');
   assert.match(root.innerHTML, /Traitement prescrit/);
   click('advance');
@@ -160,7 +179,7 @@ test('le laboratoire propose NFS et bilan bio sur le sang avec le badge en pied 
   assert.match(root.innerHTML, /result-footer[\s\S]*?Peu contributif/);
 });
 
-test('le suivi biologique est modifiable et obligatoire avant la prescription', () => {
+test('le suivi biologique est sans suggestion, obligatoire et rappelé dans le compte rendu', () => {
   const { root, click, change } = createHarness();
   click('begin');
   change('sample-select', 'urines');
@@ -169,12 +188,12 @@ test('le suivi biologique est modifiable et obligatoire avant la prescription', 
   click('confirm-microorganism');
   click('toggle-medication', { id: 'pivmecillinam' });
   assert.match(root.innerHTML, /Suivi biologique après traitement/);
-  click('toggle-monitoring', { id: 'dfg' });
+  assert.doesNotMatch(root.innerHTML, /Recommandé/);
   click('confirm-treatment');
-  assert.match(root.innerHTML, /Suivi biologique requis : DFG/);
+  assert.match(root.innerHTML, /Suivi biologique incomplet ou non adapté/);
   click('toggle-monitoring', { id: 'dfg' });
   click('confirm-treatment');
   assert.match(root.innerHTML, /Traitement prescrit/);
   click('advance');
-  assert.match(root.innerHTML, /Suivi biologique : DFG/);
+  assert.match(root.innerHTML, /Suivi biologique nécessaire[\s\S]*?DFG/);
 });

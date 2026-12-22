@@ -16,8 +16,7 @@ const tuberculosisPatient = {
   ],
   biology: { crp: 65, dfg: 100, transaminases: 'normales', leukocytes: 11000, hemoglobin: 11.5 },
   conditions: [],
-  currentMedications: [],
-  worseningAfterHours: 72
+  currentMedications: []
 };
 
 export const tuberculosisCase = {
