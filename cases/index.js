@@ -1,8 +1,18 @@
 import { cystitisVariants } from './cystite.js';
 import { endocarditisCase } from './endocardite.js';
 import { tuberculosisCase } from './tuberculose.js';
+import { chlamydiaVariants } from './chlamydia.js';
+import { syphilisCase } from './syphilis.js';
+import { gonorrheaCase } from './gonorrhea.js';
 
-export const cases = [...cystitisVariants, endocarditisCase, tuberculosisCase];
+export const cases = [
+  ...cystitisVariants,
+  endocarditisCase,
+  tuberculosisCase,
+  ...chlamydiaVariants,
+  syphilisCase,
+  gonorrheaCase
+];
 
 export function getCase(id) {
   return cases.find((clinicalCase) => clinicalCase.id === id);

@@ -6,7 +6,7 @@ Le joueur connaît la pathologie et doit identifier le microorganisme dans la ba
 
 ```js
 import { microorganismCultureResult, microorganismGramResult } from '../data/microorganisms.js';
-import { bloodDiagnostics } from './utils.js';
+import { bloodDiagnostics, defaultDiagnostics } from './utils.js';
 
 const patient = {
   name: 'Prénom',
@@ -39,6 +39,7 @@ export const monCas = {
   microorganismId: 'e-coli',
   patient,
   diagnostics: {
+    ...defaultDiagnostics(),
     ...bloodDiagnostics(patient, true),
     ecbu: {
       result: 'Résultat de l’examen.',
@@ -64,6 +65,7 @@ export const monCas = {
   effectiveRegimens: [
     ['nitrofurantoine']
   ],
+  monitoring: [],
   treatmentDuration: 'Nitrofurantoïne : 3 jours.',
   evolution: {
     delayDays: 3,
@@ -77,7 +79,9 @@ export const monCas = {
 
 Les identifiants de diagnostics doivent exister dans `data/diagnostics.js`, ceux des médicaments dans `data/medications.js` et ceux des microorganismes dans `data/microorganisms.js`. La banque contient les 19 bactéries du programme, classées en Gram négatif, Gram positif et autres colorations ; les groupes virus et parasites sont prêts pour les futurs cas. `microorganismGramResult` et `microorganismCultureResult` génèrent les résultats ; la catalase et l’oxydase sont intégrées à la culture plutôt qu’à des examens séparés. La sensibilité peut valoir `sensitive`, `resistant`, `intermediate` ou être omise pour un choix non documenté.
 
-`bloodDiagnostics(patient, helpful)` génère la NFS et le bilan bio à partir des valeurs biologiques du patient. Les valeurs de `dfg` et de `transaminases` peuvent aussi activer les contre-indications simplifiées définies dans `data/patientSafety.js`. Les traitements en cours sont utilisés pour détecter les interactions. Le temps des examens avance l’horloge du patient sans provoquer d’aggravation liée au délai. Le suivi biologique est choisi par le joueur sans suggestion automatique ; les contrôles requis sont définis par les règles de `data/patientSafety.js`, doivent être indiqués pour valider la prescription et sont rappelés dans le compte rendu pédagogique.
+`bloodDiagnostics(patient, helpful)` génère la NFS et le bilan bio à partir des valeurs biologiques du patient. `defaultDiagnostics()` fournit un résultat non contributif pour les examens sans intérêt dans le cas ; les résultats spécifiques sont ensuite surchargés. Les valeurs de `dfg` et de `transaminases` peuvent aussi activer les contre-indications simplifiées définies dans `data/patientSafety.js`. Les traitements en cours sont utilisés pour détecter les interactions. Le temps des examens avance l’horloge du patient sans provoquer d’aggravation liée au délai. Le suivi biologique est choisi par le joueur sans suggestion automatique ; les contrôles requis sont définis par les règles de `data/patientSafety.js` et le champ `monitoring` du cas, doivent être indiqués pour valider la prescription et sont rappelés dans le compte rendu pédagogique.
+
+Les cas de syphilis utilisent `vdrl` pour le test non tréponémique VDRL/RPR et `tpha` pour le test tréponémique. Leurs résultats doivent expliquer l’intérêt complémentaire des deux tests et les possibilités de faux positifs ou faux négatifs. Les cas de Chlamydia et de gonorrhée utilisent la NAAT sur urine ou prélèvement endo-cervical ; la gonorrhée peut aussi utiliser la culture et l’antibiogramme sur prélèvement génital.
 
 Pour un résultat dépendant du prélèvement, utilisez `sampleOutcomes` depuis `cases/utils.js`. Pour l’antibiogramme brut, définissez `antibiogram` avec des entrées `{ medicationId, result: 'S' | 'R' | 'I' }`, ou utilisez `makeAntibiogram`. Les colorations de Gram et de Ziehl-Neelsen acceptent `target: 'sample'` pour un examen direct ou `target: 'culture'` pour une coloration sur culture ; `cultureResult` permet de fournir le résultat de cette seconde situation.
 
@@ -87,9 +91,20 @@ Pour enregistrer le cas :
 import { cystitisVariants } from './cystite.js';
 import { endocarditisCase } from './endocardite.js';
 import { tuberculosisCase } from './tuberculose.js';
+import { chlamydiaVariants } from './chlamydia.js';
+import { syphilisCase } from './syphilis.js';
+import { gonorrheaCase } from './gonorrhea.js';
 import { monCas } from './mon-cas.js';
 
-export const cases = [...cystitisVariants, endocarditisCase, tuberculosisCase, monCas];
+export const cases = [
+  ...cystitisVariants,
+  endocarditisCase,
+  tuberculosisCase,
+  ...chlamydiaVariants,
+  syphilisCase,
+  gonorrheaCase,
+  monCas
+];
 ```
 
 L’interface, le moteur et la pharmacie sont partagés par tous les cas. Le registre alimente le sélecteur et le bouton dé ; en mode aléatoire, le titre du cas est masqué. Les panneaux `Dossier patient`, `Labo` et `Armoire à pharmacie` sont affichés ensemble, avec les menus de prélèvement et d’examen, les icônes des choix sélectionnés, la recherche de microorganismes et les infobulles des médicaments qui suivent la souris. Le docteur présente le contexte et l’hypothèse diagnostique. Le bouton `Annuler` restaure la dernière action.

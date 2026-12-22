@@ -1,5 +1,5 @@
 import { microorganismCultureResult, microorganismGramResult } from '../data/microorganisms.js';
-import { bloodDiagnostics, sampleOutcomes } from './utils.js';
+import { bloodDiagnostics, defaultDiagnostics, sampleOutcomes } from './utils.js';
 
 const endocarditisPatient = {
   name: 'Marc',
@@ -31,6 +31,7 @@ export const endocarditisCase = {
   microorganismId: 'staphylococcus-aureus',
   patient: endocarditisPatient,
   diagnostics: {
+    ...defaultDiagnostics(),
     ...bloodDiagnostics(endocarditisPatient, true),
     'trod-urinaire': {
       result: 'Négatif. Ce test n’explore pas une endocardite.',

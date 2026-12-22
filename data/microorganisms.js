@@ -34,7 +34,11 @@ export const microorganisms = [
     gram: 'Non visible à la coloration de Gram',
     catalase: 'Non applicable',
     oxidase: 'Non applicable',
-    typicalInfections: ['Urétrite', 'Cervicite']
+    typicalInfections: ['Urétrite', 'Cervicite'],
+    habitat: 'Pathogène humain exclusif, dans les cellules épithéliales urogénitales.',
+    transmission: 'Voie sexuelle et transmission mère-enfant pendant l’accouchement.',
+    culture: 'Culture cellulaire spécialisée non utilisée en routine ; privilégier les NAAT sur urine ou prélèvement génital.',
+    diagnostic: 'NAAT (PCR) sur urine ou prélèvement urogénital ; rechercher une coinfection à Neisseria gonorrhoeae.'
   },
   {
     id: 'clostridioides-difficile',
@@ -122,7 +126,11 @@ export const microorganisms = [
     gram: 'Diplocoques à Gram négatif',
     catalase: 'Positif',
     oxidase: 'Positif',
-    typicalInfections: ['Urétrite', 'Cervicite']
+    typicalInfections: ['Urétrite', 'Cervicite'],
+    habitat: 'Muqueuses urogénitales, rectales et oropharyngées ; pathogène humain.',
+    transmission: 'Voie sexuelle et transmission mère-enfant lors de l’accouchement.',
+    culture: 'Culture sur milieu sélectif enrichi, avec antibiogramme en cas d’échec ou de résistance suspectée.',
+    diagnostic: 'NAAT urinaire ou génital en première intention ; Gram et culture sur prélèvement génital.'
   },
   {
     id: 'neisseria-meningitidis',
@@ -221,7 +229,11 @@ export const microorganisms = [
     gram: 'Non visible classiquement à la coloration de Gram',
     catalase: 'Non applicable',
     oxidase: 'Non applicable',
-    typicalInfections: ['Syphilis']
+    typicalInfections: ['Syphilis'],
+    habitat: 'Pathogène humain exclusif.',
+    transmission: 'Voie sexuelle, transplacentaire et, plus rarement, par le sang.',
+    culture: 'Ne se cultive pas en routine dans les laboratoires courants.',
+    diagnostic: 'VDRL/RPR (non tréponémique) et TPHA/FTA-ABS/EIA (tréponémique), à interpréter ensemble.'
   }
 ];
 
@@ -238,5 +250,8 @@ export function microorganismGramResult(microorganismId) {
 export function microorganismCultureResult(microorganismId) {
   const microorganism = getMicroorganism(microorganismId);
   if (!microorganism) throw new Error(`Microorganisme inconnu : ${microorganismId}`);
+  if (['chlamydia-trachomatis', 'treponema-pallidum'].includes(microorganismId)) {
+    return `${microorganism.name} : ${microorganism.culture}`;
+  }
   return `Culture positive à ${microorganism.name}. ${microorganism.gram}. Catalase : ${microorganism.catalase.toLowerCase()}, oxydase : ${microorganism.oxidase.toLowerCase()}.`;
 }

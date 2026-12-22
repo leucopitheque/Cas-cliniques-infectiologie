@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { cases } from '../cases/index.js';
+import { cases, getCase } from '../cases/index.js';
 import { cystitisVariants } from '../cases/cystite.js';
 import { diagnostics, diagnosticGroups } from '../data/diagnostics.js';
 import { medications } from '../data/medications.js';
@@ -19,7 +19,7 @@ import { cabinetArt, doctorArt, medicineBoxArt, microscopeArt, patientArt, pcrAr
 test('les identifiants et numéros de cas sont uniques et ordonnés', () => {
   const ids = cases.map((clinicalCase) => clinicalCase.id);
   assert.equal(new Set(ids).size, ids.length);
-  assert.deepEqual(cases.map((clinicalCase) => clinicalCase.number), ['1A', '1B', '1C', 2, 3]);
+  assert.deepEqual(cases.map((clinicalCase) => clinicalCase.number), ['1A', '1B', '1C', 2, 3, '4A', '4B', 5, 6]);
 });
 
 test('la cystite propose plusieurs patients, microorganismes et prises en charge', () => {
@@ -86,6 +86,29 @@ test('les catalogues ont des identifiants uniques et la banque contient les 19 b
   assert.deepEqual(microorganismGroups.map((group) => group.category), ['bacterie', 'virus', 'parasite']);
 });
 
+test('les trois IST sont documentées avec leurs caractéristiques et leurs examens', () => {
+  for (const microorganismId of ['chlamydia-trachomatis', 'treponema-pallidum', 'neisseria-gonorrhoeae']) {
+    const microorganism = getMicroorganism(microorganismId);
+    assert.ok(microorganism);
+    assert.ok(microorganism.habitat);
+    assert.ok(microorganism.transmission);
+    assert.ok(microorganism.culture);
+    assert.ok(microorganism.diagnostic);
+  }
+  for (const diagnosticId of ['vdrl', 'tpha']) {
+    assert.ok(diagnostics.some((diagnostic) => diagnostic.id === diagnosticId));
+  }
+  for (const medicationId of ['penicilline-g', 'amoxicilline-clavulanate']) {
+    assert.ok(medications.some((medication) => medication.id === medicationId));
+  }
+  const syphilis = getCase('syphilis-pallidum');
+  assert.match(syphilis.diagnostics.vdrl.result, /faux positif/);
+  assert.match(syphilis.diagnostics.vdrl.result, /faux négatif/);
+  assert.match(syphilis.diagnostics.tpha.result, /tréponémique/);
+  assert.equal(getCase('chlamydia-salphingite').effectiveRegimens[0].includes('amoxicilline-clavulanate'), true);
+  assert.equal(getCase('gonorrhee-neisseria').effectiveRegimens.every((regimen) => regimen.length === 2), true);
+});
+
 test('chaque médicament documente ses classes, ses effets indésirables et sa source', () => {
   for (const medication of medications) {
     assert.ok(medication.pharmacologicalClass, medication.id);
@@ -110,6 +133,7 @@ test('la banque génère Gram et intègre catalase et oxydase dans la culture', 
   assert.match(microorganismCultureResult('e-coli'), /Catalase : positif, oxydase : négatif/);
   assert.match(microorganismGramResult('mycobacterium-tuberculosis'), /BAAR/);
   assert.match(microorganismCultureResult('staphylococcus-aureus'), /Catalase : positif, oxydase : négatif/);
+  assert.match(microorganismCultureResult('treponema-pallidum'), /ne se cultive pas/i);
 });
 
 test('catalase et oxydase ne sont pas des examens séparés et aucun indice de première intention n’est affiché', () => {

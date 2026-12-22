@@ -122,6 +122,26 @@ export const diagnostics = [
     sampleIds: ['sang']
   },
   {
+    id: 'vdrl',
+    name: 'VDRL / RPR',
+    family: 'Sérologie non tréponémique',
+    description: 'Test non tréponémique quantitatif pour orienter et suivre la syphilis.',
+    icon: 'serum',
+    cost: 15,
+    durationHours: 24,
+    sampleIds: ['sang']
+  },
+  {
+    id: 'tpha',
+    name: 'TPHA / test tréponémique',
+    family: 'Sérologie tréponémique',
+    description: 'Test tréponémique confirmatif de la syphilis, à interpréter avec le VDRL/RPR.',
+    icon: 'serum',
+    cost: 20,
+    durationHours: 24,
+    sampleIds: ['sang']
+  },
+  {
     id: 'ziehl-neelsen',
     name: 'Ziehl-Neelsen / auramine',
     family: 'Coloration',
@@ -157,7 +177,7 @@ export const diagnostics = [
 export const diagnosticGroups = [
   { id: 'biologie-generale', label: 'Biologie générale', icon: 'serum', diagnosticIds: ['nfs', 'bilan-bio'] },
   { id: 'biologie-moleculaire', label: 'Biologie moléculaire', icon: 'biomol', diagnosticIds: ['pcr'] },
-  { id: 'serologie', label: 'Sérologie', icon: 'serum', diagnosticIds: ['serologie'] },
+  { id: 'serologie', label: 'Sérologie', icon: 'serum', diagnosticIds: ['serologie', 'vdrl', 'tpha'] },
   { id: 'culture', label: 'Culture', icon: 'culture', diagnosticIds: ['hemocultures', 'ecbu', 'ecbc', 'culture', 'antibiogramme'] },
   { id: 'coloration', label: 'Coloration', icon: 'staining', diagnosticIds: ['gram', 'ziehl-neelsen', 'observation-directe'] },
   { id: 'autres', label: 'Autres examens', icon: 'test', diagnosticIds: ['trod-urinaire', 'idr-tuberculine', 'echocardiographie'] }

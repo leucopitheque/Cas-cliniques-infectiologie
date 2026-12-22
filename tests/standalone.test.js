@@ -52,12 +52,15 @@ test('index.html est autonome et ne charge aucune ressource externe', () => {
   assert.doesNotThrow(() => new vm.Script(inlineScript()));
 });
 
-test('le script autonome démarre et affiche les trois cas sans serveur', () => {
+test('le script autonome démarre et affiche la banque de cas sans serveur', () => {
   const { root } = createHarness();
   assert.match(root.innerHTML, /LABO INFECTIO/);
   assert.match(root.innerHTML, /Cystite/);
   assert.match(root.innerHTML, /Endocardite/);
   assert.match(root.innerHTML, /Tuberculose/);
+  assert.match(root.innerHTML, /Chlamydia trachomatis/);
+  assert.match(root.innerHTML, /Syphilis/);
+  assert.match(root.innerHTML, /Gonorrhée/);
 });
 
 test('les trois panneaux sont affichés côte à côte et les choix selected affichent leurs icônes', () => {
@@ -196,4 +199,18 @@ test('le suivi biologique est sans suggestion, obligatoire et rappelé dans le c
   assert.match(root.innerHTML, /Traitement prescrit/);
   click('advance');
   assert.match(root.innerHTML, /Suivi biologique nécessaire[\s\S]*?DFG/);
+});
+
+test('la syphilis propose VDRL et TPHA dans l’interface autonome', () => {
+  const { root, click, change } = createHarness();
+  change('case-select', 'syphilis-pallidum');
+  click('begin');
+  change('sample-select', 'sang');
+  change('exam-category-select', 'serologie');
+  assert.match(root.innerHTML, /VDRL \/ RPR/);
+  assert.match(root.innerHTML, /TPHA \/ test tréponémique/);
+  click('run-test', { id: 'vdrl' });
+  assert.match(root.innerHTML, /faux positif/);
+  click('run-test', { id: 'tpha' });
+  assert.match(root.innerHTML, /TPHA positif/);
 });

@@ -18,7 +18,8 @@ export const externalMedicationLabels = {
 export const monitoringOptions = [
   { id: 'nfs', label: 'NFS' },
   { id: 'dfg', label: 'DFG' },
-  { id: 'transaminases', label: 'Transaminases' }
+  { id: 'transaminases', label: 'Transaminases' },
+  { id: 'serologie', label: 'VDRL / RPR' }
 ];
 
 export const biologyLabels = {
@@ -40,6 +41,14 @@ export const medicationSafety = {
   amoxicilline: {
     contraindications: ['penicillin-allergy'],
     monitoring: ['nfs']
+  },
+  'amoxicilline-clavulanate': {
+    contraindications: ['penicillin-allergy'],
+    monitoring: ['nfs']
+  },
+  'penicilline-g': {
+    contraindications: ['penicillin-allergy'],
+    monitoring: []
   },
   ampicilline: {
     contraindications: ['penicillin-allergy'],

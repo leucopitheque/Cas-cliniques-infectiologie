@@ -1,6 +1,6 @@
 # Labo Infectio
 
-Application web pédagogique et interactive pour travailler des cas cliniques en infectiologie. Les cas proposés couvrent plusieurs variantes de cystite, une endocardite et une tuberculose pulmonaire. Le joueur observe la pathologie, réalise les examens, identifie le microorganisme puis prescrit une ou plusieurs molécules.
+Application web pédagogique et interactive pour travailler des cas cliniques en infectiologie. Les cas proposés couvrent plusieurs variantes de cystite, une endocardite, une tuberculose pulmonaire, des infections à Chlamydia trachomatis, une syphilis et une gonorrhée. Le joueur observe la pathologie, réalise les examens, identifie le microorganisme puis prescrit une ou plusieurs molécules.
 
 ## Lancer le jeu
 
@@ -18,15 +18,17 @@ npm run build
 - `index.template.html` et `build.mjs` : génération du fichier autonome.
 - `cases/` : un module JavaScript par cas clinique et le registre `index.js`.
 - `data/samples.js` : types de prélèvements (sang, urines, crachat, écouvillons, LCR...).
-- `data/diagnostics.js` : catégories d’examens, prélèvements compatibles, coût en euros et délai en heures, dont NFS et bilan bio sur sang.
-- `data/patientSafety.js` : données de sécurité simplifiées, contre-indications, interactions et suivi biologique recommandé.
+- `data/diagnostics.js` : catégories d’examens, prélèvements compatibles, coût en euros et délai en heures, dont NFS, bilan bio sur sang et sérologies VDRL/RPR et TPHA.
+- `data/patientSafety.js` : données de sécurité simplifiées, contre-indications, interactions et suivi biologique requis.
 - `data/recommendations.js` : livre des recommandations thérapeutiques.
-- `data/microorganisms.js` : banque des 19 bactéries du programme, classées par Gram, avec morphologie, catalase, oxydase et infections typiques.
-- `data/medications.js` : pharmacopée anti-infectieuse en DCI, avec les antituberculeux, les classes pharmacologiques et chimiques, les principaux effets indésirables et leurs sources.
+- `data/microorganisms.js` : banque des 19 bactéries du programme, classées par Gram, avec morphologie, catalase, oxydase, infections typiques et fiches enrichies pour les IST.
+- `data/medications.js` : pharmacopée anti-infectieuse en DCI, avec les antituberculeux, la pénicilline G, l’amoxicilline–acide clavulanique, les classes pharmacologiques et chimiques, les principaux effets indésirables et leurs sources.
 - `src/engine.js` : logique des examens, du microorganisme, des associations de traitement, des coûts, du temps patient, de la sécurité, de l’annulation et du score.
 - `src/main.js` : interface interactive, banque de cas et tirage aléatoire.
 - `src/art.js` : illustrations 8-bit, patients variés et docteur guide.
 - `src/styles.css` : présentation rétro.
+
+La banque contient aussi les cas de Chlamydia trachomatis (infection urogénitale et variante salpingite), de syphilis et de gonorrhée. Pour la syphilis, les examens VDRL/RPR (non tréponémiques) et TPHA (tréponémique) expliquent leurs rôles complémentaires ainsi que les faux positifs et faux négatifs possibles. Les traitements suivent les schémas indiqués dans les cas et le livre des recommandations, avec les sources CDC.
 
 ## Coûts, délais et score
 
@@ -36,7 +38,7 @@ La banque de microorganismes propose une recherche par nom et des filtres par cl
 
 Le bouton dé tire un cas au hasard et masque son titre pendant la partie. Le bouton `Choisir` permet de revenir au registre des cas. Le docteur 8-bit présente la symptomatologie, le contexte et l’hypothèse diagnostique. Le bouton `Annuler` restaure la dernière action, y compris les résultats, les coûts et le temps patient.
 
-Le dossier patient contient sa biologie (leucocytes, hémoglobine, CRP, DFG et transaminases), ses traitements en cours et ses contre-indications. Sur le prélèvement sanguin, la catégorie `Biologie générale` propose une NFS et un bilan bio avec CRP, DFG et transaminases. Les règles de sécurité sont simplifiées pour le jeu : une molécule contre-indiquée ou en interaction est signalée et refusée par le moteur. Pour le suivi biologique, le joueur choisit lui-même les contrôles NFS, DFG et transaminases nécessaires : aucun n’est présélectionné ou suggéré. La validation exige le bon suivi, et le compte rendu pédagogique indique le suivi nécessaire après le cas.
+Le dossier patient contient sa biologie (leucocytes, hémoglobine, CRP, DFG et transaminases), ses traitements en cours et ses contre-indications. Sur le prélèvement sanguin, la catégorie `Biologie générale` propose une NFS et un bilan bio avec CRP, DFG et transaminases. Les règles de sécurité sont simplifiées pour le jeu : une molécule contre-indiquée ou en interaction est signalée et refusée par le moteur. Pour le suivi biologique, le joueur choisit lui-même les contrôles NFS, DFG, transaminases et, pour la syphilis, VDRL/RPR nécessaires : aucun n’est présélectionné ou suggéré. La validation exige le bon suivi, et le compte rendu pédagogique indique le suivi nécessaire après le cas.
 
 Chaque examen a un coût et un délai affichés avant de le réaliser. Un cas peut modifier ces valeurs pour un examen ou un prélèvement particulier. Le temps des examens fait aussi avancer l’horloge du patient : le jour et le temps écoulé sont affichés dans son dossier, mais un diagnostic long ne fait pas aggraver ni échouer le cas. Le score final est calculé sur 100 : chaque erreur coûte 20 points, chaque 50 € d’examens coûte 1 point et chaque 24 h de diagnostic coûte 1 point, avec un plafond de 20 points pour le coût et pour le délai. Les examens peu contributifs, le mauvais microorganisme et la prescription inadaptée comptent comme erreurs.
 
@@ -57,6 +59,9 @@ npm test
 - [CDC — Traitement de la tuberculose sensible aux médicaments](https://www.cdc.gov/tb/hcp/treatment/tuberculosis-disease.html)
 - [CDC — Diagnostic clinique et laboratoire de la tuberculose](https://www.cdc.gov/tb/hcp/testing-diagnosis/clinical-and-laboratory-diagnosis.html)
 - [OMS — Schéma 6 mois de la tuberculose sensible](https://tbksp.who.int/en/node/3020)
+- [CDC — Traitement de la chlamydiose](https://www.cdc.gov/std/treatment-guidelines/chlamydia.htm)
+- [CDC — Traitement de la syphilis](https://www.cdc.gov/std/treatment-guidelines/syphilis.htm)
+- [CDC — Traitement de la gonorrhée](https://www.cdc.gov/std/treatment-guidelines/gonorrhea.htm)
 
 ## Avertissement
 

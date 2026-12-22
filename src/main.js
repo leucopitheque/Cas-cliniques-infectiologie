@@ -255,6 +255,10 @@ function microorganismTooltip(microorganism) {
       <span>${escapeHtml(categoryLabels[microorganism.category] || microorganism.category)} · ${escapeHtml(gramLabels[microorganism.gramGroup] || 'Classification non renseignée')}</span>
       <span><strong>Morphologie :</strong> ${escapeHtml(microorganism.morphology || 'Non renseignée')}</span>
       <span><strong>Coloration :</strong> ${escapeHtml(microorganism.gram || 'Non renseignée')}</span>
+      ${microorganism.habitat ? `<span><strong>Habitat :</strong> ${escapeHtml(microorganism.habitat)}</span>` : ''}
+      ${microorganism.transmission ? `<span><strong>Transmission :</strong> ${escapeHtml(microorganism.transmission)}</span>` : ''}
+      ${microorganism.culture ? `<span><strong>Culture :</strong> ${escapeHtml(microorganism.culture)}</span>` : ''}
+      ${microorganism.diagnostic ? `<span><strong>Diagnostic :</strong> ${escapeHtml(microorganism.diagnostic)}</span>` : ''}
       <span><strong>Catalase / oxydase :</strong> ${escapeHtml(microorganism.catalase || 'Non renseigné')} / ${escapeHtml(microorganism.oxidase || 'Non renseigné')}</span>
       <span><strong>Infections typiques :</strong> ${escapeHtml(infections)}</span>
     </span>`;

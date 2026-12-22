@@ -1,5 +1,5 @@
 import { microorganismGramResult } from '../data/microorganisms.js';
-import { bloodDiagnostics, sampleOutcomes } from './utils.js';
+import { bloodDiagnostics, defaultDiagnostics, sampleOutcomes } from './utils.js';
 
 const tuberculosisPatient = {
   name: 'Amina',
@@ -31,6 +31,7 @@ export const tuberculosisCase = {
   microorganismId: 'mycobacterium-tuberculosis',
   patient: tuberculosisPatient,
   diagnostics: {
+    ...defaultDiagnostics(),
     ...bloodDiagnostics(tuberculosisPatient, true),
     'trod-urinaire': {
       result: 'Négatif. Ce test n’explore pas une tuberculose.',

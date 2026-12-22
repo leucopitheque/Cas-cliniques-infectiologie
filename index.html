@@ -1247,7 +1247,11 @@ const microorganisms = [
     gram: 'Non visible à la coloration de Gram',
     catalase: 'Non applicable',
     oxidase: 'Non applicable',
-    typicalInfections: ['Urétrite', 'Cervicite']
+    typicalInfections: ['Urétrite', 'Cervicite'],
+    habitat: 'Pathogène humain exclusif, dans les cellules épithéliales urogénitales.',
+    transmission: 'Voie sexuelle et transmission mère-enfant pendant l’accouchement.',
+    culture: 'Culture cellulaire spécialisée non utilisée en routine ; privilégier les NAAT sur urine ou prélèvement génital.',
+    diagnostic: 'NAAT (PCR) sur urine ou prélèvement urogénital ; rechercher une coinfection à Neisseria gonorrhoeae.'
   },
   {
     id: 'clostridioides-difficile',
@@ -1335,7 +1339,11 @@ const microorganisms = [
     gram: 'Diplocoques à Gram négatif',
     catalase: 'Positif',
     oxidase: 'Positif',
-    typicalInfections: ['Urétrite', 'Cervicite']
+    typicalInfections: ['Urétrite', 'Cervicite'],
+    habitat: 'Muqueuses urogénitales, rectales et oropharyngées ; pathogène humain.',
+    transmission: 'Voie sexuelle et transmission mère-enfant lors de l’accouchement.',
+    culture: 'Culture sur milieu sélectif enrichi, avec antibiogramme en cas d’échec ou de résistance suspectée.',
+    diagnostic: 'NAAT urinaire ou génital en première intention ; Gram et culture sur prélèvement génital.'
   },
   {
     id: 'neisseria-meningitidis',
@@ -1434,7 +1442,11 @@ const microorganisms = [
     gram: 'Non visible classiquement à la coloration de Gram',
     catalase: 'Non applicable',
     oxidase: 'Non applicable',
-    typicalInfections: ['Syphilis']
+    typicalInfections: ['Syphilis'],
+    habitat: 'Pathogène humain exclusif.',
+    transmission: 'Voie sexuelle, transplacentaire et, plus rarement, par le sang.',
+    culture: 'Ne se cultive pas en routine dans les laboratoires courants.',
+    diagnostic: 'VDRL/RPR (non tréponémique) et TPHA/FTA-ABS/EIA (tréponémique), à interpréter ensemble.'
   }
 ];
 
@@ -1451,6 +1463,9 @@ function microorganismGramResult(microorganismId) {
 function microorganismCultureResult(microorganismId) {
   const microorganism = getMicroorganism(microorganismId);
   if (!microorganism) throw new Error(`Microorganisme inconnu : ${microorganismId}`);
+  if (['chlamydia-trachomatis', 'treponema-pallidum'].includes(microorganismId)) {
+    return `${microorganism.name} : ${microorganism.culture}`;
+  }
   return `Culture positive à ${microorganism.name}. ${microorganism.gram}. Catalase : ${microorganism.catalase.toLowerCase()}, oxydase : ${microorganism.oxidase.toLowerCase()}.`;
 }
 
@@ -1579,6 +1594,26 @@ const diagnostics = [
     sampleIds: ['sang']
   },
   {
+    id: 'vdrl',
+    name: 'VDRL / RPR',
+    family: 'Sérologie non tréponémique',
+    description: 'Test non tréponémique quantitatif pour orienter et suivre la syphilis.',
+    icon: 'serum',
+    cost: 15,
+    durationHours: 24,
+    sampleIds: ['sang']
+  },
+  {
+    id: 'tpha',
+    name: 'TPHA / test tréponémique',
+    family: 'Sérologie tréponémique',
+    description: 'Test tréponémique confirmatif de la syphilis, à interpréter avec le VDRL/RPR.',
+    icon: 'serum',
+    cost: 20,
+    durationHours: 24,
+    sampleIds: ['sang']
+  },
+  {
     id: 'ziehl-neelsen',
     name: 'Ziehl-Neelsen / auramine',
     family: 'Coloration',
@@ -1614,7 +1649,7 @@ const diagnostics = [
 const diagnosticGroups = [
   { id: 'biologie-generale', label: 'Biologie générale', icon: 'serum', diagnosticIds: ['nfs', 'bilan-bio'] },
   { id: 'biologie-moleculaire', label: 'Biologie moléculaire', icon: 'biomol', diagnosticIds: ['pcr'] },
-  { id: 'serologie', label: 'Sérologie', icon: 'serum', diagnosticIds: ['serologie'] },
+  { id: 'serologie', label: 'Sérologie', icon: 'serum', diagnosticIds: ['serologie', 'vdrl', 'tpha'] },
   { id: 'culture', label: 'Culture', icon: 'culture', diagnosticIds: ['hemocultures', 'ecbu', 'ecbc', 'culture', 'antibiogramme'] },
   { id: 'coloration', label: 'Coloration', icon: 'staining', diagnosticIds: ['gram', 'ziehl-neelsen', 'observation-directe'] },
   { id: 'autres', label: 'Autres examens', icon: 'test', diagnosticIds: ['trod-urinaire', 'idr-tuberculine', 'echocardiographie'] }
@@ -1630,7 +1665,9 @@ const medicationCatalog = [
   { id: 'nitrofurantoine', dci: 'Nitrofurantoïne', pharmacologicalClass: 'Antibactérien', chemicalClass: 'Nitrofuranes' },
   { id: 'pivmecillinam', dci: 'Pivmécillinam', pharmacologicalClass: 'Antibactérien', chemicalClass: 'Amidinopenicillaniques' },
   { id: 'amoxicilline', dci: 'Amoxicilline', pharmacologicalClass: 'Antibactérien', chemicalClass: 'Pénicillines' },
+  { id: 'amoxicilline-clavulanate', dci: 'Amoxicilline + acide clavulanique', pharmacologicalClass: 'Antibactérien', chemicalClass: 'Pénicillines + inhibiteur de β-lactamase' },
   { id: 'ampicilline', dci: 'Ampicilline', pharmacologicalClass: 'Antibactérien', chemicalClass: 'Pénicillines' },
+  { id: 'penicilline-g', dci: 'Pénicilline G', pharmacologicalClass: 'Antibactérien', chemicalClass: 'Pénicillines' },
   { id: 'oxacilline', dci: 'Oxacilline', pharmacologicalClass: 'Antibactérien', chemicalClass: 'Pénicillines anti-staphylococciques' },
   { id: 'cefaleaxine', dci: 'Céfaleaxine', pharmacologicalClass: 'Antibactérien', chemicalClass: 'Céphalosporines' },
   { id: 'cefixime', dci: 'Cefixime', pharmacologicalClass: 'Antibactérien', chemicalClass: 'Céphalosporines' },
@@ -1669,7 +1706,9 @@ const adverseEffectsByMedication = {
   nitrofurantoine: ['Nausées', 'Diarrhée', 'Pneumopathie', 'Neuropathie périphérique'],
   pivmecillinam: ['Diarrhée', 'Nausées', 'Éruption cutanée'],
   amoxicilline: ['Diarrhée', 'Nausées', 'Éruption cutanée', 'Réaction anaphylactique'],
+  'amoxicilline-clavulanate': ['Diarrhée', 'Nausées', 'Éruption cutanée', 'Réaction anaphylactique'],
   ampicilline: ['Diarrhée', 'Nausées', 'Éruption cutanée', 'Réaction anaphylactique'],
+  'penicilline-g': ['Réaction anaphylactique', 'Éruption cutanée', 'Neurotoxicité aux doses élevées'],
   oxacilline: ['Nausées', 'Diarrhée', 'Néphrite interstitielle', 'Éruption cutanée'],
   cefaleaxine: ['Diarrhée', 'Nausées', 'Éruption cutanée'],
   cefixime: ['Diarrhée', 'Nausées', 'Éruption cutanée'],
@@ -1736,7 +1775,8 @@ const externalMedicationLabels = {
 const monitoringOptions = [
   { id: 'nfs', label: 'NFS' },
   { id: 'dfg', label: 'DFG' },
-  { id: 'transaminases', label: 'Transaminases' }
+  { id: 'transaminases', label: 'Transaminases' },
+  { id: 'serologie', label: 'VDRL / RPR' }
 ];
 
 const biologyLabels = {
@@ -1758,6 +1798,14 @@ const medicationSafety = {
   amoxicilline: {
     contraindications: ['penicillin-allergy'],
     monitoring: ['nfs']
+  },
+  'amoxicilline-clavulanate': {
+    contraindications: ['penicillin-allergy'],
+    monitoring: ['nfs']
+  },
+  'penicilline-g': {
+    contraindications: ['penicillin-allergy'],
+    monitoring: []
   },
   ampicilline: {
     contraindications: ['penicillin-allergy'],
@@ -1853,18 +1901,48 @@ const recommendations = [
     regimen: '2HRZE/4HR : 2 mois de rifampicine + isoniazide + pyrazinamide + ethambutol, puis 4 mois de rifampicine + isoniazide.',
     source: 'OMS / CDC',
     url: 'https://www.cdc.gov/tb/hcp/treatment/tuberculosis-disease.html'
+  },
+  {
+    id: 'chlamydia-urogenitale',
+    title: 'Infection urogénitale à Chlamydia trachomatis non compliquée',
+    regimen: 'Azithromycine 1 g en dose unique ou doxycycline 100 mg deux fois par jour pendant 7 jours, selon la grossesse, les allergies et les recommandations locales.',
+    source: 'CDC — Treatment of Chlamydia',
+    url: 'https://www.cdc.gov/std/treatment-guidelines/chlamydia.htm'
+  },
+  {
+    id: 'syphilis-precose',
+    title: 'Syphilis primaire, secondaire ou latente précoce',
+    regimen: 'VDRL/RPR et test tréponémique à interpréter ensemble. Pénicilline G benzathine 2,4 millions d’unités IM en dose unique pour les formes précoces, avec adaptation au stade.',
+    source: 'CDC — Treatment of Syphilis',
+    url: 'https://www.cdc.gov/std/treatment-guidelines/syphilis.htm'
+  },
+  {
+    id: 'gonorrhee-coinfection',
+    title: 'Gonorrhée avec recherche de coinfection à Chlamydia',
+    regimen: 'Ceftriaxone IM en dose unique, ou cefixime si recommandé localement, avec azithromycine en dose unique ou doxycycline pendant 7 jours si une chlamydiose n’est pas exclue.',
+    source: 'CDC — Treatment of Gonorrhea',
+    url: 'https://www.cdc.gov/std/treatment-guidelines/gonorrhea.htm'
   }
 ];
 
 
 
 
+
 function sampleOutcomes(positiveSample, positiveOutcome) {
+  const positiveSamples = Array.isArray(positiveSample) ? positiveSample : [positiveSample];
   return Object.fromEntries(samples.map((sample) => [
     sample.id,
-    sample.id === positiveSample
+    positiveSamples.includes(sample.id)
       ? positiveOutcome
       : { result: `${sample.label} : examen non contributif.`, helpful: false }
+  ]));
+}
+
+function defaultDiagnostics() {
+  return Object.fromEntries(diagnostics.map((diagnostic) => [
+    diagnostic.id,
+    { result: `${diagnostic.name} non contributif dans ce contexte clinique.`, helpful: false }
   ]));
 }
 
@@ -1931,6 +2009,7 @@ function makeCystitisVariant({
     microorganismId,
     patient,
     diagnostics: {
+      ...defaultDiagnostics(),
       ...bloodDiagnostics(patient, bloodHelpful),
       'trod-urinaire': {
         result: 'Négatif. Ce test ne confirme pas une infection urinaire.',
@@ -2159,6 +2238,7 @@ const endocarditisCase = {
   microorganismId: 'staphylococcus-aureus',
   patient: endocarditisPatient,
   diagnostics: {
+    ...defaultDiagnostics(),
     ...bloodDiagnostics(endocarditisPatient, true),
     'trod-urinaire': {
       result: 'Négatif. Ce test n’explore pas une endocardite.',
@@ -2280,6 +2360,7 @@ const tuberculosisCase = {
   microorganismId: 'mycobacterium-tuberculosis',
   patient: tuberculosisPatient,
   diagnostics: {
+    ...defaultDiagnostics(),
     ...bloodDiagnostics(tuberculosisPatient, true),
     'trod-urinaire': {
       result: 'Négatif. Ce test n’explore pas une tuberculose.',
@@ -2380,8 +2461,303 @@ const tuberculosisCase = {
 
 
 
+function makeChlamydiaVariant({
+  id,
+  number,
+  title,
+  level,
+  duration,
+  introduction,
+  pathologyLabel,
+  diagnosticHypothesis,
+  patient,
+  effectiveRegimens,
+  treatmentDuration,
+  debrief,
+  delayDays = 7
+}) {
+  const microorganism = getMicroorganism('chlamydia-trachomatis');
+  const pcrOutcome = {
+    result: `NAAT positive pour ${microorganism.name} sur prélèvement urogénital. Cet examen est la référence diagnostique ; rechercher une coinfection à Neisseria gonorrhoeae.`,
+    helpful: true,
+    reveals: ['bacterie']
+  };
+  return {
+    id,
+    number,
+    title,
+    level,
+    duration,
+    family: 'chlamydia',
+    introduction,
+    pathology: { id: 'chlamydia-urogenitale', label: pathologyLabel },
+    diagnosticHypothesis,
+    microorganismId: microorganism.id,
+    patient,
+    diagnostics: {
+      ...defaultDiagnostics(),
+      ...bloodDiagnostics(patient, false),
+      pcr: {
+        samples: sampleOutcomes(['urines', 'endo-cervical'], pcrOutcome)
+      },
+      culture: {
+        result: 'La culture cellulaire spécialisée n’est pas utilisée en routine pour Chlamydia trachomatis ; la NAAT est l’examen de référence.',
+        helpful: false
+      },
+      gram: {
+        result: 'Chlamydia trachomatis n’est pas visible classiquement à la coloration de Gram. Une NAAT est nécessaire.',
+        helpful: false
+      }
+    },
+    susceptibility: {
+      azithromycine: 'sensitive',
+      doxycycline: 'sensitive',
+      'amoxicilline-clavulanate': 'sensitive'
+    },
+    antibiogram: makeAntibiogram(
+      { azithromycine: 'sensitive', doxycycline: 'sensitive', 'amoxicilline-clavulanate': 'sensitive' },
+      ['azithromycine', 'doxycycline', 'amoxicilline-clavulanate']
+    ),
+    effectiveRegimens,
+    treatmentDuration,
+    evolution: {
+      delayDays,
+      improved: `Après ${delayDays} jours, les symptômes de ${patient.name} régressent avec le schéma adapté.`,
+      aggravated: `Après ${delayDays} jours, les symptômes persistent ou s’aggravent. Le microorganisme ou l’antibiotique choisi n’était pas adapté.`,
+      stable: `Après ${delayDays} jours, l’état de ${patient.name} ne s’améliore pas avec le traitement choisi.`
+    },
+    debrief
+  };
+}
 
-const cases = [...cystitisVariants, endocarditisCase, tuberculosisCase];
+const chlamydiaVariants = [
+  makeChlamydiaVariant({
+    id: 'chlamydia-urogenitale',
+    number: '4A',
+    title: 'Chlamydia trachomatis — infection urogénitale',
+    level: 'Intermédiaire',
+    duration: '15 minutes',
+    introduction: 'Sofia, 26 ans, consulte pour des brûlures urinaires et un écoulement vaginal sans fièvre.',
+    pathologyLabel: 'Infection urogénitale à Chlamydia trachomatis',
+    diagnosticHypothesis: 'Urétrite ou cervicite à Chlamydia trachomatis probable',
+    patient: {
+      name: 'Sofia',
+      age: 26,
+      sex: 'female',
+      skin: 'medium',
+      presentation: 'Brûlures urinaires, écoulement vaginal et gêne pelvienne légère, sans fièvre.',
+      context: 'Activité sexuelle récente, sans grossesse ni traitement en cours. Une coinfection à gonocoque doit être recherchée.',
+      symptoms: ['Brûlures urinaires', 'Écoulement vaginal', 'Gêne pelvienne', 'Pas de fièvre'],
+      biology: { crp: 12, dfg: 110, transaminases: 'normales', leukocytes: 8000, hemoglobin: 13.0 },
+      conditions: [],
+      currentMedications: []
+    },
+    effectiveRegimens: [
+      ['azithromycine'],
+      ['doxycycline']
+    ],
+    treatmentDuration: 'Azithromycine 1 g en dose unique ou doxycycline 100 mg deux fois par jour pendant 7 jours.',
+    debrief: 'Chlamydia trachomatis est un pathogène intracellulaire non visible classiquement au Gram. La NAAT sur urine ou prélèvement génital est l’examen de référence. Pour une infection non compliquée, l’azithromycine en dose unique ou la doxycycline pendant 7 jours sont des options ; le schéma doit être adapté à la grossesse, aux allergies et aux recommandations locales. Dépister aussi une gonorrhée et les autres IST.'
+  }),
+  makeChlamydiaVariant({
+    id: 'chlamydia-salphingite',
+    number: '4B',
+    title: 'Chlamydia trachomatis — salpingite',
+    level: 'Avancé',
+    duration: '20 minutes',
+    introduction: 'Inès, 29 ans, consulte pour des douleurs pelviennes basses, une dyspareunie et un écoulement avec fièvre modérée.',
+    pathologyLabel: 'Salpingite à Chlamydia trachomatis',
+    diagnosticHypothesis: 'Salpingite d’origine urogénitale probable',
+    patient: {
+      name: 'Inès',
+      age: 29,
+      sex: 'female',
+      skin: 'dark',
+      presentation: 'Douleurs pelviennes basses, dyspareunie, écoulement genital et fièvre modérée.',
+      context: 'Salpingite suspectée, sans grossesse ni traitement en cours. La prise en charge doit aussi rechercher une gonorrhée.',
+      symptoms: ['Douleurs pelviennes', 'Dyspareunie', 'Écoulement genital', 'Fièvre modérée'],
+      biology: { crp: 55, dfg: 95, transaminases: 'normales', leukocytes: 12500, hemoglobin: 12.6 },
+      conditions: [],
+      currentMedications: []
+    },
+    effectiveRegimens: [
+      ['doxycycline', 'amoxicilline-clavulanate']
+    ],
+    treatmentDuration: 'Doxycycline + amoxicilline–acide clavulanique ; durée de la salpingite à adapter aux recommandations spécialisées, souvent 14 jours.',
+    debrief: 'Pour une salpingite compliquée à Chlamydia trachomatis, le schéma proposé associe doxycycline et amoxicilline–acide clavulanique. La durée et les alternatives doivent être validées selon les recommandations spécialisées et la gravité. Une NAAT confirme l’infection et permet de rechercher une coinfection à Neisseria gonorrhoeae ; une hospitalisation ou un avis gynécologique peut être nécessaire.',
+    delayDays: 14
+  })
+];
+
+const chlamydiaCase = chlamydiaVariants[0];
+
+
+
+const syphilisPatient = {
+  name: 'Noé',
+  age: 32,
+  sex: 'male',
+  skin: 'light',
+  presentation: 'Chancre génital indolore, suivi d’une éruption cutanée et d’adénopathies.',
+  context: 'Rapport sexuel récent, sans traitement en cours ni allergie aux pénicillines connue.',
+  symptoms: ['Chancre indolore', 'Éruption cutanée', 'Adénopathies', 'Fatigue'],
+  biology: { crp: 25, dfg: 110, transaminases: 'normales', leukocytes: 8500, hemoglobin: 14.0 },
+  conditions: [],
+  currentMedications: []
+};
+
+const syphilisCase = {
+  id: 'syphilis-pallidum',
+  number: 5,
+  title: 'Syphilis — Treponema pallidum',
+  level: 'Avancé',
+  duration: '20 minutes',
+  introduction: 'Noé, 32 ans, présente un chancre génital indolore puis une éruption cutanée et des adénopathies.',
+  pathology: { id: 'syphilis', label: 'Syphilis primaire ou secondaire' },
+  diagnosticHypothesis: 'Syphilis primaire ou secondaire probable',
+  microorganismId: 'treponema-pallidum',
+  patient: syphilisPatient,
+  diagnostics: {
+    ...defaultDiagnostics(),
+    ...bloodDiagnostics(syphilisPatient, false),
+    vdrl: {
+      result: 'VDRL positif, titre 1/16. Test non tréponémique : il oriente vers une syphilis active et sert au suivi des titres. Un faux positif est possible (auto-immunité, infection virale, grossesse, etc.) et un faux négatif au stade très précoce ou après traitement.',
+      helpful: true,
+      reveals: ['syphilis']
+    },
+    tpha: {
+      result: 'TPHA positif. Test tréponémique confirmatif : à interpréter avec le VDRL/RPR et la clinique. Il reste généralement positif après guérison et ne mesure pas l’activité ; un faux négatif est possible au stade très précoce.',
+      helpful: true,
+      reveals: ['syphilis']
+    },
+    culture: {
+      result: 'Treponema pallidum ne se cultive pas en routine dans les laboratoires courants. Le diagnostic repose sur la sérologie tréponémique et non tréponémique.',
+      helpful: false
+    },
+    gram: {
+      result: 'Treponema pallidum n’est pas visible classiquement à la coloration de Gram. Les tests sérologiques sont indispensables.',
+      helpful: false
+    }
+  },
+  susceptibility: {
+    'penicilline-g': 'sensitive'
+  },
+  antibiogram: [
+    { medicationId: 'penicilline-g', result: 'S' }
+  ],
+  effectiveRegimens: [
+    ['penicilline-g']
+  ],
+  monitoring: ['serologie'],
+  treatmentDuration: 'Pénicilline G benzathine : 2,4 millions d’unités IM en dose unique pour une syphilis primaire, secondaire ou latente précoce ; adapter au stade et à une éventuelle atteinte neurologique.',
+  evolution: {
+    delayDays: 14,
+    improved: 'Après 14 jours, le chancre et l’éruption régressent avec la pénicilline G. Le diagnostic sérologique et le traitement adapté ont été choisis.',
+    aggravated: 'Après 14 jours, les lésions persistent ou s’aggravent. Le microorganisme ou le traitement choisi n’était pas adapté.',
+    stable: 'Après 14 jours, l’état de Noé ne s’améliore pas avec le traitement choisi.'
+  },
+  debrief: 'Le diagnostic de syphilis combine un test non tréponémique (VDRL ou RPR), utile pour l’activité et le suivi des titres, et un test tréponémique (TPHA, FTA-ABS ou EIA), utile pour confirmer. Un test tréponémique reste souvent positif après traitement. Les VDRL/RPR peuvent être faux positifs dans certaines situations et faux négatifs au stade très précoce ; un résultat négatif ne doit donc pas exclure seul la syphilis. Interpréter les deux types de tests avec la clinique : VDRL/RPR positif avec TPHA positif oriente vers une infection active ; VDRL/RPR négatif avec TPHA positif peut refléter une infection ancienne traitée ou un faux négatif précoce ; VDRL/RPR positif avec TPHA négatif doit faire rechercher un faux positif ou une syphilis très précoce. Dépister le VIH et les autres IST. La pénicilline G benzathine est le traitement de référence des formes précoces ; le schéma change en cas de neurosyphilis. Un suivi clinique et sérologique VDRL/RPR est nécessaire après traitement, notamment à 6 et 12 mois.'
+};
+
+
+
+const gonorrheaPatient = {
+  name: 'Maya',
+  age: 23,
+  sex: 'female',
+  skin: 'medium',
+  presentation: 'Écoulement genital purulent, brûlures urinaires et douleur pelvienne.',
+  context: 'Rapport sexuel récent, sans grossesse ni traitement en cours. Une coinfection à Chlamydia trachomatis doit être recherchée.',
+  symptoms: ['Écoulement purulent', 'Brûlures urinaires', 'Douleur pelvienne'],
+  biology: { crp: 35, dfg: 105, transaminases: 'normales', leukocytes: 11000, hemoglobin: 12.9 },
+  conditions: [],
+  currentMedications: []
+};
+
+const susceptibility = {
+  ceftriaxone: 'sensitive',
+  cefixime: 'sensitive',
+  azithromycine: 'sensitive',
+  doxycycline: 'sensitive',
+  'penicilline-g': 'resistant'
+};
+
+const gonorrheaCase = {
+  id: 'gonorrhee-neisseria',
+  number: 6,
+  title: 'Gonorrhée — Neisseria gonorrhoeae',
+  level: 'Avancé',
+  duration: '20 minutes',
+  introduction: 'Maya, 23 ans, consulte pour un écoulement genital purulent, des brûlures urinaires et une douleur pelvienne.',
+  pathology: { id: 'gonorrhee', label: 'Gonorrhée urogénitale' },
+  diagnosticHypothesis: 'Gonorrhée urogénitale avec possible coinfection à Chlamydia',
+  microorganismId: 'neisseria-gonorrhoeae',
+  patient: gonorrheaPatient,
+  diagnostics: {
+    ...defaultDiagnostics(),
+    ...bloodDiagnostics(gonorrheaPatient, false),
+    pcr: {
+      samples: sampleOutcomes(['urines', 'endo-cervical'], {
+        result: 'NAAT positive pour Neisseria gonorrhoeae. Rechercher également Chlamydia trachomatis, car la coinfection est fréquente.',
+        helpful: true,
+        reveals: ['bacterie']
+      })
+    },
+    culture: {
+      samples: sampleOutcomes('endo-cervical', {
+        result: 'Culture sur milieu sélectif : diplocoques à Gram négatif, catalase et oxydase positifs, identification de Neisseria gonorrhoeae. L’antibiogramme est possible.',
+        helpful: true,
+        reveals: ['bacterie']
+      })
+    },
+    gram: {
+      samples: sampleOutcomes('endo-cervical', {
+        result: 'Diplocoques à Gram négatif intracellulaires dans des polynucléaires, très évocateurs de gonorrhée.',
+        cultureResult: 'Culture positive à Gram négatif : diplocoques typiques de Neisseria gonorrhoeae.',
+        helpful: true
+      })
+    },
+    antibiogramme: {
+      samples: sampleOutcomes('endo-cervical', {
+        result: 'Antibiogramme : sensible à la ceftriaxone et au cefixime ; résistance aux pénicillines. Interpréter avec les sensibilités locales.',
+        helpful: true,
+        reveals: ['resistance']
+      })
+    }
+  },
+  susceptibility,
+  antibiogram: makeAntibiogram(susceptibility, ['ceftriaxone', 'cefixime', 'azithromycine', 'doxycycline', 'penicilline-g']),
+  effectiveRegimens: [
+    ['ceftriaxone', 'azithromycine'],
+    ['ceftriaxone', 'doxycycline'],
+    ['cefixime', 'azithromycine'],
+    ['cefixime', 'doxycycline']
+  ],
+  treatmentDuration: 'Ceftriaxone IM en dose unique ou cefixime per os selon les recommandations locales, associé à un traitement de la chlamydiose : azithromycine en dose unique ou doxycycline pendant 7 jours si la coinfection n’est pas exclue.',
+  evolution: {
+    delayDays: 7,
+    improved: 'Après 7 jours, l’écoulement et les brûlures régressent avec le traitement de la gonorrhée et de la coinfection.',
+    aggravated: 'Après 7 jours, les symptômes persistent ou s’aggravent. Le microorganisme, l’antibiotique ou la couverture de la coinfection était inadapté.',
+    stable: 'Après 7 jours, l’état de Maya ne s’améliore pas avec le traitement choisi.'
+  },
+  debrief: 'La NAAT urinaire ou génitale est l’examen de première intention pour Neisseria gonorrhoeae et permet de rechercher Chlamydia trachomatis. Le Gram direct et la culture sur milieu sélectif sont utiles, notamment pour l’antibiogramme en cas d’échec ou de résistance. Le ceftriaxone est généralement privilégié ; le cefixime constitue une alternative uniquement si les recommandations locales le permettent. En l’absence d’exclusion d’une chlamydiose, associer azithromycine en dose unique ou doxycycline pendant 7 jours ; l’azithromycine ne remplace pas le traitement de la gonorrhée elle-même.'
+};
+
+
+
+
+
+
+
+
+const cases = [
+  ...cystitisVariants,
+  endocarditisCase,
+  tuberculosisCase,
+  ...chlamydiaVariants,
+  syphilisCase,
+  gonorrheaCase
+];
 
 function getCase(id) {
   return cases.find((clinicalCase) => clinicalCase.id === id);
@@ -3233,6 +3609,10 @@ function microorganismTooltip(microorganism) {
       <span>${escapeHtml(categoryLabels[microorganism.category] || microorganism.category)} · ${escapeHtml(gramLabels[microorganism.gramGroup] || 'Classification non renseignée')}</span>
       <span><strong>Morphologie :</strong> ${escapeHtml(microorganism.morphology || 'Non renseignée')}</span>
       <span><strong>Coloration :</strong> ${escapeHtml(microorganism.gram || 'Non renseignée')}</span>
+      ${microorganism.habitat ? `<span><strong>Habitat :</strong> ${escapeHtml(microorganism.habitat)}</span>` : ''}
+      ${microorganism.transmission ? `<span><strong>Transmission :</strong> ${escapeHtml(microorganism.transmission)}</span>` : ''}
+      ${microorganism.culture ? `<span><strong>Culture :</strong> ${escapeHtml(microorganism.culture)}</span>` : ''}
+      ${microorganism.diagnostic ? `<span><strong>Diagnostic :</strong> ${escapeHtml(microorganism.diagnostic)}</span>` : ''}
       <span><strong>Catalase / oxydase :</strong> ${escapeHtml(microorganism.catalase || 'Non renseigné')} / ${escapeHtml(microorganism.oxidase || 'Non renseigné')}</span>
       <span><strong>Infections typiques :</strong> ${escapeHtml(infections)}</span>
     </span>`;

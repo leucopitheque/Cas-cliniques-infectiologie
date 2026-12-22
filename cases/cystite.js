@@ -1,5 +1,5 @@
 import { getMicroorganism, microorganismCultureResult, microorganismGramResult } from '../data/microorganisms.js';
-import { bloodDiagnostics, makeAntibiogram, sampleOutcomes } from './utils.js';
+import { bloodDiagnostics, defaultDiagnostics, makeAntibiogram, sampleOutcomes } from './utils.js';
 
 function makeCystitisVariant({
   id,
@@ -34,6 +34,7 @@ function makeCystitisVariant({
     microorganismId,
     patient,
     diagnostics: {
+      ...defaultDiagnostics(),
       ...bloodDiagnostics(patient, bloodHelpful),
       'trod-urinaire': {
         result: 'Négatif. Ce test ne confirme pas une infection urinaire.',

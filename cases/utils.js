@@ -1,12 +1,21 @@
 import { samples } from '../data/samples.js';
+import { diagnostics } from '../data/diagnostics.js';
 import { formatBiologyValue } from '../data/patientSafety.js';
 
 export function sampleOutcomes(positiveSample, positiveOutcome) {
+  const positiveSamples = Array.isArray(positiveSample) ? positiveSample : [positiveSample];
   return Object.fromEntries(samples.map((sample) => [
     sample.id,
-    sample.id === positiveSample
+    positiveSamples.includes(sample.id)
       ? positiveOutcome
       : { result: `${sample.label} : examen non contributif.`, helpful: false }
+  ]));
+}
+
+export function defaultDiagnostics() {
+  return Object.fromEntries(diagnostics.map((diagnostic) => [
+    diagnostic.id,
+    { result: `${diagnostic.name} non contributif dans ce contexte clinique.`, helpful: false }
   ]));
 }
 
