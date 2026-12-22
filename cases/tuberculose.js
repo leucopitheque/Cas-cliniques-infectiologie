@@ -1,5 +1,24 @@
 import { microorganismGramResult } from '../data/microorganisms.js';
-import { sampleOutcomes } from './utils.js';
+import { bloodDiagnostics, sampleOutcomes } from './utils.js';
+
+const tuberculosisPatient = {
+  name: 'Amina',
+  age: 29,
+  sex: 'female',
+  skin: 'dark',
+  presentation: 'Toux depuis trois semaines, fièvre, sueurs nocturnes et amaigrissement.',
+  context: 'Jeune femme de 29 ans sans traitement en cours ; le bilan sanguin initial doit être interprété avec les examens microbiologiques.',
+  symptoms: [
+    'Toux prolongée',
+    'Fièvre',
+    'Sueurs nocturnes',
+    'Amaigrissement'
+  ],
+  biology: { crp: 65, dfg: 100, transaminases: 'normales', leukocytes: 11000, hemoglobin: 11.5 },
+  conditions: [],
+  currentMedications: [],
+  worseningAfterHours: 72
+};
 
 export const tuberculosisCase = {
   id: 'tuberculose-pulmonaire',
@@ -9,21 +28,11 @@ export const tuberculosisCase = {
   duration: '20 minutes',
   introduction: 'Amina, 29 ans, consulte pour une toux depuis trois semaines, de la fièvre, des sueurs nocturnes et un amaigrissement.',
   pathology: { id: 'tuberculose-pulmonaire', label: 'Tuberculose pulmonaire' },
+  diagnosticHypothesis: 'Tuberculose pulmonaire probable',
   microorganismId: 'mycobacterium-tuberculosis',
-  patient: {
-    name: 'Amina',
-    age: 29,
-    sex: 'female',
-    skin: 'dark',
-    presentation: 'Toux depuis trois semaines, fièvre, sueurs nocturnes et amaigrissement.',
-    symptoms: [
-      'Toux prolongée',
-      'Fièvre',
-      'Sueurs nocturnes',
-      'Amaigrissement'
-    ]
-  },
+  patient: tuberculosisPatient,
   diagnostics: {
+    ...bloodDiagnostics(tuberculosisPatient, true),
     'trod-urinaire': {
       result: 'Négatif. Ce test n’explore pas une tuberculose.',
       helpful: false

@@ -30,6 +30,26 @@ export const diagnostics = [
     sampleIds: ['sang']
   },
   {
+    id: 'nfs',
+    name: 'NFS',
+    family: 'Biologie générale',
+    description: 'Numération sanguine : leucocytes, hémoglobine et autres lignes cellulaires.',
+    icon: 'serum',
+    cost: 8,
+    durationHours: 1,
+    sampleIds: ['sang']
+  },
+  {
+    id: 'bilan-bio',
+    name: 'Bilan bio (CRP, DFG, transaminases)',
+    family: 'Biologie générale',
+    description: 'Bilan biologique sanguin avec CRP, fonction rénale et transaminases.',
+    icon: 'serum',
+    cost: 12,
+    durationHours: 2,
+    sampleIds: ['sang']
+  },
+  {
     id: 'ecbc',
     name: 'ECBC',
     family: 'Cytobactériologie des expectorations',
@@ -135,6 +155,7 @@ export const diagnostics = [
 ];
 
 export const diagnosticGroups = [
+  { id: 'biologie-generale', label: 'Biologie générale', icon: 'serum', diagnosticIds: ['nfs', 'bilan-bio'] },
   { id: 'biologie-moleculaire', label: 'Biologie moléculaire', icon: 'biomol', diagnosticIds: ['pcr'] },
   { id: 'serologie', label: 'Sérologie', icon: 'serum', diagnosticIds: ['serologie'] },
   { id: 'culture', label: 'Culture', icon: 'culture', diagnosticIds: ['hemocultures', 'ecbu', 'ecbc', 'culture', 'antibiogramme'] },

@@ -990,3 +990,189 @@ footer {
     grid-column: auto;
   }
 }
+
+.topbar {
+  flex-wrap: wrap;
+}
+
+.random-case-picker strong {
+  color: var(--yellow);
+}
+
+.random-case-picker button {
+  padding: 6px 8px;
+}
+
+.doctor-brief {
+  display: grid;
+  grid-template-columns: 120px minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+  margin: 16px 0;
+  padding: 12px;
+  border: 3px solid var(--purple);
+  background: #11162f;
+}
+
+.doctor-art {
+  width: 120px;
+}
+
+.doctor-art svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  image-rendering: pixelated;
+}
+
+.doctor-dialogue {
+  text-align: left;
+}
+
+.doctor-dialogue h3 {
+  margin: 0 0 8px;
+  color: var(--yellow);
+}
+
+.doctor-dialogue p {
+  margin: 8px 0;
+  font-size: 0.8rem;
+}
+
+.clinical-alert,
+.safety-warning {
+  margin: 8px;
+  padding: 10px;
+  border: 3px solid var(--danger);
+  background: #351829;
+  color: #ffb3b3;
+  font-size: 0.72rem;
+  line-height: 1.4;
+}
+
+.safety-warning p {
+  margin: 4px 0;
+}
+
+.patient-biology-summary {
+  margin: 8px;
+  color: var(--cyan);
+  font-size: 0.68rem;
+  line-height: 1.4;
+}
+
+.patient-data {
+  margin: 8px;
+  padding: 8px;
+  text-align: left;
+}
+
+.patient-data summary {
+  font-size: 0.72rem;
+}
+
+.patient-data p {
+  margin: 8px 0 0;
+  font-size: 0.68rem;
+  line-height: 1.4;
+}
+
+.biology-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.biology-grid span {
+  display: block;
+  padding: 5px;
+  background: #0b1228;
+}
+
+.biology-grid small,
+.biology-grid strong {
+  display: block;
+}
+
+.biology-grid small {
+  color: var(--muted);
+  font-size: 0.6rem;
+}
+
+.biology-grid strong {
+  margin-top: 3px;
+  color: var(--cyan);
+  font-size: 0.65rem;
+}
+
+.result-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.result-footer .badge {
+  margin-left: auto;
+}
+
+.badge.danger {
+  border-color: var(--danger);
+  color: var(--danger);
+}
+
+.medication-choice.unsafe {
+  border-color: var(--danger);
+}
+
+.tooltip-warning {
+  color: var(--danger) !important;
+}
+
+.monitoring-panel {
+  margin-top: 16px;
+  padding: 12px;
+  border: 2px solid var(--cyan);
+  background: #0b1228;
+}
+
+.monitoring-panel h3 {
+  margin: 0 0 8px;
+  color: var(--cyan);
+  font-size: 0.9rem;
+}
+
+.monitoring-choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 10px 0;
+}
+
+.monitoring-choice {
+  width: auto;
+  margin: 0;
+  padding: 8px;
+}
+
+@media (max-width: 800px) {
+  .doctor-brief {
+    grid-template-columns: 1fr;
+  }
+
+  .doctor-art {
+    width: 96px;
+    margin: 0 auto;
+  }
+
+  .result-footer {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .result-footer .badge {
+    margin-left: 0;
+  }
+}

@@ -14,7 +14,7 @@ import {
   microorganismCultureResult,
   microorganismGramResult
 } from '../data/microorganisms.js';
-import { cabinetArt, medicineBoxArt, microscopeArt, patientArt, pcrArt } from '../src/art.js';
+import { cabinetArt, doctorArt, medicineBoxArt, microscopeArt, patientArt, pcrArt } from '../src/art.js';
 
 test('les identifiants et numéros de cas sont uniques et ordonnés', () => {
   const ids = cases.map((clinicalCase) => clinicalCase.id);
@@ -152,6 +152,7 @@ test('les illustrations pixelisées produisent des SVG valides', () => {
     patientArt('aggrave'),
     patientArt('stable', 'male', 'medium'),
     patientArt('stable', 'female', 'dark'),
+    doctorArt(),
     microscopeArt(),
     pcrArt(),
     medicineBoxArt(),

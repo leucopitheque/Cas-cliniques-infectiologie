@@ -18,26 +18,31 @@ npm run build
 - `index.template.html` et `build.mjs` : génération du fichier autonome.
 - `cases/` : un module JavaScript par cas clinique et le registre `index.js`.
 - `data/samples.js` : types de prélèvements (sang, urines, crachat, écouvillons, LCR...).
-- `data/diagnostics.js` : catégories d’examens, prélèvements compatibles, coût en euros et délai en heures.
+- `data/diagnostics.js` : catégories d’examens, prélèvements compatibles, coût en euros et délai en heures, dont NFS et bilan bio sur sang.
+- `data/patientSafety.js` : données de sécurité simplifiées, contre-indications, interactions et suivi biologique recommandé.
 - `data/recommendations.js` : livre des recommandations thérapeutiques.
 - `data/microorganisms.js` : banque des 19 bactéries du programme, classées par Gram, avec morphologie, catalase, oxydase et infections typiques.
 - `data/medications.js` : pharmacopée anti-infectieuse en DCI, avec les antituberculeux, les classes pharmacologiques et chimiques, les principaux effets indésirables et leurs sources.
-- `src/engine.js` : logique des examens, du microorganisme, des associations de traitement, des coûts et du score.
-- `src/main.js` : interface interactive.
-- `src/art.js` : illustrations 8-bit et patients variés.
+- `src/engine.js` : logique des examens, du microorganisme, des associations de traitement, des coûts, du temps patient, de la sécurité, de l’annulation et du score.
+- `src/main.js` : interface interactive, banque de cas et tirage aléatoire.
+- `src/art.js` : illustrations 8-bit, patients variés et docteur guide.
 - `src/styles.css` : présentation rétro.
 
 ## Coûts, délais et score
 
 L’interface affiche les trois panneaux `Dossier patient`, `Labo` et `Armoire à pharmacie` côte à côte sur grand écran, avec un dossier patient plus compact. Dans le laboratoire, des menus déroulants permettent de choisir le prélèvement puis la catégorie d’examen : biologie moléculaire, sérologie, culture, coloration ou autres examens. L’icône et le libellé du choix sélectionné sont rappelés sous chaque menu. La coloration peut être faite directement sur l’échantillon ou sur une culture. L’antibiogramme affiche les résultats bruts S/R/I.
 
-La banque de microorganismes propose une recherche par nom et des filtres par classe. Une croix sur chaque résultat le masque de l’écran sans effacer son coût, son délai ou ses pénalités. Au survol d’un médicament, une infobulle suit la souris et indique ses classes pharmacologique et chimique, ses principaux effets indésirables et une source cliquable (ANSM ou CDC pour les antituberculeux). Le bouton `Recommandations` ouvre le livre des schémas thérapeutiques avec ses sources.
+La banque de microorganismes propose une recherche par nom et des filtres par classe. Une croix sur chaque résultat le masque de l’écran sans effacer son coût, son délai ou ses pénalités ; le badge contributif est placé en bas à droite pour rester visible. Au survol d’un médicament, une infobulle suit la souris et indique ses classes pharmacologique et chimique, ses principaux effets indésirables et une source cliquable (ANSM ou CDC pour les antituberculeux). Le bouton `Recommandations` ouvre le livre des schémas thérapeutiques avec ses sources.
 
-Chaque examen a un coût et un délai affichés avant de le réaliser. Un cas peut modifier ces valeurs pour un examen ou un prélèvement particulier. Le score final est calculé sur 100 : chaque erreur coûte 20 points, chaque 50 € de examens coûte 1 point et chaque 24 h de examens coûte 1 point, avec un plafond de 20 points pour le coût et pour le délai. Les examens peu contributifs, le mauvais microorganisme et la prescription inadaptée comptent comme erreurs.
+Le bouton dé tire un cas au hasard et masque son titre pendant la partie. Le bouton `Choisir` permet de revenir au registre des cas. Le docteur 8-bit présente la symptomatologie, le contexte et l’hypothèse diagnostique. Le bouton `Annuler` restaure la dernière action, y compris les résultats, les coûts et le temps patient.
+
+Le dossier patient contient sa biologie (leucocytes, hémoglobine, CRP, DFG et transaminases), ses traitements en cours et ses contre-indications. Sur le prélèvement sanguin, la catégorie `Biologie générale` propose une NFS et un bilan bio avec CRP, DFG et transaminases. Les règles de sécurité sont simplifiées pour le jeu : une molécule contre-indiquée ou en interaction est signalée et refusée par le moteur. Après la prescription, les contrôles NFS, DFG et transaminases recommandés sont présélectionnés et peuvent être modifiés avant validation.
+
+Chaque examen a un coût et un délai affichés avant de le réaliser. Un cas peut modifier ces valeurs pour un examen ou un prélèvement particulier. Le temps des examens fait aussi avancer l’horloge du patient : le jour et le temps écoulé sont affichés dans son dossier. Si le diagnostic dépasse le seuil propre au cas, une alerte signale l’aggravation et une erreur est comptée. Le score final est calculé sur 100 : chaque erreur coûte 20 points, chaque 50 € d’examens coûte 1 point et chaque 24 h de diagnostic coûte 1 point, avec un plafond de 20 points pour le coût et pour le délai. Les examens peu contributifs, le mauvais microorganisme, la prescription inadaptée et le diagnostic trop tardif comptent comme erreurs.
 
 ## Ajouter un cas
 
-Créer un module dans `cases/`, suivre le modèle de `cases/README.md`, puis l’enregistrer dans `cases/index.js`. Le cas définit une pathologie, le microorganisme correct, les schémas de traitement effectifs et les durées de référence. Un module peut exporter plusieurs variantes avec un tableau comme `cystitisVariants`, puis le registre les étale. Régénérer ensuite `index.html` avec `npm run build`.
+Créer un module dans `cases/`, suivre le modèle de `cases/README.md`, puis l’enregistrer dans `cases/index.js`. Le cas définit une pathologie, le microorganisme correct, les schémas de traitement effectifs, les durées de référence et les données du patient (biologie, traitements en cours, contre-indications, contexte et seuil d’aggravation). Un module peut exporter plusieurs variantes avec un tableau comme `cystitisVariants`, puis le registre les étale ; le bouton dé les inclut automatiquement. Régénérer ensuite `index.html` avec `npm run build`.
 
 ## Tests
 

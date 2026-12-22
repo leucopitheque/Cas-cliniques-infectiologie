@@ -1,9 +1,15 @@
-import { cases, getCase } from '../cases/index.js';
+import { cases, getCase, getRandomCase } from '../cases/index.js';
 import { diagnostics, diagnosticGroups, getDiagnostic } from '../data/diagnostics.js';
 import { getMedication, getMedicationClasses, medications } from '../data/medications.js';
 import { getMicroorganism, microorganismGroups, microorganisms } from '../data/microorganisms.js';
 import { recommendations } from '../data/recommendations.js';
 import { getSample, samples } from '../data/samples.js';
+import {
+  formatBiologyValue,
+  getConditionLabel,
+  getPatientMedicationLabel,
+  monitoringOptions
+} from '../data/patientSafety.js';
 import {
   advanceTime,
   beginDiagnostics,
@@ -14,19 +20,27 @@ import {
   formatDuration,
   getDiagnosticCost,
   getDiagnosticDuration,
+  getMedicationSafetyIssues,
+  getMonitoringLabel,
+  getPatientConditions,
+  getRequiredMonitoring,
+  getTreatmentSafetyIssues,
   hasBacterialResult,
   hasResult,
   performDiagnostic,
   returnToLaboratory,
   selectMicroorganism,
   selectSample,
-  toggleTreatment
+  toggleMonitoring,
+  toggleTreatment,
+  undoLastAction
 } from './engine.js';
-import { cabinetArt, patientArt } from './art.js';
+import { cabinetArt, doctorArt, patientArt } from './art.js';
 
 const root = document.querySelector('#app');
 let currentCase = cases[0];
 let state = createInitialState(currentCase);
+let randomCaseMode = false;
 let medicationQuery = '';
 let medicationClass = 'Tous';
 let openCategory = null;
@@ -48,7 +62,9 @@ const icons = {
   swab: '👃',
   cervical: '🩺',
   lcr: '💉',
-  book: '📖'
+  book: '📖',
+  dice: '🎲',
+  undo: '↶'
 };
 
 function escapeHtml(value) {
@@ -87,25 +103,46 @@ function statusLabel(status) {
 }
 
 function patientPanel() {
+  const patient = currentCase.patient;
+  const conditions = getPatientConditions(currentCase);
+  const currentMedications = patient.currentMedications || patient.treatments || [];
+  const biology = patient.biology || {};
+  const biologyItems = [
+    ['leukocytes', 'Leucocytes'],
+    ['hemoglobin', 'Hémoglobine'],
+    ['crp', 'CRP'],
+    ['dfg', 'DFG'],
+    ['transaminases', 'Transaminases']
+  ];
   return `
     <section class="panel patient-panel">
       <div class="panel-heading">
         <span class="pixel-dot"></span>
         <h2>Dossier patient</h2>
       </div>
-      <div class="patient-art">${patientArt(state.patientStatus, currentCase.patient.sex, currentCase.patient.skin)}</div>
-      <h3>${escapeHtml(currentCase.patient.name)}, ${currentCase.patient.age} ans</h3>
-      <p class="muted">Cas n°${currentCase.number} · ${escapeHtml(currentCase.level)}</p>
+      <div class="patient-art">${patientArt(state.patientStatus, patient.sex, patient.skin)}</div>
+      <h3>${escapeHtml(patient.name)}, ${patient.age} ans</h3>
+      <p class="muted">${randomCaseMode ? 'Cas clinique mystère' : `Cas n°${currentCase.number}`} · ${escapeHtml(currentCase.level)}</p>
       <ul class="symptoms">
-        ${currentCase.patient.symptoms.map((symptom) => `<li>${escapeHtml(symptom)}</li>`).join('')}
+        ${patient.symptoms.map((symptom) => `<li>${escapeHtml(symptom)}</li>`).join('')}
       </ul>
       <div class="status-row">
         <span class="badge ${state.patientStatus}">${statusLabel(state.patientStatus)}</span>
-        <span>Jour ${state.day}</span>
+        <span>Jour ${state.day} · ${formatDuration(state.patientHours)}</span>
       </div>
+      ${state.clinicalAlert ? `<div class="clinical-alert" role="alert">${escapeHtml(state.clinicalAlert)}</div>` : ''}
+      <p class="patient-biology-summary">CRP ${escapeHtml(formatBiologyValue('crp', biology.crp ?? '—'))} · DFG ${escapeHtml(formatBiologyValue('dfg', biology.dfg ?? '—'))}</p>
+      <details class="patient-data">
+        <summary>Biologie et traitements</summary>
+        <div class="biology-grid">
+          ${biologyItems.map(([id, label]) => `<span><small>${label}</small><strong>${escapeHtml(formatBiologyValue(id, biology[id] ?? '—'))}</strong></span>`).join('')}
+        </div>
+        <p><strong>Traitements en cours :</strong> ${currentMedications.length > 0 ? currentMedications.map((id) => escapeHtml(getPatientMedicationLabel(id))).join(', ') : 'Aucun'}</p>
+        <p><strong>Contre-indications :</strong> ${conditions.length > 0 ? conditions.map((id) => escapeHtml(getConditionLabel(id))).join(', ') : 'Aucune signalée'}</p>
+      </details>
       <div class="resources">
         <span>Examens : ${state.spent} €</span>
-        <span>Temps : ${formatDuration(state.timeSpent)}</span>
+        <span>Diagnostic : ${formatDuration(state.timeSpent)}</span>
       </div>
     </section>`;
 }
@@ -195,13 +232,15 @@ function resultsList() {
       <button class="dismiss-result" data-action="dismiss-result" data-index="${index}" aria-label="Masquer ce résultat">×</button>
       <div class="result-title">
         <strong>${escapeHtml(result.name)}</strong>
-        <span class="badge ${result.helpful ? 'sensitive' : ''}">${result.helpful ? 'Contributif' : 'Peu contributif'}</span>
       </div>
       <p class="muted">${escapeHtml(result.sampleLabel)} · ${result.target === 'culture' ? 'sur culture' : 'direct'}</p>
       ${result.testId === 'antibiogramme' && result.antibiogram?.length
         ? antibiogramTable(result.antibiogram)
         : `<p>${escapeHtml(result.result)}</p>`}
-      <p class="muted">Coût : ${result.cost} € · Délai : ${formatDuration(result.durationHours)}</p>
+      <div class="result-footer">
+        <span class="muted">Coût : ${result.cost} € · Délai : ${formatDuration(result.durationHours)}</span>
+        <span class="badge ${result.helpful ? 'sensitive' : ''}">${result.helpful ? 'Contributif' : 'Peu contributif'}</span>
+      </div>
     </article>`).join('');
 }
 
@@ -334,14 +373,49 @@ function diagnosticsPhase() {
     </section>`;
 }
 
+function monitoringSelector() {
+  const required = getRequiredMonitoring(currentCase, state.treatmentIds);
+  return `
+    <section class="monitoring-panel">
+      <h3>Suivi biologique après traitement</h3>
+      <p class="muted">Sélectionnez les contrôles nécessaires. Les contrôles recommandés sont présélectionnés.</p>
+      <div class="monitoring-choices">
+        ${monitoringOptions.map((option) => {
+          const selected = state.monitoringIds.includes(option.id);
+          const isRequired = required.includes(option.id);
+          return `<button class="choice monitoring-choice ${selected ? 'selected' : ''}" data-action="toggle-monitoring" data-id="${option.id}" aria-pressed="${selected}">
+            <span>${escapeHtml(option.label)}</span>
+            ${isRequired ? '<span class="badge sensitive">Recommandé</span>' : ''}
+          </button>`;
+        }).join('')}
+      </div>
+      <p class="muted">Suivi sélectionné : ${state.monitoringIds.length > 0 ? state.monitoringIds.map(getMonitoringLabel).map(escapeHtml).join(', ') : 'aucun'}</p>
+    </section>`;
+}
+
+function treatmentSafetyWarnings() {
+  const issues = getTreatmentSafetyIssues(currentCase, state.treatmentIds);
+  if (issues.length === 0) return '';
+  return `<div class="safety-warning" role="alert">${issues.map((issue) => `<p>${escapeHtml(issue.message)}</p>`).join('')}</div>`;
+}
+
 function phaseContent() {
   if (state.phase === 'presentation') {
+    const title = randomCaseMode ? 'Cas clinique mystère' : currentCase.title;
     return `
-      <section class="phase-card">
-        <span class="badge badge-pink">Cas n°${currentCase.number}</span>
-        <h2>${escapeHtml(currentCase.title)}</h2>
-        <p>${escapeHtml(currentCase.patient.presentation)}</p>
-        <p class="muted">Pathologie orientée : ${escapeHtml(currentCase.pathology.label)} · Durée estimée : ${escapeHtml(currentCase.duration)}</p>
+      <section class="phase-card presentation-card">
+        <span class="badge badge-pink">${randomCaseMode ? 'Tirage au sort' : `Cas n°${currentCase.number}`}</span>
+        <h2>${escapeHtml(title)}</h2>
+        <div class="doctor-brief">
+          <div class="doctor-art">${doctorArt()}</div>
+          <div class="doctor-dialogue">
+            <h3>Dr Infectio</h3>
+            <p><strong>Symptomatologie :</strong> ${escapeHtml(currentCase.patient.presentation)}</p>
+            <p><strong>Contexte :</strong> ${escapeHtml(currentCase.patient.context || currentCase.introduction)}</p>
+            <p><strong>Hypothèse diagnostique :</strong> ${escapeHtml(currentCase.diagnosticHypothesis || currentCase.pathology.label)}</p>
+          </div>
+        </div>
+        <p class="muted">Durée estimée : ${escapeHtml(currentCase.duration)}</p>
         <button class="primary" data-action="begin">Entrer au laboratoire</button>
       </section>`;
   }
@@ -357,6 +431,8 @@ function phaseContent() {
         <p>Microorganisme : <strong>${escapeHtml(selectedMicroorganism()?.name || '')}</strong></p>
         <p>Sélectionnez une ou plusieurs molécules dans l’armoire à pharmacie, puis validez la prescription.</p>
         <p class="prescription">${prescribed.length > 0 ? prescribed.map((medication) => escapeHtml(medication.dci)).join(' + ') : 'Aucune molécule sélectionnée'}</p>
+        ${treatmentSafetyWarnings()}
+        ${monitoringSelector()}
       </section>`;
   }
   if (state.phase === 'evolution') {
@@ -365,6 +441,7 @@ function phaseContent() {
       <section class="phase-card">
         <h2>Traitement prescrit</h2>
         <p class="prescription">${prescribed.map((medication) => escapeHtml(medication.dci)).join(' + ')}</p>
+        <p class="muted">Suivi biologique : ${state.monitoringIds.length > 0 ? state.monitoringIds.map(getMonitoringLabel).map(escapeHtml).join(', ') : 'aucun'}</p>
         <button class="primary" data-action="advance">Faire avancer de ${currentCase.evolution.delayDays} jours</button>
       </section>`;
   }
@@ -374,6 +451,7 @@ function phaseContent() {
       <h2>${statusLabel(state.patientStatus)}</h2>
       <p>${escapeHtml(state.message)}</p>
       <p class="muted">Traitement : ${prescribed.map((medication) => escapeHtml(medication.dci)).join(' + ')} · Jour ${state.day}</p>
+      <p class="muted">Suivi biologique : ${state.monitoringIds.length > 0 ? state.monitoringIds.map(getMonitoringLabel).map(escapeHtml).join(', ') : 'aucun'}</p>
       <div class="score-box">
         <strong>Score : ${state.score?.score ?? 0}/100</strong>
         <p>${escapeHtml(state.score?.explanation || '')}</p>
@@ -409,23 +487,29 @@ function medicationList() {
   return filtered.map((medication) => {
     const susceptibility = antibiogramDone ? currentCase.susceptibility[medication.id] : null;
     const selected = state.treatmentIds.includes(medication.id);
+    const safetyIssues = state.phase === 'treatment'
+      ? getMedicationSafetyIssues(currentCase, medication, state.treatmentIds)
+      : [];
+    const unsafe = safetyIssues.length > 0 && !selected;
     const disabled = state.phase !== 'treatment';
     const susceptibilityLabel = susceptibility === 'sensitive' ? 'Sensible' : susceptibility === 'resistant' ? 'Résistant' : 'Intermédiaire';
     return `
-      <div class="medication-item">
-        <button class="choice medication-choice ${selected ? 'selected' : ''}" data-action="toggle-medication" data-id="${medication.id}" aria-pressed="${selected}" ${disabled ? 'disabled' : ''}>
+      <div class="medication-item ${unsafe ? 'unsafe' : ''}">
+        <button class="choice medication-choice ${selected ? 'selected' : ''} ${unsafe ? 'unsafe' : ''}" data-action="toggle-medication" data-id="${medication.id}" aria-pressed="${selected}" ${disabled ? 'disabled' : ''}>
           <span>
             <strong>${escapeHtml(medication.dci)}</strong>
             <small>${escapeHtml(medication.pharmacologicalClass)} · ${escapeHtml(medication.chemicalClass)}</small>
           </span>
           <span class="badges">
             ${selected ? '<span class="badge sensitive">Sélectionné</span>' : ''}
+            ${unsafe ? `<span class="badge danger">${safetyIssues.some((issue) => issue.type === 'interaction') ? 'Interaction' : 'Contre-indiqué'}</span>` : ''}
             ${susceptibility ? `<span class="badge ${susceptibility}">${susceptibilityLabel}</span>` : ''}
           </span>
         </button>
         <span class="medication-tooltip" role="tooltip">
           <strong>${escapeHtml(medication.dci)}</strong>
           <span>${escapeHtml(medication.pharmacologicalClass)} · ${escapeHtml(medication.chemicalClass)}</span>
+          ${safetyIssues.length > 0 ? `<span class="tooltip-warning">${safetyIssues.map((issue) => escapeHtml(issue.message)).join(' ')}</span>` : ''}
           <span><strong>Effets indésirables :</strong> ${medication.adverseEffects.map(escapeHtml).join(' ; ')}</span>
           <a href="${escapeHtml(medication.adverseEffectsSource.url)}" target="_blank" rel="noopener">${escapeHtml(medication.adverseEffectsSource.label)}</a>
         </span>
@@ -512,17 +596,30 @@ function renderMicroorganismList() {
   if (list) list.innerHTML = microorganismList();
 }
 
+function resetInterface() {
+  medicationQuery = '';
+  medicationClass = 'Tous';
+  openCategory = null;
+  bookOpen = false;
+  microorganismQuery = '';
+  microorganismFilter = 'Tous';
+}
+
 function render() {
   const activeStep = currentPhaseIndex();
   root.innerHTML = `
     <header class="topbar">
       <div class="brand"><span class="brand-cross">+</span> LABO INFECTIO</div>
-      <label class="case-picker">
+      ${randomCaseMode
+        ? `<div class="case-picker random-case-picker"><span>Cas clinique</span><strong>Mystère</strong><button data-action="choose-case">Choisir</button></div>`
+        : `<label class="case-picker">
         <span>Cas clinique</span>
         <select id="case-select">
           ${cases.map((clinicalCase) => `<option value="${clinicalCase.id}" ${clinicalCase.id === currentCase.id ? 'selected' : ''}>${clinicalCase.number}. ${escapeHtml(clinicalCase.title)}</option>`).join('')}
         </select>
-      </label>
+      </label>`}
+      <button data-action="random-case" title="Tirer un cas clinique au hasard">${icon('dice')} Au hasard</button>
+      <button data-action="undo" ${state.undoStack.length > 0 ? '' : 'disabled'} title="Annuler la dernière action">${icon('undo')} Annuler</button>
       <button class="book-button" data-action="toggle-book">${icon('book')} Recommandations</button>
       <button data-action="restart">↻ Recommencer</button>
     </header>
@@ -542,6 +639,15 @@ root.addEventListener('click', (event) => {
   const button = event.target.closest('button[data-action]');
   if (!button || button.disabled) return;
   const { action, id, target, index } = button.dataset;
+  if (action === 'random-case') {
+    currentCase = getRandomCase(Math.random, currentCase.id);
+    randomCaseMode = true;
+    state = createInitialState(currentCase);
+    resetInterface();
+  }
+  if (action === 'choose-case') randomCaseMode = false;
+  if (action === 'undo') state = undoLastAction(state);
+  if (action === 'toggle-monitoring') state = toggleMonitoring(state, currentCase, id);
   if (action === 'begin') state = beginDiagnostics(state);
   if (action === 'dismiss-result') state = dismissResult(state, Number(index));
   if (action === 'select-sample') {
@@ -559,12 +665,7 @@ root.addEventListener('click', (event) => {
   if (action === 'toggle-book') bookOpen = !bookOpen;
   if (action === 'restart') {
     state = createInitialState(currentCase);
-    medicationQuery = '';
-    medicationClass = 'Tous';
-    openCategory = null;
-    bookOpen = false;
-    microorganismQuery = '';
-    microorganismFilter = 'Tous';
+    resetInterface();
   }
   render();
 });
@@ -585,12 +686,9 @@ root.addEventListener('input', (event) => {
 root.addEventListener('change', (event) => {
   if (event.target.id === 'case-select') {
     currentCase = getCase(event.target.value);
+    randomCaseMode = false;
     state = createInitialState(currentCase);
-    medicationQuery = '';
-    medicationClass = 'Tous';
-    openCategory = null;
-    microorganismQuery = '';
-    microorganismFilter = 'Tous';
+    resetInterface();
     render();
   }
   if (event.target.id === 'class-filter') {

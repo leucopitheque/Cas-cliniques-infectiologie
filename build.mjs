@@ -8,6 +8,7 @@ const modules = [
   'data/microorganisms.js',
   'data/diagnostics.js',
   'data/medications.js',
+  'data/patientSafety.js',
   'data/recommendations.js',
   'cases/utils.js',
   'cases/cystite.js',

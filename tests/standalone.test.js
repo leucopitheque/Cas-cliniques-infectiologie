@@ -131,3 +131,50 @@ test('le parcours menus, résultats masqués, recherche, prescription et livre f
   assert.match(root.innerHTML, /Livre des recommandations/);
   assert.match(root.innerHTML, /2HRZE\/4HR/);
 });
+
+test('le docteur, le dé aléatoire et l’annulation sont utilisables sans serveur', () => {
+  const { root, click } = createHarness();
+  assert.match(root.innerHTML, /Dr Infectio/);
+  assert.match(root.innerHTML, /Symptomatologie/);
+  assert.match(root.innerHTML, /Contexte/);
+  assert.match(root.innerHTML, /Hypothèse diagnostique/);
+  click('begin');
+  click('undo');
+  assert.match(root.innerHTML, /Entrer au laboratoire/);
+  click('random-case');
+  assert.match(root.innerHTML, /Cas clinique mystère/);
+  assert.doesNotMatch(root.innerHTML, /id="case-select"/);
+  click('choose-case');
+  assert.match(root.innerHTML, /id="case-select"/);
+});
+
+test('le laboratoire propose NFS et bilan bio sur le sang avec le badge en pied de résultat', () => {
+  const { root, click, change } = createHarness();
+  click('begin');
+  change('sample-select', 'sang');
+  change('exam-category-select', 'biologie-generale');
+  assert.match(root.innerHTML, /NFS/);
+  assert.match(root.innerHTML, /Bilan bio/);
+  click('run-test', { id: 'nfs' });
+  assert.match(root.innerHTML, /NFS : leucocytes/);
+  assert.match(root.innerHTML, /result-footer[\s\S]*?Peu contributif/);
+});
+
+test('le suivi biologique est modifiable et obligatoire avant la prescription', () => {
+  const { root, click, change } = createHarness();
+  click('begin');
+  change('sample-select', 'urines');
+  click('run-test', { id: 'ecbu' });
+  click('select-microorganism', { id: 'e-coli' });
+  click('confirm-microorganism');
+  click('toggle-medication', { id: 'pivmecillinam' });
+  assert.match(root.innerHTML, /Suivi biologique après traitement/);
+  click('toggle-monitoring', { id: 'dfg' });
+  click('confirm-treatment');
+  assert.match(root.innerHTML, /Suivi biologique requis : DFG/);
+  click('toggle-monitoring', { id: 'dfg' });
+  click('confirm-treatment');
+  assert.match(root.innerHTML, /Traitement prescrit/);
+  click('advance');
+  assert.match(root.innerHTML, /Suivi biologique : DFG/);
+});

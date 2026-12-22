@@ -1,5 +1,24 @@
 import { microorganismCultureResult, microorganismGramResult } from '../data/microorganisms.js';
-import { sampleOutcomes } from './utils.js';
+import { bloodDiagnostics, sampleOutcomes } from './utils.js';
+
+const endocarditisPatient = {
+  name: 'Marc',
+  age: 62,
+  sex: 'male',
+  skin: 'medium',
+  presentation: 'Fièvre depuis une semaine, fatigue, essoufflement et nouveau souffle aortique.',
+  context: 'Homme de 62 ans sous warfarine ; le DFG et les transaminases guident la prescription et le suivi.',
+  symptoms: [
+    'Fièvre',
+    'Fatigue',
+    'Essoufflement',
+    'Nouveau souffle aortique'
+  ],
+  biology: { crp: 85, dfg: 40, transaminases: 'normales', leukocytes: 14000, hemoglobin: 11.8 },
+  conditions: ['renale-insufficiency'],
+  currentMedications: ['warfarin'],
+  worseningAfterHours: 48
+};
 
 export const endocarditisCase = {
   id: 'endocardite-infectieuse',
@@ -9,21 +28,11 @@ export const endocarditisCase = {
   duration: '15 minutes',
   introduction: 'Marc, 62 ans, consulte pour une fièvre et une fatigue depuis une semaine. Un nouveau souffle aortique est audible et il se plaint d’essoufflement.',
   pathology: { id: 'endocardite', label: 'Endocardite infectieuse' },
+  diagnosticHypothesis: 'Endocardite infectieuse probable',
   microorganismId: 'staphylococcus-aureus',
-  patient: {
-    name: 'Marc',
-    age: 62,
-    sex: 'male',
-    skin: 'medium',
-    presentation: 'Fièvre depuis une semaine, fatigue, essoufflement et nouveau souffle aortique.',
-    symptoms: [
-      'Fièvre',
-      'Fatigue',
-      'Essoufflement',
-      'Nouveau souffle aortique'
-    ]
-  },
+  patient: endocarditisPatient,
   diagnostics: {
+    ...bloodDiagnostics(endocarditisPatient, true),
     'trod-urinaire': {
       result: 'Négatif. Ce test n’explore pas une endocardite.',
       helpful: false

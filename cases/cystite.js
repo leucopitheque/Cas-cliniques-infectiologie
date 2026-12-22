@@ -1,5 +1,5 @@
 import { getMicroorganism, microorganismCultureResult, microorganismGramResult } from '../data/microorganisms.js';
-import { makeAntibiogram, sampleOutcomes } from './utils.js';
+import { bloodDiagnostics, makeAntibiogram, sampleOutcomes } from './utils.js';
 
 function makeCystitisVariant({
   id,
@@ -9,6 +9,8 @@ function makeCystitisVariant({
   duration = '10 minutes',
   introduction,
   pathologyLabel = 'Cystite aiguë simple',
+  diagnosticHypothesis = 'Cystite aiguë probable',
+  bloodHelpful = false,
   patient,
   microorganismId,
   antibiogramResult,
@@ -28,9 +30,11 @@ function makeCystitisVariant({
     family: 'cystite',
     introduction,
     pathology: { id: 'cystite', label: pathologyLabel },
+    diagnosticHypothesis,
     microorganismId,
     patient,
     diagnostics: {
+      ...bloodDiagnostics(patient, bloodHelpful),
       'trod-urinaire': {
         result: 'Négatif. Ce test ne confirme pas une infection urinaire.',
         helpful: false
@@ -114,13 +118,19 @@ export const cystitisVariants = [
     number: '1A',
     title: 'Cystite — variante A',
     introduction: 'Léa, 30 ans, consulte pour des brûlures urinaires depuis deux jours. Elle n’a ni fièvre ni douleur lombaire.',
+    diagnosticHypothesis: 'Cystite aiguë simple probable',
     patient: {
       name: 'Léa',
       age: 30,
       sex: 'female',
       skin: 'light',
       presentation: 'Brûlures en fin de miction, envies fréquentes d’uriner et gêne pelvienne. Pas de fièvre.',
-      symptoms: ['Brûlures urinaires', 'Pollakiurie', 'Gêne pelvienne', 'Pas de fièvre']
+      context: 'Jeune femme de 30 ans, sans traitement en cours ni antécédent rénal ou hépatique signalé.',
+      symptoms: ['Brûlures urinaires', 'Pollakiurie', 'Gêne pelvienne', 'Pas de fièvre'],
+      biology: { crp: 8, dfg: 105, transaminases: 'normales', leukocytes: 7500, hemoglobin: 13.2 },
+      conditions: [],
+      currentMedications: [],
+      worseningAfterHours: 72
     },
     microorganismId: 'e-coli',
     antibiogramResult: 'E. coli résistante à la fosfomycine. Sensible à la nitrofurantoïne et au pivmécillinam.',
@@ -147,13 +157,20 @@ export const cystitisVariants = [
     duration: '15 minutes',
     introduction: 'Sarah, 24 ans, consulte pour des brûlures urinaires et une pollakiurie après une hospitalisation récente, sans fièvre.',
     pathologyLabel: 'Cystite compliquée à Pseudomonas aeruginosa',
+    diagnosticHypothesis: 'Cystite compliquée ou infection associée aux soins probable',
+    bloodHelpful: true,
     patient: {
       name: 'Sarah',
       age: 24,
       sex: 'female',
       skin: 'medium',
       presentation: 'Brûlures urinaires et pollakiurie après une hospitalisation récente. Pas de fièvre.',
-      symptoms: ['Brûlures urinaires', 'Pollakiurie', 'Infection associée aux soins', 'Pas de fièvre']
+      context: 'Hospitalisation récente : le risque d’infection à germe multirésistant doit orienter l’examen.',
+      symptoms: ['Brûlures urinaires', 'Pollakiurie', 'Infection associée aux soins', 'Pas de fièvre'],
+      biology: { crp: 45, dfg: 90, transaminases: 'normales', leukocytes: 12000, hemoglobin: 12.8 },
+      conditions: [],
+      currentMedications: [],
+      worseningAfterHours: 48
     },
     microorganismId: 'pseudomonas-aeruginosa',
     antibiogramResult: 'P. aeruginosa résistante à la fosfomycine et à la nitrofurantoïne, sensible à la ciprofloxacine.',
@@ -178,13 +195,20 @@ export const cystitisVariants = [
     duration: '15 minutes',
     introduction: 'Karim, 45 ans, consulte pour des brûlures urinaires et une pollakiurie depuis quatre jours, sans fièvre.',
     pathologyLabel: 'Cystite de l’homme à risque de complication',
+    diagnosticHypothesis: 'Cystite de l’homme, infection compliquée probable',
+    bloodHelpful: true,
     patient: {
       name: 'Karim',
       age: 45,
       sex: 'male',
       skin: 'dark',
       presentation: 'Brûlures urinaires et pollakiurie depuis quatre jours. Pas de fièvre.',
-      symptoms: ['Brûlures urinaires', 'Pollakiurie', 'Pas de fièvre']
+      context: 'Homme de 45 ans avec une fonction rénale diminuée : vérifier le DFG avant de prescrire.',
+      symptoms: ['Brûlures urinaires', 'Pollakiurie', 'Pas de fièvre'],
+      biology: { crp: 60, dfg: 35, transaminases: 'normales', leukocytes: 13500, hemoglobin: 14.1 },
+      conditions: ['renale-insufficiency'],
+      currentMedications: [],
+      worseningAfterHours: 48
     },
     microorganismId: 'e-coli',
     antibiogramResult: 'E. coli sensible à la fosfomycine et au pivmécillinam, résistante à la nitrofurantoïne.',

@@ -7,3 +7,10 @@ export const cases = [...cystitisVariants, endocarditisCase, tuberculosisCase];
 export function getCase(id) {
   return cases.find((clinicalCase) => clinicalCase.id === id);
 }
+
+export function getRandomCase(random = Math.random, excludeId = null) {
+  const alternatives = cases.filter((clinicalCase) => clinicalCase.id !== excludeId);
+  const pool = alternatives.length > 0 ? alternatives : cases;
+  const index = Math.min(pool.length - 1, Math.max(0, Math.floor(random() * pool.length)));
+  return pool[index];
+}

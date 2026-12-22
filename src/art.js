@@ -39,6 +39,26 @@ export function patientArt(mood = 'stable', sex = 'female', skin = 'light') {
   </svg>`;
 }
 
+export function doctorArt() {
+  return `${svgStart}
+    <rect x="48" y="16" width="64" height="12" fill="#2b1b17"/>
+    <rect x="48" y="28" width="64" height="16" fill="#2b1b17"/>
+    <rect x="48" y="36" width="64" height="48" fill="#f2b8a0"/>
+    <rect x="56" y="52" width="8" height="8" fill="#17233f"/>
+    <rect x="96" y="52" width="8" height="8" fill="#17233f"/>
+    <rect x="70" y="82" width="20" height="4" fill="#7a2d4d"/>
+    <rect x="40" y="88" width="80" height="52" fill="#f7f3e8"/>
+    <rect x="72" y="88" width="16" height="52" fill="#65d8ff"/>
+    <rect x="32" y="92" width="16" height="40" fill="#f2b8a0"/>
+    <rect x="112" y="92" width="16" height="40" fill="#f2b8a0"/>
+    <rect x="48" y="132" width="20" height="20" fill="#17233f"/>
+    <rect x="92" y="132" width="20" height="20" fill="#17233f"/>
+    <rect x="104" y="100" width="8" height="24" fill="#17233f"/>
+    <rect x="96" y="120" width="24" height="8" fill="#17233f"/>
+    <rect x="96" y="120" width="8" height="16" fill="#65d8ff"/>
+  </svg>`;
+}
+
 export function microscopeArt() {
   return `${svgStart}
     <rect x="36" y="136" width="88" height="16" fill="#17233f"/>
