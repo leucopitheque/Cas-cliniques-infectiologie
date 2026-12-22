@@ -2,18 +2,20 @@
 
 Application web pédagogique et interactive pour travailler des cas cliniques en infectiologie. Le premier cas propose une cystite chez une jeune femme de 30 ans, avec choix des examens, diagnostic, prescription et évolution du patient.
 
-## Lancer l’application
+## Lancer le jeu
 
-Aucune dépendance externe n’est nécessaire. Node.js 22 ou plus récent est recommandé.
+Ouvrez simplement le fichier `index.html` dans votre navigateur, par double-clic. Aucun Node.js, serveur ou installation n’est nécessaire : le CSS et le JavaScript sont inclus dans ce fichier.
+
+Le fichier `index.html` est généré à partir des sources. Pour les développeurs, après une modification, le régénérer avec :
 
 ```bash
-npm start
+npm run build
 ```
-
-Ouvrir [http://127.0.0.1:8080](http://127.0.0.1:8080). Le serveur écoute uniquement en local.
 
 ## Structure
 
+- `index.html` : version autonome du jeu, à ouvrir directement.
+- `index.template.html` et `build.mjs` : génération du fichier autonome.
 - `cases/` : un module JavaScript par cas clinique et le registre `index.js`.
 - `data/diagnostics.js` : catalogue des méthodes diagnostiques.
 - `data/medications.js` : pharmacopée en DCI, classée par classe pharmacologique et classe chimique.
@@ -24,7 +26,7 @@ Ouvrir [http://127.0.0.1:8080](http://127.0.0.1:8080). Le serveur écoute unique
 
 ## Ajouter un cas
 
-Créer un module dans `cases/`, suivre le modèle de `cases/README.md`, puis l’enregistrer dans `cases/index.js`. L’interface et le moteur sont partagés : aucun changement de code n’est nécessaire pour un cas complet.
+Créer un module dans `cases/`, suivre le modèle de `cases/README.md`, puis l’enregistrer dans `cases/index.js`. L’interface et le moteur sont partagés : aucun changement de code n’est nécessaire pour un cas complet. Régénérer ensuite `index.html` avec `npm run build`.
 
 ## Tests
 

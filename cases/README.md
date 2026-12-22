@@ -57,4 +57,4 @@ import { monCas } from './mon-cas.js';
 export const cases = [cystitisCase, monCas];
 ```
 
-L’interface, le moteur et la pharmacie sont partagés par tous les cas. Aucun changement de code n’est nécessaire pour ajouter un cas complet.
+L’interface, le moteur et la pharmacie sont partagés par tous les cas. Aucun changement de code n’est nécessaire pour ajouter un cas complet. Après l’ajout, régénérer le fichier autonome avec `npm run build`.

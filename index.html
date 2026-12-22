@@ -5,10 +5,1438 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="description" content="Jeu pédagogique interactif de cas cliniques en infectiologie.">
     <title>Labo Infectio — Cas cliniques</title>
-    <link rel="stylesheet" href="/src/styles.css">
+    <style>
+:root {
+  color-scheme: dark;
+  --bg: #080d1f;
+  --panel: #111a35;
+  --panel-light: #1d2a4d;
+  --ink: #f7f3e8;
+  --muted: #a8b3cf;
+  --cyan: #65d8ff;
+  --green: #65ff9a;
+  --pink: #ff5ca8;
+  --purple: #8d6bff;
+  --yellow: #ffd166;
+  --danger: #ff6b6b;
+  --border: #34466f;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-width: 320px;
+  background:
+    linear-gradient(rgba(101, 216, 255, 0.025) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(101, 216, 255, 0.025) 1px, transparent 1px),
+    var(--bg);
+  background-size: 16px 16px;
+  color: var(--ink);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+button,
+input,
+select {
+  font: inherit;
+}
+
+button {
+  border: 3px solid var(--ink);
+  border-radius: 0;
+  background: var(--panel-light);
+  color: var(--ink);
+  padding: 10px 14px;
+  cursor: pointer;
+  box-shadow: 4px 4px 0 #000;
+}
+
+button:hover:not(:disabled),
+button:focus-visible {
+  border-color: var(--cyan);
+  color: var(--cyan);
+  outline: none;
+  transform: translate(-1px, -1px);
+  box-shadow: 5px 5px 0 #000;
+}
+
+button:active:not(:disabled) {
+  transform: translate(3px, 3px);
+  box-shadow: 1px 1px 0 #000;
+}
+
+button:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+  box-shadow: none;
+}
+
+button.primary {
+  background: var(--green);
+  border-color: var(--green);
+  color: #071a12;
+  font-weight: 900;
+}
+
+button.primary:hover:not(:disabled) {
+  color: #071a12;
+  border-color: var(--ink);
+}
+
+.topbar {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  padding: 16px 24px;
+  border-bottom: 4px solid var(--cyan);
+  background: #0d1530;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--green);
+  font-size: 1.25rem;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+}
+
+.brand-cross {
+  display: grid;
+  width: 32px;
+  height: 32px;
+  place-items: center;
+  background: var(--pink);
+  color: #fff;
+  font-size: 1.5rem;
+}
+
+.case-picker {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-left: auto;
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
+select,
+input {
+  border: 3px solid var(--border);
+  border-radius: 0;
+  background: #0b1228;
+  color: var(--ink);
+  padding: 9px 10px;
+}
+
+select:focus,
+input:focus {
+  border-color: var(--cyan);
+  outline: none;
+}
+
+.steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 12px 24px;
+  border-bottom: 2px solid var(--border);
+  background: #0a1128;
+}
+
+.step {
+  padding: 6px 10px;
+  border: 2px solid var(--border);
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+
+.step.active {
+  border-color: var(--yellow);
+  color: var(--yellow);
+}
+
+.step.complete {
+  border-color: var(--green);
+  color: var(--green);
+}
+
+.layout {
+  display: grid;
+  grid-template-columns: 240px minmax(0, 1fr) 310px;
+  gap: 20px;
+  max-width: 1600px;
+  margin: 0 auto;
+  padding: 24px;
+}
+
+.panel {
+  border: 4px solid var(--border);
+  background: rgba(17, 26, 53, 0.96);
+  box-shadow: 8px 8px 0 #000;
+}
+
+.panel-heading,
+.pharmacy-heading {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  border-bottom: 3px solid var(--border);
+}
+
+.panel h2,
+.panel h3,
+.phase-card h2 {
+  margin: 0 0 10px;
+}
+
+.panel-heading h2,
+.pharmacy-heading h2 {
+  margin: 0;
+  font-size: 0.95rem;
+}
+
+.pixel-dot {
+  width: 14px;
+  height: 14px;
+  background: var(--pink);
+  box-shadow: 4px 4px 0 #000;
+}
+
+.patient-panel {
+  align-self: start;
+  text-align: center;
+}
+
+.patient-art,
+.cabinet-art {
+  width: 160px;
+  max-width: 100%;
+  margin: 12px auto;
+}
+
+.patient-art svg,
+.cabinet-art svg,
+.station svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  image-rendering: pixelated;
+}
+
+.patient-panel h3 {
+  color: var(--cyan);
+}
+
+.muted {
+  color: var(--muted);
+  font-size: 0.78rem;
+}
+
+.symptoms {
+  margin: 16px 12px;
+  padding: 0;
+  list-style: none;
+  text-align: left;
+}
+
+.symptoms li {
+  margin: 6px 0;
+  padding: 6px;
+  border-left: 4px solid var(--pink);
+  background: #0b1228;
+  font-size: 0.75rem;
+}
+
+.status-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 12px;
+  border-top: 2px solid var(--border);
+  font-size: 0.75rem;
+}
+
+.badge {
+  display: inline-block;
+  padding: 3px 6px;
+  border: 2px solid var(--border);
+  color: var(--muted);
+  font-size: 0.65rem;
+  font-style: normal;
+  white-space: nowrap;
+}
+
+.badge.ameliore,
+.badge.sensitive {
+  border-color: var(--green);
+  color: var(--green);
+}
+
+.badge.aggrave,
+.badge.resistant {
+  border-color: var(--danger);
+  color: var(--danger);
+}
+
+.badge.stable {
+  border-color: var(--yellow);
+  color: var(--yellow);
+}
+
+.badge-pink {
+  border-color: var(--pink);
+  color: var(--pink);
+}
+
+.lab-panel {
+  min-width: 0;
+  padding: 16px;
+}
+
+.dialogue {
+  position: relative;
+  min-height: 92px;
+  margin-bottom: 16px;
+  padding: 24px 16px 16px;
+  border: 4px solid var(--ink);
+  background: #070c1c;
+  box-shadow: 6px 6px 0 var(--purple);
+}
+
+.dialogue::after {
+  content: '';
+  position: absolute;
+  bottom: -16px;
+  left: 40px;
+  width: 20px;
+  height: 16px;
+  background: var(--ink);
+  clip-path: polygon(0 0, 100% 0, 0 100%);
+}
+
+.dialogue-name {
+  position: absolute;
+  top: -14px;
+  left: 12px;
+  padding: 4px 8px;
+  background: var(--pink);
+  color: #fff;
+  font-size: 0.7rem;
+  font-weight: 900;
+}
+
+.dialogue p {
+  margin: 0;
+  line-height: 1.55;
+}
+
+.stations {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  margin: 24px 0;
+}
+
+.station {
+  padding: 8px;
+  border: 3px solid var(--border);
+  background: #0b1228;
+  text-align: center;
+}
+
+.station span {
+  display: block;
+  margin-top: 6px;
+  color: var(--muted);
+  font-size: 0.7rem;
+}
+
+.phase-card {
+  padding: 18px;
+  border: 3px dashed var(--border);
+  background: #0b1228;
+}
+
+.phase-card p {
+  line-height: 1.5;
+}
+
+.prescription {
+  color: var(--green);
+  font-size: 1.5rem;
+  font-weight: 900;
+}
+
+.diagnostic-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.scroll-window {
+  min-width: 0;
+  padding: 12px;
+  border: 3px solid var(--cyan);
+  background: #070c1c;
+}
+
+.scroll-window h3 {
+  margin: 0 0 10px;
+  color: var(--cyan);
+  font-size: 0.85rem;
+}
+
+.scroll-list {
+  overflow-y: auto;
+  scrollbar-color: var(--pink) #070c1c;
+  scrollbar-width: thin;
+}
+
+.scroll-list::-webkit-scrollbar {
+  width: 10px;
+}
+
+.scroll-list::-webkit-scrollbar-track {
+  background: #070c1c;
+}
+
+.scroll-list::-webkit-scrollbar-thumb {
+  background: var(--pink);
+}
+
+.diagnostic-list,
+.results-list {
+  max-height: 300px;
+}
+
+.diagnosis-list {
+  max-height: 180px;
+  margin-bottom: 12px;
+}
+
+.medication-list {
+  max-height: 520px;
+  padding-right: 4px;
+}
+
+.choice {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 8px 0;
+  padding: 10px;
+  text-align: left;
+  box-shadow: 3px 3px 0 #000;
+}
+
+.choice strong,
+.choice small {
+  display: block;
+}
+
+.choice small {
+  margin-top: 4px;
+  color: var(--muted);
+  font-size: 0.65rem;
+}
+
+.choice em {
+  color: var(--yellow);
+  font-size: 0.65rem;
+  font-style: normal;
+  text-align: right;
+}
+
+.choice.done {
+  border-color: var(--green);
+}
+
+.choice.selected {
+  border-color: var(--yellow);
+  background: #2b2740;
+}
+
+.diagnosis-choice {
+  justify-content: flex-start;
+}
+
+.radio-pixel {
+  flex: 0 0 auto;
+  width: 14px;
+  height: 14px;
+  border: 3px solid var(--muted);
+}
+
+.selected .radio-pixel {
+  border-color: var(--yellow);
+  background: var(--yellow);
+  box-shadow: inset 0 0 0 3px #2b2740;
+}
+
+.result {
+  margin: 8px 0;
+  padding: 10px;
+  border-left: 5px solid var(--border);
+  background: var(--panel);
+}
+
+.result.helpful {
+  border-left-color: var(--green);
+}
+
+.result.not-helpful {
+  border-left-color: var(--yellow);
+}
+
+.result p {
+  margin: 8px 0 0;
+  color: var(--muted);
+  font-size: 0.75rem;
+  line-height: 1.45;
+}
+
+.result-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.empty {
+  padding: 12px;
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+
+.pharmacy-panel {
+  align-self: start;
+  padding-bottom: 12px;
+}
+
+.cabinet-art {
+  flex: 0 0 72px;
+  width: 72px;
+  margin: 0;
+}
+
+.field {
+  display: block;
+  margin: 12px;
+}
+
+.field span {
+  display: block;
+  margin-bottom: 6px;
+  color: var(--muted);
+  font-size: 0.7rem;
+}
+
+.field input,
+.field select {
+  width: 100%;
+}
+
+.pharmacy-help {
+  margin: 12px;
+  line-height: 1.4;
+}
+
+.medication-choice {
+  align-items: flex-start;
+}
+
+.badges {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+}
+
+.outcome.ameliore {
+  border-color: var(--green);
+}
+
+.outcome.aggrave {
+  border-color: var(--danger);
+}
+
+.outcome.stable {
+  border-color: var(--yellow);
+}
+
+details {
+  margin: 14px 0;
+  padding: 10px;
+  border: 2px solid var(--border);
+}
+
+summary {
+  color: var(--yellow);
+  cursor: pointer;
+}
+
+.button-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+footer {
+  padding: 20px;
+  color: var(--muted);
+  font-size: 0.7rem;
+  text-align: center;
+}
+
+@media (max-width: 1200px) {
+  .layout {
+    grid-template-columns: 220px minmax(0, 1fr);
+  }
+
+  .pharmacy-panel {
+    grid-column: 1 / -1;
+  }
+
+  .medication-list {
+    max-height: 360px;
+  }
+}
+
+@media (max-width: 800px) {
+  .topbar,
+  .case-picker {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .topbar {
+    gap: 12px;
+  }
+
+  .case-picker {
+    margin-left: 0;
+  }
+
+  .layout,
+  .diagnostic-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .layout {
+    padding: 12px;
+  }
+
+  .stations {
+    grid-template-columns: 1fr;
+  }
+
+  .station {
+    display: grid;
+    grid-template-columns: 80px 1fr;
+    align-items: center;
+    text-align: left;
+  }
+}
+
+    </style>
   </head>
   <body>
     <div id="app"></div>
-    <script type="module" src="/src/main.js"></script>
+    <script>
+const cystitisCase = {
+  id: 'cystite-jeune-femme',
+  number: 1,
+  title: 'Cystite d’une jeune femme',
+  level: 'Débutant',
+  duration: '10 minutes',
+  introduction: 'Léa, 30 ans, consulte pour des brûlures urinaires depuis deux jours. Elle n’a ni fièvre ni douleur lombaire.',
+  patient: {
+    name: 'Léa',
+    age: 30,
+    sex: 'female',
+    presentation: 'Brûlures en fin de miction, envies fréquentes d’uriner et gêne pelvienne. Pas de fièvre.',
+    symptoms: [
+      'Brûlures urinaires',
+      'Pollakiurie',
+      'Gêne pelvienne',
+      'Pas de fièvre'
+    ]
+  },
+  diagnosis: {
+    correctId: 'cystite-e-coli',
+    choices: [
+      { id: 'cystite-e-coli', label: 'Cystite à Escherichia coli' },
+      { id: 'pyelonephrite', label: 'Pyélonéphrite aiguë' },
+      { id: 'uretrite-chlamydia', label: 'Urétrite à Chlamydia' },
+      { id: 'candidose', label: 'Candidose vulvovaginale' },
+      { id: 'lithiase', label: 'Lithiase urinaire' }
+    ]
+  },
+  diagnostics: {
+    'trod-urinaire': {
+      result: 'Négatif. Ce test ne confirme pas une infection urinaire.',
+      helpful: false
+    },
+    ecbu: {
+      result: 'Leucocyturie importante, nitrites positifs et E. coli à 10⁵ UFC/ml. L’infection urinaire bactérienne est confirmée.',
+      helpful: true,
+      reveals: ['bacterie']
+    },
+    antibiogramme: {
+      result: 'E. coli résistante à la fosfomycine. Sensible à la nitrofurantoïne, au pivmécillinam et à la ciprofloxacine.',
+      helpful: true,
+      reveals: ['resistance']
+    },
+    culture: {
+      result: 'Culture positive à E. coli. L’identification bactérienne est confirmée.',
+      helpful: true,
+      reveals: ['bacterie']
+    },
+    'observation-directe': {
+      result: 'Examen peu contributif sur une urine non colorée.',
+      helpful: false
+    },
+    pcr: {
+      result: 'Négatif pour les virus recherchés. La PCR ne répond pas à la question bactérienne.',
+      helpful: false
+    },
+    serologie: {
+      result: 'Négative. Elle n’aide pas à diagnostiquer cette cystite.',
+      helpful: false
+    },
+    'ziehl-neelsen': {
+      result: 'Négatif. Aucun bacille acido-alcoolo-résistant n’est mis en évidence.',
+      helpful: false
+    }
+  },
+  firstLineMedicationId: 'fosfomycine',
+  susceptibility: {
+    fosfomycine: 'resistant',
+    nitrofurantoine: 'sensitive',
+    pivmecillinam: 'sensitive',
+    ciprofloxacine: 'sensitive',
+    amoxicilline: 'resistant',
+    cefaleaxine: 'resistant'
+  },
+  evolution: {
+    delayDays: 3,
+    improved: 'Après 3 jours, les brûlures disparaissent et Léa se sent mieux. Le bon diagnostic et le bon antibiotique ont été choisis.',
+    aggravated: 'Après 3 jours, les symptômes persistent ou s’aggravent. Le choix diagnostique ou antibiotique n’était pas adapté.',
+    stable: 'Après 3 jours, l’état de Léa ne s’améliore pas. Le traitement choisi ne cible pas efficacement l’infection.'
+  },
+  debrief: 'Pour une cystite simple, l’ECBU peut confirmer la bactérie et l’antibiogramme guide le choix antibiotique. La fosfomycine est un traitement empirique de première intention, mais une bactérie résistante ne répond pas. Dans ce cas, il faut reprendre l’ECBU et l’antibiogramme pour choisir une molécule active.'
+};
+
+
+
+const cases = [cystitisCase];
+
+function getCase(id) {
+  return cases.find((clinicalCase) => clinicalCase.id === id);
+}
+
+
+const diagnostics = [
+  {
+    id: 'trod-urinaire',
+    name: 'TROD urinaire',
+    family: 'Détection antigénique',
+    description: 'Test rapide d’orientation diagnostique sur urine.',
+    icon: 'trod'
+  },
+  {
+    id: 'ecbu',
+    name: 'ECBU',
+    family: 'Cytobactériologie',
+    description: 'Examen cytobactériologique des urines.',
+    icon: 'microscope'
+  },
+  {
+    id: 'antibiogramme',
+    name: 'Antibiogramme',
+    family: 'Sensibilité aux antibiotiques',
+    description: 'Mesure la sensibilité d’une bactérie identifiée.',
+    icon: 'disk',
+    requiresAny: ['ecbu', 'culture']
+  },
+  {
+    id: 'culture',
+    name: 'Culture',
+    family: 'Culture microbiologique',
+    description: 'Isolation et identification d’un micro-organisme.',
+    icon: 'culture'
+  },
+  {
+    id: 'observation-directe',
+    name: 'Observation directe',
+    family: 'Microscopie',
+    description: 'Examen direct à frais ou après coloration.',
+    icon: 'microscope'
+  },
+  {
+    id: 'pcr',
+    name: 'PCR',
+    family: 'Biologie moléculaire',
+    description: 'Détection d’un acide nucléique ciblé.',
+    icon: 'pcr'
+  },
+  {
+    id: 'serologie',
+    name: 'Sérologie',
+    family: 'Immunologie',
+    description: 'Recherche d’anticorps dans le sérum.',
+    icon: 'serum'
+  },
+  {
+    id: 'ziehl-neelsen',
+    name: 'Ziehl-Neelsen',
+    family: 'Coloration',
+    description: 'Recherche de bacilles acido-alcoolo-résistants.',
+    icon: 'microscope'
+  }
+];
+
+function getDiagnostic(id) {
+  return diagnostics.find((diagnostic) => diagnostic.id === id);
+}
+
+
+const medications = [
+  { id: 'fosfomycine', dci: 'Fosfomycine', pharmacologicalClass: 'Antibactérien', chemicalClass: 'Fosfomycines' },
+  { id: 'nitrofurantoine', dci: 'Nitrofurantoïne', pharmacologicalClass: 'Antibactérien', chemicalClass: 'Nitrofuranes' },
+  { id: 'pivmecillinam', dci: 'Pivmécillinam', pharmacologicalClass: 'Antibactérien', chemicalClass: 'Amidinopenicillaniques' },
+  { id: 'amoxicilline', dci: 'Amoxicilline', pharmacologicalClass: 'Antibactérien', chemicalClass: 'Pénicillines' },
+  { id: 'cefaleaxine', dci: 'Céfaleaxine', pharmacologicalClass: 'Antibactérien', chemicalClass: 'Céphalosporines' },
+  { id: 'cefixime', dci: 'Cefixime', pharmacologicalClass: 'Antibactérien', chemicalClass: 'Céphalosporines' },
+  { id: 'ciprofloxacine', dci: 'Ciprofloxacine', pharmacologicalClass: 'Antibactérien', chemicalClass: 'Fluoroquinolones' },
+  { id: 'levofloxacine', dci: 'Lévofloxacine', pharmacologicalClass: 'Antibactérien', chemicalClass: 'Fluoroquinolones' },
+  { id: 'trimethoprime', dci: 'Triméthoprime', pharmacologicalClass: 'Antibactérien', chemicalClass: 'Diaminopyrimidines' },
+  { id: 'doxycycline', dci: 'Doxycycline', pharmacologicalClass: 'Antibactérien', chemicalClass: 'Tétracyclines' },
+  { id: 'azithromycine', dci: 'Azithromycine', pharmacologicalClass: 'Antibactérien', chemicalClass: 'Macrolides' },
+  { id: 'metronidazole', dci: 'Métronidazole', pharmacologicalClass: 'Antibactérien et antiparasitaire', chemicalClass: 'Nitroimidazoles' },
+  { id: 'vancomycine', dci: 'Vancomycine', pharmacologicalClass: 'Antibactérien', chemicalClass: 'Glycopeptides' },
+  { id: 'gentamycine', dci: 'Gentamycine', pharmacologicalClass: 'Antibactérien', chemicalClass: 'Aminosides' },
+  { id: 'fluconazole', dci: 'Fluconazole', pharmacologicalClass: 'Antifongique', chemicalClass: 'Azolés' },
+  { id: 'itraconazole', dci: 'Itraconazole', pharmacologicalClass: 'Antifongique', chemicalClass: 'Azolés' },
+  { id: 'amphotericine-b', dci: 'Amphotéricine B', pharmacologicalClass: 'Antifongique', chemicalClass: 'Polyènes' },
+  { id: 'aciclovir', dci: 'Aciclovir', pharmacologicalClass: 'Antiviral', chemicalClass: 'Nucléosides' },
+  { id: 'oseltamivir', dci: 'Oseltamivir', pharmacologicalClass: 'Antiviral', chemicalClass: 'Inhibiteurs de neuraminidase' },
+  { id: 'tenofovir', dci: 'Ténofovir', pharmacologicalClass: 'Antiviral', chemicalClass: 'Nucléotides' },
+  { id: 'sofosbuvir', dci: 'Sofosbuvir', pharmacologicalClass: 'Antiviral', chemicalClass: 'Inhibiteurs de polymérase' },
+  { id: 'albendazole', dci: 'Albendazole', pharmacologicalClass: 'Antiparasitaire', chemicalClass: 'Benzimidazoles' },
+  { id: 'ivermectine', dci: 'Ivermectine', pharmacologicalClass: 'Antiparasitaire', chemicalClass: 'Avermectines' },
+  { id: 'praziquantel', dci: 'Praziquantel', pharmacologicalClass: 'Antiparasitaire', chemicalClass: 'Pyrazinoisoquinolines' },
+  { id: 'chloroquine', dci: 'Chloroquine', pharmacologicalClass: 'Antiparasitaire', chemicalClass: '4-aminoquinolines' },
+  { id: 'paracetamol', dci: 'Paracétamol', pharmacologicalClass: 'Antalgique', chemicalClass: 'Anilides' },
+  { id: 'ibuprofene', dci: 'Ibuprofène', pharmacologicalClass: 'Anti-inflammatoire', chemicalClass: 'AINS propioniques' },
+  { id: 'aspirine', dci: 'Aspirine', pharmacologicalClass: 'Anti-inflammatoire', chemicalClass: 'Salicylés' },
+  { id: 'omeprazole', dci: 'Oméprazole', pharmacologicalClass: 'Anti-ulcéreux', chemicalClass: 'Inhibiteurs de la pompe à protons' },
+  { id: 'amlodipine', dci: 'Amlodipine', pharmacologicalClass: 'Antihypertenseur', chemicalClass: 'Inhibiteurs calciques' },
+  { id: 'losartan', dci: 'Losartan', pharmacologicalClass: 'Antihypertenseur', chemicalClass: 'Sartans' },
+  { id: 'atorvastatine', dci: 'Atorvastatine', pharmacologicalClass: 'Hypolipidémiant', chemicalClass: 'Statines' },
+  { id: 'metformine', dci: 'Metformine', pharmacologicalClass: 'Antidiabétique', chemicalClass: 'Biguanides' },
+  { id: 'insuline-humaine', dci: 'Insuline humaine', pharmacologicalClass: 'Antidiabétique', chemicalClass: 'Insulines' },
+  { id: 'salbutamol', dci: 'Salbutamol', pharmacologicalClass: 'Bronchodilatateur', chemicalClass: 'Bêta-2 mimétiques' },
+  { id: 'prednisone', dci: 'Prednisone', pharmacologicalClass: 'Anti-inflammatoire', chemicalClass: 'Corticoïdes' },
+  { id: 'sertraline', dci: 'Sertraline', pharmacologicalClass: 'Antidépresseur', chemicalClass: 'ISRS' },
+  { id: 'levothyroxine', dci: 'Lévothyroxine', pharmacologicalClass: 'Hormone thyroïdienne', chemicalClass: 'Hormones thyroïdiennes' },
+  { id: 'furosemide', dci: 'Furosémide', pharmacologicalClass: 'Diurétique', chemicalClass: 'Diurétiques de l’anse' },
+  { id: 'spironolactone', dci: 'Spironolactone', pharmacologicalClass: 'Diurétique', chemicalClass: 'Antialdostérones' },
+  { id: 'heparine', dci: 'Héparine', pharmacologicalClass: 'Anticoagulant', chemicalClass: 'Héparines' },
+  { id: 'warfarine', dci: 'Warfarine', pharmacologicalClass: 'Anticoagulant', chemicalClass: 'Antivitamines K' }
+];
+
+function getMedication(id) {
+  return medications.find((medication) => medication.id === id);
+}
+
+function getMedicationClasses() {
+  return [...new Set(medications.map((medication) => medication.pharmacologicalClass))].sort();
+}
+
+
+function createInitialState(testCase) {
+  return {
+    caseId: testCase.id,
+    phase: 'presentation',
+    results: [],
+    diagnosisId: null,
+    treatmentId: null,
+    patientStatus: 'stable',
+    day: 0,
+    history: [],
+    message: testCase.introduction
+  };
+}
+
+function beginDiagnostics(state) {
+  return {
+    ...state,
+    phase: 'diagnostics',
+    message: 'À vous de jouer : choisissez les examens utiles, puis validez votre diagnostic.'
+  };
+}
+
+function hasResult(state, testId) {
+  return state.results.some((result) => result.testId === testId);
+}
+
+function performDiagnostic(state, testCase, diagnostic) {
+  if (state.phase !== 'diagnostics') {
+    return { ...state, message: 'Les examens sont disponibles pendant la phase de diagnostic.' };
+  }
+  if (hasResult(state, diagnostic.id)) {
+    return { ...state, message: `${diagnostic.name} a déjà été réalisé.` };
+  }
+  const prerequisites = diagnostic.requiresAny || [];
+  const prerequisiteMet = prerequisites.length === 0 || prerequisites.some((requiredTest) => hasResult(state, requiredTest));
+  if (!prerequisiteMet) {
+    return { ...state, message: `Cet examen nécessite d’abord : ${prerequisites.join(' ou ')}.` };
+  }
+  const outcome = testCase.diagnostics[diagnostic.id];
+  if (!outcome) {
+    return { ...state, message: `Le résultat de ${diagnostic.name} n’est pas défini pour ce cas.` };
+  }
+  const result = {
+    testId: diagnostic.id,
+    name: diagnostic.name,
+    result: outcome.result,
+    helpful: outcome.helpful,
+    reveals: outcome.reveals || []
+  };
+  return {
+    ...state,
+    results: [...state.results, result],
+    message: `${diagnostic.name} : ${outcome.result}`
+  };
+}
+
+function setDiagnosis(state, testCase, diagnosisId) {
+  const choice = testCase.diagnosis.choices.find((item) => item.id === diagnosisId);
+  if (!choice || state.phase !== 'diagnostics') {
+    return state;
+  }
+  return {
+    ...state,
+    diagnosisId,
+    message: `Diagnostic sélectionné : ${choice.label}. Vous pouvez le valider ou continuer les examens.`
+  };
+}
+
+function confirmDiagnosis(state, testCase) {
+  if (state.phase !== 'diagnostics' || !state.diagnosisId) {
+    return { ...state, message: 'Sélectionnez d’abord un diagnostic.' };
+  }
+  const choice = testCase.diagnosis.choices.find((item) => item.id === state.diagnosisId);
+  return {
+    ...state,
+    phase: 'treatment',
+    message: `Diagnostic validé : ${choice.label}. Ouvrez l’armoire à pharmacie et choisissez la molécule en DCI.`
+  };
+}
+
+function selectTreatment(state, testCase, medication) {
+  if (state.phase !== 'treatment') {
+    return { ...state, message: 'Validez d’abord le diagnostic avant de choisir un traitement.' };
+  }
+  return {
+    ...state,
+    treatmentId: medication.id,
+    phase: 'evolution',
+    message: `${medication.dci} a été prescrit. Avancez de ${testCase.evolution.delayDays} jours pour observer l’évolution.`
+  };
+}
+
+function evaluateOutcome(state, testCase) {
+  const diagnosisCorrect = state.diagnosisId === testCase.diagnosis.correctId;
+  const susceptibility = testCase.susceptibility[state.treatmentId] || 'unknown';
+  if (!diagnosisCorrect) {
+    return {
+      status: 'aggrave',
+      susceptibility,
+      diagnosisCorrect,
+      text: testCase.evolution.aggravated
+    };
+  }
+  if (susceptibility === 'sensitive') {
+    return {
+      status: 'ameliore',
+      susceptibility,
+      diagnosisCorrect,
+      text: testCase.evolution.improved
+    };
+  }
+  if (susceptibility === 'resistant') {
+    return {
+      status: 'aggrave',
+      susceptibility,
+      diagnosisCorrect,
+      text: testCase.evolution.aggravated
+    };
+  }
+  return {
+    status: 'stable',
+    susceptibility,
+    diagnosisCorrect,
+    text: testCase.evolution.stable
+  };
+}
+
+function advanceTime(state, testCase) {
+  if (state.phase !== 'evolution') {
+    return state;
+  }
+  const outcome = evaluateOutcome(state, testCase);
+  const day = state.day + testCase.evolution.delayDays;
+  return {
+    ...state,
+    phase: 'outcome',
+    day,
+    patientStatus: outcome.status,
+    history: [...state.history, { day, treatmentId: state.treatmentId, ...outcome }],
+    message: outcome.text
+  };
+}
+
+function returnToLaboratory(state) {
+  if (state.phase !== 'outcome' || state.patientStatus === 'ameliore') {
+    return state;
+  }
+  return {
+    ...state,
+    phase: 'diagnostics',
+    diagnosisId: null,
+    treatmentId: null,
+    message: 'Retour au laboratoire. Réalisez les examens manquants, puis reprenez le diagnostic et le traitement.'
+  };
+}
+
+
+const svgStart = '<svg viewBox="0 0 160 160" shape-rendering="crispEdges" role="img" aria-hidden="true">';
+
+function patientArt(mood = 'stable') {
+  const mouth = mood === 'ameliore'
+    ? '<rect x="70" y="82" width="20" height="4" fill="#7a2d4d"/><rect x="74" y="86" width="12" height="4" fill="#7a2d4d"/>'
+    : mood === 'aggrave'
+      ? '<rect x="70" y="88" width="20" height="4" fill="#7a2d4d"/><rect x="74" y="84" width="12" height="4" fill="#7a2d4d"/>'
+      : '<rect x="70" y="86" width="20" height="4" fill="#7a2d4d"/>';
+  const sweat = mood === 'aggrave'
+    ? '<rect x="112" y="52" width="8" height="12" fill="#65d8ff"/><rect x="116" y="64" width="4" height="4" fill="#65d8ff"/>'
+    : '';
+  return `${svgStart}
+    <rect x="48" y="16" width="64" height="12" fill="#3b2314"/>
+    <rect x="40" y="28" width="80" height="52" fill="#3b2314"/>
+    <rect x="32" y="48" width="16" height="64" fill="#3b2314"/>
+    <rect x="112" y="48" width="16" height="64" fill="#3b2314"/>
+    <rect x="48" y="36" width="64" height="48" fill="#f2b8a0"/>
+    <rect x="52" y="28" width="56" height="12" fill="#5a3526"/>
+    <rect x="56" y="52" width="8" height="8" fill="#17233f"/>
+    <rect x="96" y="52" width="8" height="8" fill="#17233f"/>
+    <rect x="60" y="44" width="12" height="4" fill="#5a3526"/>
+    <rect x="88" y="44" width="12" height="4" fill="#5a3526"/>
+    ${mouth}
+    ${sweat}
+    <rect x="48" y="88" width="64" height="44" fill="#ff5ca8"/>
+    <rect x="32" y="92" width="16" height="40" fill="#f2b8a0"/>
+    <rect x="112" y="92" width="16" height="40" fill="#f2b8a0"/>
+    <rect x="56" y="132" width="20" height="20" fill="#17233f"/>
+    <rect x="84" y="132" width="20" height="20" fill="#17233f"/>
+    <rect x="48" y="148" width="32" height="8" fill="#0b1026"/>
+    <rect x="80" y="148" width="32" height="8" fill="#0b1026"/>
+  </svg>`;
+}
+
+function microscopeArt() {
+  return `${svgStart}
+    <rect x="36" y="136" width="88" height="16" fill="#17233f"/>
+    <rect x="48" y="120" width="64" height="16" fill="#65d8ff"/>
+    <rect x="92" y="48" width="16" height="80" fill="#8d6bff"/>
+    <rect x="76" y="32" width="48" height="16" fill="#8d6bff"/>
+    <rect x="68" y="48" width="16" height="40" fill="#b7a5ff"/>
+    <rect x="60" y="80" width="32" height="12" fill="#ff5ca8"/>
+    <rect x="52" y="104" width="48" height="8" fill="#f7f3e8"/>
+    <rect x="72" y="92" width="8" height="12" fill="#65d8ff"/>
+    <rect x="24" y="112" width="24" height="8" fill="#f7f3e8"/>
+  </svg>`;
+}
+
+function pcrArt() {
+  return `${svgStart}
+    <rect x="24" y="48" width="112" height="80" fill="#17233f"/>
+    <rect x="32" y="56" width="96" height="64" fill="#2d3b67"/>
+    <rect x="44" y="68" width="48" height="24" fill="#65ff9a"/>
+    <rect x="52" y="76" width="32" height="4" fill="#17233f"/>
+    <rect x="52" y="84" width="20" height="4" fill="#17233f"/>
+    <rect x="104" y="68" width="16" height="16" fill="#ff5ca8"/>
+    <rect x="104" y="92" width="16" height="16" fill="#65d8ff"/>
+    <rect x="40" y="128" width="16" height="20" fill="#f7f3e8"/>
+    <rect x="64" y="128" width="16" height="20" fill="#f7f3e8"/>
+    <rect x="88" y="128" width="16" height="20" fill="#f7f3e8"/>
+    <rect x="44" y="136" width="8" height="12" fill="#ff5ca8"/>
+    <rect x="68" y="136" width="8" height="12" fill="#65d8ff"/>
+    <rect x="92" y="136" width="8" height="12" fill="#8d6bff"/>
+  </svg>`;
+}
+
+function medicineBoxArt() {
+  return `${svgStart}
+    <rect x="32" y="48" width="96" height="88" fill="#f7f3e8"/>
+    <rect x="32" y="48" width="96" height="16" fill="#ff5ca8"/>
+    <rect x="72" y="76" width="16" height="48" fill="#ff5ca8"/>
+    <rect x="56" y="92" width="48" height="16" fill="#ff5ca8"/>
+    <rect x="40" y="136" width="24" height="12" fill="#65d8ff"/>
+    <rect x="72" y="136" width="24" height="12" fill="#8d6bff"/>
+    <rect x="104" y="136" width="24" height="12" fill="#65ff9a"/>
+  </svg>`;
+}
+
+function cabinetArt() {
+  return `${svgStart}
+    <rect x="24" y="16" width="112" height="128" fill="#17233f"/>
+    <rect x="32" y="24" width="96" height="112" fill="#2d3b67"/>
+    <rect x="40" y="32" width="80" height="24" fill="#65d8ff"/>
+    <rect x="40" y="64" width="80" height="24" fill="#ff5ca8"/>
+    <rect x="40" y="96" width="80" height="24" fill="#65ff9a"/>
+    <rect x="72" y="40" width="16" height="4" fill="#17233f"/>
+    <rect x="72" y="72" width="16" height="4" fill="#17233f"/>
+    <rect x="72" y="104" width="16" height="4" fill="#17233f"/>
+  </svg>`;
+}
+
+
+
+
+
+
+
+const root = document.querySelector('#app');
+let currentCase = cases[0];
+let state = createInitialState(currentCase);
+let medicationQuery = '';
+let medicationClass = 'Tous';
+
+const phaseSteps = ['Présentation', 'Diagnostic', 'Traitement', 'Évolution'];
+
+function escapeHtml(value) {
+  return String(value).replace(/[&<>"']/g, (character) => ({
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    '"': '&quot;',
+    "'": '&#039;'
+  })[character]);
+}
+
+function currentPhaseIndex() {
+  if (state.phase === 'presentation') return 0;
+  if (state.phase === 'diagnostics') return 1;
+  if (state.phase === 'treatment') return 2;
+  return 3;
+}
+
+function selectedDiagnosis() {
+  return currentCase.diagnosis.choices.find((choice) => choice.id === state.diagnosisId);
+}
+
+function selectedMedication() {
+  return getMedication(state.treatmentId);
+}
+
+function statusLabel(status) {
+  if (status === 'ameliore') return 'Amélioration';
+  if (status === 'aggrave') return 'Aggravation';
+  return 'Stable';
+}
+
+function patientPanel() {
+  return `
+    <section class="panel patient-panel">
+      <div class="panel-heading">
+        <span class="pixel-dot"></span>
+        <h2>Dossier patient</h2>
+      </div>
+      <div class="patient-art">${patientArt(state.patientStatus)}</div>
+      <h3>${escapeHtml(currentCase.patient.name)}, ${currentCase.patient.age} ans</h3>
+      <p class="muted">Cas n°${currentCase.number} · ${escapeHtml(currentCase.level)}</p>
+      <ul class="symptoms">
+        ${currentCase.patient.symptoms.map((symptom) => `<li>${escapeHtml(symptom)}</li>`).join('')}
+      </ul>
+      <div class="status-row">
+        <span class="badge ${state.patientStatus}">${statusLabel(state.patientStatus)}</span>
+        <span>Jour ${state.day}</span>
+      </div>
+    </section>`;
+}
+
+function dialogue() {
+  return `
+    <div class="dialogue" aria-live="polite">
+      <span class="dialogue-name">CONSOLE LABO</span>
+      <p>${escapeHtml(state.message)}</p>
+    </div>`;
+}
+
+function stations() {
+  return `
+    <div class="stations" aria-label="Postes du laboratoire">
+      <div class="station">${microscopeArt()}<span>Microscope</span></div>
+      <div class="station">${pcrArt()}<span>Kit PCR</span></div>
+      <div class="station">${medicineBoxArt()}<span>Boîte à médicaments</span></div>
+    </div>`;
+}
+
+function diagnosticsList() {
+  return diagnostics.map((diagnostic) => {
+    const done = hasResult(state, diagnostic.id);
+    const prerequisites = diagnostic.requiresAny || [];
+    const prerequisiteMet = prerequisites.length === 0 || prerequisites.some((requiredTest) => hasResult(state, requiredTest));
+    const disabled = state.phase !== 'diagnostics' || done || !prerequisiteMet;
+    const actionLabel = done
+      ? 'Terminé'
+      : !prerequisiteMet
+        ? `Prérequis : ${prerequisites.join(' ou ')}`
+        : 'Réaliser';
+    return `
+      <button class="choice diagnostic-choice ${done ? 'done' : ''}" data-action="run-test" data-id="${diagnostic.id}" ${disabled ? 'disabled' : ''}>
+        <span>
+          <strong>${escapeHtml(diagnostic.name)}</strong>
+          <small>${escapeHtml(diagnostic.family)}</small>
+        </span>
+        <em>${escapeHtml(actionLabel)}</em>
+      </button>`;
+  }).join('');
+}
+
+function resultsList() {
+  if (state.results.length === 0) {
+    return '<p class="empty">Aucun résultat. Choisissez un examen dans la fenêtre de gauche.</p>';
+  }
+  return state.results.map((result) => `
+    <article class="result ${result.helpful ? 'helpful' : 'not-helpful'}">
+      <div class="result-title">
+        <strong>${escapeHtml(result.name)}</strong>
+        <span class="badge ${result.helpful ? 'sensitive' : ''}">${result.helpful ? 'Contributif' : 'Peu contributif'}</span>
+      </div>
+      <p>${escapeHtml(result.result)}</p>
+    </article>`).join('');
+}
+
+function diagnosisList() {
+  return currentCase.diagnosis.choices.map((choice) => `
+    <button class="choice diagnosis-choice ${state.diagnosisId === choice.id ? 'selected' : ''}" data-action="select-diagnosis" data-id="${choice.id}" aria-pressed="${state.diagnosisId === choice.id}">
+      <span class="radio-pixel"></span>
+      <span>${escapeHtml(choice.label)}</span>
+    </button>`).join('');
+}
+
+function diagnosticsPhase() {
+  return `
+    <div class="diagnostic-grid">
+      <section class="scroll-window">
+        <h3>Fenêtre des examens</h3>
+        <div class="scroll-list diagnostic-list">${diagnosticsList()}</div>
+      </section>
+      <section class="scroll-window">
+        <h3>Carnet de résultats</h3>
+        <div class="scroll-list results-list">${resultsList()}</div>
+      </section>
+    </div>
+    <section class="scroll-window diagnosis-window">
+      <h3>Fenêtre de diagnostic</h3>
+      <div class="scroll-list diagnosis-list">${diagnosisList()}</div>
+      <button class="primary" data-action="confirm-diagnosis" ${state.diagnosisId ? '' : 'disabled'}>Valider le diagnostic</button>
+    </section>`;
+}
+
+function phaseContent() {
+  if (state.phase === 'presentation') {
+    return `
+      <section class="phase-card">
+        <span class="badge badge-pink">Cas n°${currentCase.number}</span>
+        <h2>${escapeHtml(currentCase.title)}</h2>
+        <p>${escapeHtml(currentCase.patient.presentation)}</p>
+        <p class="muted">Durée estimée : ${escapeHtml(currentCase.duration)}</p>
+        <button class="primary" data-action="begin">Entrer au laboratoire</button>
+      </section>`;
+  }
+  if (state.phase === 'diagnostics') {
+    return diagnosticsPhase();
+  }
+  if (state.phase === 'treatment') {
+    return `
+      <section class="phase-card">
+        <h2>Prescription</h2>
+        <p>Diagnostic validé : <strong>${escapeHtml(selectedDiagnosis()?.label || '')}</strong></p>
+        <p>Choisissez une molécule en DCI dans l’armoire à pharmacie. Les classes pharmacologiques et chimiques sont indiquées.</p>
+      </section>`;
+  }
+  if (state.phase === 'evolution') {
+    const medication = selectedMedication();
+    return `
+      <section class="phase-card">
+        <h2>Traitement prescrit</h2>
+        <p class="prescription">${escapeHtml(medication?.dci || '')}</p>
+        <p>${escapeHtml(medication?.pharmacologicalClass || '')} · ${escapeHtml(medication?.chemicalClass || '')}</p>
+        <button class="primary" data-action="advance">Faire avancer de ${currentCase.evolution.delayDays} jours</button>
+      </section>`;
+  }
+  const medication = selectedMedication();
+  return `
+    <section class="phase-card outcome ${state.patientStatus}">
+      <h2>${statusLabel(state.patientStatus)}</h2>
+      <p>${escapeHtml(state.message)}</p>
+      <p class="muted">Traitement : ${escapeHtml(medication?.dci || '')} · Jour ${state.day}</p>
+      <details>
+        <summary>Débriefing pédagogique</summary>
+        <p>${escapeHtml(currentCase.debrief)}</p>
+      </details>
+      <div class="button-row">
+        ${state.patientStatus === 'ameliore' ? '' : '<button data-action="return-lab">Revenir au laboratoire</button>'}
+        <button class="primary" data-action="restart">Recommencer</button>
+      </div>
+    </section>`;
+}
+
+function medicationList() {
+  const normalizedQuery = medicationQuery.trim().toLocaleLowerCase('fr');
+  const filtered = medications.filter((medication) => {
+    const matchesClass = medicationClass === 'Tous' || medication.pharmacologicalClass === medicationClass;
+    const matchesQuery = !normalizedQuery
+      || `${medication.dci} ${medication.pharmacologicalClass} ${medication.chemicalClass}`.toLocaleLowerCase('fr').includes(normalizedQuery);
+    return matchesClass && matchesQuery;
+  });
+  if (filtered.length === 0) {
+    return '<p class="empty">Aucune molécule ne correspond au filtre.</p>';
+  }
+  const antibiogramDone = hasResult(state, 'antibiogramme');
+  return filtered.map((medication) => {
+    const susceptibility = antibiogramDone ? currentCase.susceptibility[medication.id] : null;
+    const firstLine = currentCase.firstLineMedicationId === medication.id;
+    const disabled = state.phase !== 'treatment';
+    return `
+      <button class="choice medication-choice" data-action="select-medication" data-id="${medication.id}" ${disabled ? 'disabled' : ''}>
+        <span>
+          <strong>${escapeHtml(medication.dci)}</strong>
+          <small>${escapeHtml(medication.pharmacologicalClass)} · ${escapeHtml(medication.chemicalClass)}</small>
+        </span>
+        <span class="badges">
+          ${firstLine ? '<span class="badge badge-pink">1ère intention</span>' : ''}
+          ${susceptibility ? `<span class="badge ${susceptibility}">${susceptibility === 'sensitive' ? 'Sensible' : 'Résistant'}</span>` : ''}
+        </span>
+      </button>`;
+  }).join('');
+}
+
+function pharmacyPanel() {
+  const classes = ['Tous', ...getMedicationClasses()];
+  return `
+    <aside class="panel pharmacy-panel">
+      <div class="pharmacy-heading">
+        <div class="cabinet-art">${cabinetArt()}</div>
+        <div>
+          <h2>Armoire à pharmacie</h2>
+          <p class="muted">Molécules en DCI</p>
+        </div>
+      </div>
+      <label class="field">
+        <span>Rechercher</span>
+        <input id="medication-search" type="search" value="${escapeHtml(medicationQuery)}" placeholder="DCI, classe...">
+      </label>
+      <label class="field">
+        <span>Classe pharmacologique</span>
+        <select id="class-filter">
+          ${classes.map((className) => `<option value="${escapeHtml(className)}" ${medicationClass === className ? 'selected' : ''}>${escapeHtml(className)}</option>`).join('')}
+        </select>
+      </label>
+      <p class="muted pharmacy-help">${state.phase === 'treatment' ? 'Sélectionnez le traitement à prescrire.' : 'La prescription sera disponible après validation du diagnostic.'}</p>
+      <div id="medication-list" class="scroll-list medication-list">${medicationList()}</div>
+    </aside>`;
+}
+
+function renderMedicationList() {
+  const list = document.querySelector('#medication-list');
+  if (list) list.innerHTML = medicationList();
+}
+
+function render() {
+  const activeStep = currentPhaseIndex();
+  root.innerHTML = `
+    <header class="topbar">
+      <div class="brand"><span class="brand-cross">+</span> LABO INFECTIO</div>
+      <label class="case-picker">
+        <span>Cas clinique</span>
+        <select id="case-select">
+          ${cases.map((clinicalCase) => `<option value="${clinicalCase.id}" ${clinicalCase.id === currentCase.id ? 'selected' : ''}>${clinicalCase.number}. ${escapeHtml(clinicalCase.title)}</option>`).join('')}
+        </select>
+      </label>
+      <button data-action="restart">↻ Recommencer</button>
+    </header>
+    <nav class="steps" aria-label="Progression">
+      ${phaseSteps.map((step, index) => `<span class="step ${index === activeStep ? 'active' : ''} ${index < activeStep ? 'complete' : ''}">${index + 1}. ${step}</span>`).join('')}
+    </nav>
+    <main class="layout">
+      ${patientPanel()}
+      <section class="panel lab-panel">
+        ${dialogue()}
+        ${stations()}
+        ${phaseContent()}
+      </section>
+      ${pharmacyPanel()}
+    </main>
+    <footer>Application pédagogique — ne remplace pas un avis médical.</footer>`;
+}
+
+root.addEventListener('click', (event) => {
+  const button = event.target.closest('button[data-action]');
+  if (!button || button.disabled) return;
+  const { action, id } = button.dataset;
+  if (action === 'begin') state = beginDiagnostics(state);
+  if (action === 'run-test') state = performDiagnostic(state, currentCase, getDiagnostic(id));
+  if (action === 'select-diagnosis') state = setDiagnosis(state, currentCase, id);
+  if (action === 'confirm-diagnosis') state = confirmDiagnosis(state, currentCase);
+  if (action === 'select-medication') state = selectTreatment(state, currentCase, getMedication(id));
+  if (action === 'advance') state = advanceTime(state, currentCase);
+  if (action === 'return-lab') state = returnToLaboratory(state);
+  if (action === 'restart') {
+    state = createInitialState(currentCase);
+    medicationQuery = '';
+    medicationClass = 'Tous';
+  }
+  render();
+});
+
+root.addEventListener('input', (event) => {
+  if (event.target.id === 'medication-search') {
+    medicationQuery = event.target.value;
+    renderMedicationList();
+  }
+});
+
+root.addEventListener('change', (event) => {
+  if (event.target.id === 'case-select') {
+    currentCase = getCase(event.target.value);
+    state = createInitialState(currentCase);
+    medicationQuery = '';
+    medicationClass = 'Tous';
+    render();
+  }
+  if (event.target.id === 'class-filter') {
+    medicationClass = event.target.value;
+    renderMedicationList();
+  }
+});
+
+render();
+
+    </script>
   </body>
 </html>
