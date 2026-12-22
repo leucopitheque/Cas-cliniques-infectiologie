@@ -1,60 +1,78 @@
 # Ajouter un cas clinique
 
-Chaque cas est un module JavaScript dans ce dossier, puis une entrée dans `index.js`.
+Chaque cas est un module JavaScript dans ce dossier, puis une entrée dans `index.js`. Chaque cas doit définir un résultat pour chaque examen de `data/diagnostics.js`.
+
+Le joueur connaît la pathologie et doit identifier le microorganisme dans la banque classée. La prescription peut contenir plusieurs molécules ; `effectiveRegimens` décrit les associations qui guériront le patient.
 
 ```js
+import { microorganismCultureResult, microorganismGramResult } from '../data/microorganisms.js';
+
 export const monCas = {
   id: 'identifiant-unique',
-  number: 2,
+  number: '1D',
   title: 'Titre du cas',
   level: 'Débutant',
   duration: '10 minutes',
-  introduction: 'Presentation du patient.',
+  introduction: 'Présentation du patient.',
+  pathology: { id: 'cystite', label: 'Cystite aiguë simple' },
+  microorganismId: 'e-coli',
   patient: {
     name: 'Prénom',
     age: 30,
     sex: 'female',
+    skin: 'light',
     presentation: 'Symptomatologie.',
     symptoms: ['Symptôme 1', 'Symptôme 2']
-  },
-  diagnosis: {
-    correctId: 'diagnostic-exact',
-    choices: [
-      { id: 'diagnostic-exact', label: 'Diagnostic exact' },
-      { id: 'autre-diagnostic', label: 'Autre diagnostic' }
-    ]
   },
   diagnostics: {
     ecbu: {
       result: 'Résultat de l’examen.',
       helpful: true,
       reveals: ['bacterie']
+    },
+    culture: {
+      result: microorganismCultureResult('e-coli'),
+      helpful: true,
+      reveals: ['bacterie'],
+      cost: 30,
+      durationHours: 48
+    },
+    gram: {
+      result: microorganismGramResult('e-coli'),
+      helpful: true
     }
   },
-  firstLineMedicationId: 'fosfomycine',
   susceptibility: {
     fosfomycine: 'resistant',
     nitrofurantoine: 'sensitive'
   },
+  effectiveRegimens: [
+    ['nitrofurantoine']
+  ],
+  treatmentDuration: 'Nitrofurantoïne : 3 jours.',
   evolution: {
     delayDays: 3,
     improved: 'Message de guérison.',
     aggravated: 'Message d’aggravation.',
     stable: 'Message d’absence d’amélioration.'
   },
-  debrief: 'Explication pédagogique.'
+  debrief: 'Explication pédagogique avec les recommandations officielles et les durées.'
 };
 ```
 
-Les identifiants de diagnostics doivent exister dans `data/diagnostics.js`. Les identifiants de médicaments doivent exister dans `data/medications.js`. La sensibilité peut valoir `sensitive`, `resistant` ou être omise pour un choix non documenté.
+Les identifiants de diagnostics doivent exister dans `data/diagnostics.js`, ceux des médicaments dans `data/medications.js` et ceux des microorganismes dans `data/microorganisms.js`. La banque contient les 19 bactéries du programme, classées en Gram négatif, Gram positif et autres colorations ; les groupes virus et parasites sont prêts pour les futurs cas. `microorganismGramResult` et `microorganismCultureResult` génèrent les résultats ; la catalase et l’oxydase sont intégrées à la culture plutôt qu’à des examens séparés. La sensibilité peut valoir `sensitive`, `resistant`, `intermediate` ou être omise pour un choix non documenté.
+
+Pour un résultat dépendant du prélèvement, utilisez `sampleOutcomes` depuis `cases/utils.js`. Pour l’antibiogramme brut, définissez `antibiogram` avec des entrées `{ medicationId, result: 'S' | 'R' | 'I' }`, ou utilisez `makeAntibiogram`. Les colorations de Gram et de Ziehl-Neelsen acceptent `target: 'sample'` pour un examen direct ou `target: 'culture'` pour une coloration sur culture ; `cultureResult` permet de fournir le résultat de cette seconde situation.
 
 Pour enregistrer le cas :
 
 ```js
-import { cystitisCase } from './cystite.js';
+import { cystitisVariants } from './cystite.js';
+import { endocarditisCase } from './endocardite.js';
+import { tuberculosisCase } from './tuberculose.js';
 import { monCas } from './mon-cas.js';
 
-export const cases = [cystitisCase, monCas];
+export const cases = [...cystitisVariants, endocarditisCase, tuberculosisCase, monCas];
 ```
 
-L’interface, le moteur et la pharmacie sont partagés par tous les cas. Aucun changement de code n’est nécessaire pour ajouter un cas complet.
+L’interface, le moteur et la pharmacie sont partagés par tous les cas. Les onglets `Dossier patient`, `Labo` et `Armoire à pharmacie`, les menus de prélèvement et d’examen, la recherche de microorganismes et les infobulles des médicaments sont donc disponibles automatiquement pour chaque nouveau cas. Un module peut exporter un tableau de variantes et le registre les étaler avec `...`. Les résultats d’examens peuvent aussi définir `cost` et `durationHours` pour remplacer les valeurs du catalogue. Après l’ajout, régénérer le fichier autonome avec `npm run build`.

@@ -1,30 +1,43 @@
 # Labo Infectio
 
-Application web pédagogique et interactive pour travailler des cas cliniques en infectiologie. Le premier cas propose une cystite chez une jeune femme de 30 ans, avec choix des examens, diagnostic, prescription et évolution du patient.
+Application web pédagogique et interactive pour travailler des cas cliniques en infectiologie. Les cas proposés couvrent plusieurs variantes de cystite, une endocardite et une tuberculose pulmonaire. Le joueur observe la pathologie, réalise les examens, identifie le microorganisme puis prescrit une ou plusieurs molécules.
 
-## Lancer l’application
+## Lancer le jeu
 
-Aucune dépendance externe n’est nécessaire. Node.js 22 ou plus récent est recommandé.
+Ouvrez simplement le fichier `index.html` dans votre navigateur, par double-clic. Aucun Node.js, serveur ou installation n’est nécessaire : le CSS et le JavaScript sont inclus dans ce fichier.
+
+Le fichier `index.html` est généré à partir des sources. Pour les développeurs, après une modification, le régénérer avec :
 
 ```bash
-npm start
+npm run build
 ```
-
-Ouvrir [http://127.0.0.1:8080](http://127.0.0.1:8080). Le serveur écoute uniquement en local.
 
 ## Structure
 
+- `index.html` : version autonome du jeu, à ouvrir directement.
+- `index.template.html` et `build.mjs` : génération du fichier autonome.
 - `cases/` : un module JavaScript par cas clinique et le registre `index.js`.
-- `data/diagnostics.js` : catalogue des méthodes diagnostiques.
-- `data/medications.js` : pharmacopée en DCI, classée par classe pharmacologique et classe chimique.
-- `src/engine.js` : logique réutilisable des diagnostics, prescriptions et issues.
+- `data/samples.js` : types de prélèvements (sang, urines, crachat, écouvillons, LCR...).
+- `data/diagnostics.js` : catégories d’examens, prélèvements compatibles, coût en euros et délai en heures.
+- `data/recommendations.js` : livre des recommandations thérapeutiques.
+- `data/microorganisms.js` : banque des 19 bactéries du programme, classées par Gram, avec morphologie, catalase, oxydase et infections typiques.
+- `data/medications.js` : pharmacopée anti-infectieuse en DCI, avec les antituberculeux, les classes pharmacologiques et chimiques, les principaux effets indésirables et leurs sources.
+- `src/engine.js` : logique des examens, du microorganisme, des associations de traitement, des coûts et du score.
 - `src/main.js` : interface interactive.
-- `src/art.js` : illustrations 8-bit.
+- `src/art.js` : illustrations 8-bit et patients variés.
 - `src/styles.css` : présentation rétro.
+
+## Coûts, délais et score
+
+L’interface utilise trois onglets : `Dossier patient`, `Labo` et `Armoire à pharmacie`. Dans le laboratoire, des menus déroulants permettent de choisir le prélèvement puis la catégorie d’examen : biologie moléculaire, sérologie, culture, coloration ou autres examens. La coloration peut être faite directement sur l’échantillon ou sur une culture. L’antibiogramme affiche les résultats bruts S/R/I.
+
+La banque de microorganismes propose une recherche par nom et des filtres par classe. Une croix sur chaque résultat le masque de l’écran sans effacer son coût, son délai ou ses pénalités. Au survol d’un médicament, une infobulle indique ses classes pharmacologique et chimique, ses principaux effets indésirables et une source cliquable (ANSM ou CDC pour les antituberculeux). Le bouton `Recommandations` ouvre le livre des schémas thérapeutiques avec ses sources.
+
+Chaque examen a un coût et un délai affichés avant de le réaliser. Un cas peut modifier ces valeurs pour un examen ou un prélèvement particulier. Le score final est calculé sur 100 : chaque erreur coûte 20 points, chaque 50 € de examens coûte 1 point et chaque 24 h de examens coûte 1 point, avec un plafond de 20 points pour le coût et pour le délai. Les examens peu contributifs, le mauvais microorganisme et la prescription inadaptée comptent comme erreurs.
 
 ## Ajouter un cas
 
-Créer un module dans `cases/`, suivre le modèle de `cases/README.md`, puis l’enregistrer dans `cases/index.js`. L’interface et le moteur sont partagés : aucun changement de code n’est nécessaire pour un cas complet.
+Créer un module dans `cases/`, suivre le modèle de `cases/README.md`, puis l’enregistrer dans `cases/index.js`. Le cas définit une pathologie, le microorganisme correct, les schémas de traitement effectifs et les durées de référence. Un module peut exporter plusieurs variantes avec un tableau comme `cystitisVariants`, puis le registre les étale. Régénérer ensuite `index.html` avec `npm run build`.
 
 ## Tests
 
@@ -32,6 +45,14 @@ Créer un module dans `cases/`, suivre le modèle de `cases/README.md`, puis l�
 npm test
 ```
 
+## Références
+
+- [ESC 2023 — Prise en charge de l’endocardite](https://academic.oup.com/eurheartj/article/44/39/3948/7243107)
+- [SPILF/GPIP — Durées des antibiothérapies](https://www.infectiologie.com/UserFiles/File/spilf/atb/info-antibio/info-antibio-dureeatb.pdf)
+- [CDC — Traitement de la tuberculose sensible aux médicaments](https://www.cdc.gov/tb/hcp/treatment/tuberculosis-disease.html)
+- [CDC — Diagnostic clinique et laboratoire de la tuberculose](https://www.cdc.gov/tb/hcp/testing-diagnosis/clinical-and-laboratory-diagnosis.html)
+- [OMS — Schéma 6 mois de la tuberculose sensible](https://tbksp.who.int/en/node/3020)
+
 ## Avertissement
 
-Les cas, résultats et sensibilités sont fictifs et destinés à la formation. Ils ne constituent pas un avis ou une recommandation médicale.
+Les cas, résultats et sensibilités sont fictifs et destinés à la formation. Ils ne constituent pas un avis médical et ne remplacent pas les recommandations officielles actualisées.
