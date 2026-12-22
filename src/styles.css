@@ -1,0 +1,640 @@
+:root {
+  color-scheme: dark;
+  --bg: #080d1f;
+  --panel: #111a35;
+  --panel-light: #1d2a4d;
+  --ink: #f7f3e8;
+  --muted: #a8b3cf;
+  --cyan: #65d8ff;
+  --green: #65ff9a;
+  --pink: #ff5ca8;
+  --purple: #8d6bff;
+  --yellow: #ffd166;
+  --danger: #ff6b6b;
+  --border: #34466f;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-width: 320px;
+  background:
+    linear-gradient(rgba(101, 216, 255, 0.025) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(101, 216, 255, 0.025) 1px, transparent 1px),
+    var(--bg);
+  background-size: 16px 16px;
+  color: var(--ink);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+button,
+input,
+select {
+  font: inherit;
+}
+
+button {
+  border: 3px solid var(--ink);
+  border-radius: 0;
+  background: var(--panel-light);
+  color: var(--ink);
+  padding: 10px 14px;
+  cursor: pointer;
+  box-shadow: 4px 4px 0 #000;
+}
+
+button:hover:not(:disabled),
+button:focus-visible {
+  border-color: var(--cyan);
+  color: var(--cyan);
+  outline: none;
+  transform: translate(-1px, -1px);
+  box-shadow: 5px 5px 0 #000;
+}
+
+button:active:not(:disabled) {
+  transform: translate(3px, 3px);
+  box-shadow: 1px 1px 0 #000;
+}
+
+button:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+  box-shadow: none;
+}
+
+button.primary {
+  background: var(--green);
+  border-color: var(--green);
+  color: #071a12;
+  font-weight: 900;
+}
+
+button.primary:hover:not(:disabled) {
+  color: #071a12;
+  border-color: var(--ink);
+}
+
+.topbar {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  padding: 16px 24px;
+  border-bottom: 4px solid var(--cyan);
+  background: #0d1530;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--green);
+  font-size: 1.25rem;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+}
+
+.brand-cross {
+  display: grid;
+  width: 32px;
+  height: 32px;
+  place-items: center;
+  background: var(--pink);
+  color: #fff;
+  font-size: 1.5rem;
+}
+
+.case-picker {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-left: auto;
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
+select,
+input {
+  border: 3px solid var(--border);
+  border-radius: 0;
+  background: #0b1228;
+  color: var(--ink);
+  padding: 9px 10px;
+}
+
+select:focus,
+input:focus {
+  border-color: var(--cyan);
+  outline: none;
+}
+
+.steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 12px 24px;
+  border-bottom: 2px solid var(--border);
+  background: #0a1128;
+}
+
+.step {
+  padding: 6px 10px;
+  border: 2px solid var(--border);
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+
+.step.active {
+  border-color: var(--yellow);
+  color: var(--yellow);
+}
+
+.step.complete {
+  border-color: var(--green);
+  color: var(--green);
+}
+
+.layout {
+  display: grid;
+  grid-template-columns: 240px minmax(0, 1fr) 310px;
+  gap: 20px;
+  max-width: 1600px;
+  margin: 0 auto;
+  padding: 24px;
+}
+
+.panel {
+  border: 4px solid var(--border);
+  background: rgba(17, 26, 53, 0.96);
+  box-shadow: 8px 8px 0 #000;
+}
+
+.panel-heading,
+.pharmacy-heading {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  border-bottom: 3px solid var(--border);
+}
+
+.panel h2,
+.panel h3,
+.phase-card h2 {
+  margin: 0 0 10px;
+}
+
+.panel-heading h2,
+.pharmacy-heading h2 {
+  margin: 0;
+  font-size: 0.95rem;
+}
+
+.pixel-dot {
+  width: 14px;
+  height: 14px;
+  background: var(--pink);
+  box-shadow: 4px 4px 0 #000;
+}
+
+.patient-panel {
+  align-self: start;
+  text-align: center;
+}
+
+.patient-art,
+.cabinet-art {
+  width: 160px;
+  max-width: 100%;
+  margin: 12px auto;
+}
+
+.patient-art svg,
+.cabinet-art svg,
+.station svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  image-rendering: pixelated;
+}
+
+.patient-panel h3 {
+  color: var(--cyan);
+}
+
+.muted {
+  color: var(--muted);
+  font-size: 0.78rem;
+}
+
+.symptoms {
+  margin: 16px 12px;
+  padding: 0;
+  list-style: none;
+  text-align: left;
+}
+
+.symptoms li {
+  margin: 6px 0;
+  padding: 6px;
+  border-left: 4px solid var(--pink);
+  background: #0b1228;
+  font-size: 0.75rem;
+}
+
+.status-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 12px;
+  border-top: 2px solid var(--border);
+  font-size: 0.75rem;
+}
+
+.badge {
+  display: inline-block;
+  padding: 3px 6px;
+  border: 2px solid var(--border);
+  color: var(--muted);
+  font-size: 0.65rem;
+  font-style: normal;
+  white-space: nowrap;
+}
+
+.badge.ameliore,
+.badge.sensitive {
+  border-color: var(--green);
+  color: var(--green);
+}
+
+.badge.aggrave,
+.badge.resistant {
+  border-color: var(--danger);
+  color: var(--danger);
+}
+
+.badge.stable {
+  border-color: var(--yellow);
+  color: var(--yellow);
+}
+
+.badge-pink {
+  border-color: var(--pink);
+  color: var(--pink);
+}
+
+.lab-panel {
+  min-width: 0;
+  padding: 16px;
+}
+
+.dialogue {
+  position: relative;
+  min-height: 92px;
+  margin-bottom: 16px;
+  padding: 24px 16px 16px;
+  border: 4px solid var(--ink);
+  background: #070c1c;
+  box-shadow: 6px 6px 0 var(--purple);
+}
+
+.dialogue::after {
+  content: '';
+  position: absolute;
+  bottom: -16px;
+  left: 40px;
+  width: 20px;
+  height: 16px;
+  background: var(--ink);
+  clip-path: polygon(0 0, 100% 0, 0 100%);
+}
+
+.dialogue-name {
+  position: absolute;
+  top: -14px;
+  left: 12px;
+  padding: 4px 8px;
+  background: var(--pink);
+  color: #fff;
+  font-size: 0.7rem;
+  font-weight: 900;
+}
+
+.dialogue p {
+  margin: 0;
+  line-height: 1.55;
+}
+
+.stations {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  margin: 24px 0;
+}
+
+.station {
+  padding: 8px;
+  border: 3px solid var(--border);
+  background: #0b1228;
+  text-align: center;
+}
+
+.station span {
+  display: block;
+  margin-top: 6px;
+  color: var(--muted);
+  font-size: 0.7rem;
+}
+
+.phase-card {
+  padding: 18px;
+  border: 3px dashed var(--border);
+  background: #0b1228;
+}
+
+.phase-card p {
+  line-height: 1.5;
+}
+
+.prescription {
+  color: var(--green);
+  font-size: 1.5rem;
+  font-weight: 900;
+}
+
+.diagnostic-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.scroll-window {
+  min-width: 0;
+  padding: 12px;
+  border: 3px solid var(--cyan);
+  background: #070c1c;
+}
+
+.scroll-window h3 {
+  margin: 0 0 10px;
+  color: var(--cyan);
+  font-size: 0.85rem;
+}
+
+.scroll-list {
+  overflow-y: auto;
+  scrollbar-color: var(--pink) #070c1c;
+  scrollbar-width: thin;
+}
+
+.scroll-list::-webkit-scrollbar {
+  width: 10px;
+}
+
+.scroll-list::-webkit-scrollbar-track {
+  background: #070c1c;
+}
+
+.scroll-list::-webkit-scrollbar-thumb {
+  background: var(--pink);
+}
+
+.diagnostic-list,
+.results-list {
+  max-height: 300px;
+}
+
+.diagnosis-list {
+  max-height: 180px;
+  margin-bottom: 12px;
+}
+
+.medication-list {
+  max-height: 520px;
+  padding-right: 4px;
+}
+
+.choice {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 8px 0;
+  padding: 10px;
+  text-align: left;
+  box-shadow: 3px 3px 0 #000;
+}
+
+.choice strong,
+.choice small {
+  display: block;
+}
+
+.choice small {
+  margin-top: 4px;
+  color: var(--muted);
+  font-size: 0.65rem;
+}
+
+.choice em {
+  color: var(--yellow);
+  font-size: 0.65rem;
+  font-style: normal;
+  text-align: right;
+}
+
+.choice.done {
+  border-color: var(--green);
+}
+
+.choice.selected {
+  border-color: var(--yellow);
+  background: #2b2740;
+}
+
+.diagnosis-choice {
+  justify-content: flex-start;
+}
+
+.radio-pixel {
+  flex: 0 0 auto;
+  width: 14px;
+  height: 14px;
+  border: 3px solid var(--muted);
+}
+
+.selected .radio-pixel {
+  border-color: var(--yellow);
+  background: var(--yellow);
+  box-shadow: inset 0 0 0 3px #2b2740;
+}
+
+.result {
+  margin: 8px 0;
+  padding: 10px;
+  border-left: 5px solid var(--border);
+  background: var(--panel);
+}
+
+.result.helpful {
+  border-left-color: var(--green);
+}
+
+.result.not-helpful {
+  border-left-color: var(--yellow);
+}
+
+.result p {
+  margin: 8px 0 0;
+  color: var(--muted);
+  font-size: 0.75rem;
+  line-height: 1.45;
+}
+
+.result-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.empty {
+  padding: 12px;
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+
+.pharmacy-panel {
+  align-self: start;
+  padding-bottom: 12px;
+}
+
+.cabinet-art {
+  flex: 0 0 72px;
+  width: 72px;
+  margin: 0;
+}
+
+.field {
+  display: block;
+  margin: 12px;
+}
+
+.field span {
+  display: block;
+  margin-bottom: 6px;
+  color: var(--muted);
+  font-size: 0.7rem;
+}
+
+.field input,
+.field select {
+  width: 100%;
+}
+
+.pharmacy-help {
+  margin: 12px;
+  line-height: 1.4;
+}
+
+.medication-choice {
+  align-items: flex-start;
+}
+
+.badges {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+}
+
+.outcome.ameliore {
+  border-color: var(--green);
+}
+
+.outcome.aggrave {
+  border-color: var(--danger);
+}
+
+.outcome.stable {
+  border-color: var(--yellow);
+}
+
+details {
+  margin: 14px 0;
+  padding: 10px;
+  border: 2px solid var(--border);
+}
+
+summary {
+  color: var(--yellow);
+  cursor: pointer;
+}
+
+.button-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+footer {
+  padding: 20px;
+  color: var(--muted);
+  font-size: 0.7rem;
+  text-align: center;
+}
+
+@media (max-width: 1200px) {
+  .layout {
+    grid-template-columns: 220px minmax(0, 1fr);
+  }
+
+  .pharmacy-panel {
+    grid-column: 1 / -1;
+  }
+
+  .medication-list {
+    max-height: 360px;
+  }
+}
+
+@media (max-width: 800px) {
+  .topbar,
+  .case-picker {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .topbar {
+    gap: 12px;
+  }
+
+  .case-picker {
+    margin-left: 0;
+  }
+
+  .layout,
+  .diagnostic-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .layout {
+    padding: 12px;
+  }
+
+  .stations {
+    grid-template-columns: 1fr;
+  }
+
+  .station {
+    display: grid;
+    grid-template-columns: 80px 1fr;
+    align-items: center;
+    text-align: left;
+  }
+}
