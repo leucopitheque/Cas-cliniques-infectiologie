@@ -12,16 +12,25 @@ import {
   confirmTreatment,
   createInitialState,
   dismissResult,
+  getRequiredMonitoring,
   hasResult,
   performDiagnostic,
   returnToLaboratory,
   selectMicroorganism,
   selectSample,
+  toggleMonitoring,
   toggleTreatment
 } from '../src/engine.js';
 
 function diagnosticsState(testCase = cystitisCase) {
   return beginDiagnostics(createInitialState(testCase));
+}
+
+function selectRequiredMonitoring(state, testCase) {
+  for (const monitoringId of getRequiredMonitoring(testCase, state.treatmentIds)) {
+    state = toggleMonitoring(state, testCase, monitoringId);
+  }
+  return state;
 }
 
 function treatmentState(testCase, medicationIds, microorganismId = testCase.microorganismId) {
@@ -31,6 +40,7 @@ function treatmentState(testCase, medicationIds, microorganismId = testCase.micr
   for (const medicationId of medicationIds) {
     state = toggleTreatment(state, testCase, getMedication(medicationId));
   }
+  state = selectRequiredMonitoring(state, testCase);
   state = confirmTreatment(state, testCase);
   return state;
 }
@@ -60,7 +70,7 @@ test('les examens accumulent leur coût et leur délai', () => {
 
 test('masquer un résultat ne change ni les examens, ni les coûts, ni les erreurs', () => {
   let state = diagnosticsState();
-  state = performDiagnostic(state, cystitisCase, getDiagnostic('pcr'));
+  state = performDiagnostic(state, cystitisCase, getDiagnostic('pcr'), null, 'sample', 'e-coli');
   const before = state;
   state = dismissResult(state, 0);
   assert.equal(state.results.length, 1);
@@ -77,6 +87,7 @@ test('le score récompense une démarche ciblée', () => {
   state = selectMicroorganism(state, cystitisCase, cystitisCase.microorganismId);
   state = confirmMicroorganism(state, cystitisCase);
   state = toggleTreatment(state, cystitisCase, getMedication('nitrofurantoine'));
+  state = selectRequiredMonitoring(state, cystitisCase);
   state = confirmTreatment(state, cystitisCase);
   state = advanceTime(state, cystitisCase);
   assert.equal(state.patientStatus, 'ameliore');
@@ -86,10 +97,11 @@ test('le score récompense une démarche ciblée', () => {
 
 test('le score pénalise un examen peu contributif et son coût', () => {
   let state = diagnosticsState();
-  state = performDiagnostic(state, cystitisCase, getDiagnostic('pcr'));
+  state = performDiagnostic(state, cystitisCase, getDiagnostic('pcr'), null, 'sample', 'e-coli');
   state = selectMicroorganism(state, cystitisCase, cystitisCase.microorganismId);
   state = confirmMicroorganism(state, cystitisCase);
   state = toggleTreatment(state, cystitisCase, getMedication('nitrofurantoine'));
+  state = selectRequiredMonitoring(state, cystitisCase);
   state = confirmTreatment(state, cystitisCase);
   state = advanceTime(state, cystitisCase);
   assert.equal(state.patientStatus, 'ameliore');
@@ -143,7 +155,8 @@ test('les hémocultures positives permettent l’antibiogramme d’une endocardi
   state = performDiagnostic(state, endocarditisCase, getDiagnostic('hemocultures'));
   state = performDiagnostic(state, endocarditisCase, getDiagnostic('antibiogramme'));
   assert.equal(hasResult(state, 'antibiogramme'), true);
-  assert.match(state.message, /MRSA/);
+  assert.match(state.message, /Antibiogramme réalisé sur la culture/);
+  assert.deepEqual(state.results.at(-1).antibiogram.map((item) => item.result), ['R', 'S', 'I']);
 });
 
 test('les examens sans prélèvement ignorent le prélèvement sélectionné', () => {
@@ -156,7 +169,7 @@ test('les examens sans prélèvement ignorent le prélèvement sélectionné', (
 
 test('un examen négatif reste enregistré comme peu contributif', () => {
   let state = diagnosticsState();
-  state = performDiagnostic(state, cystitisCase, getDiagnostic('pcr'));
+  state = performDiagnostic(state, cystitisCase, getDiagnostic('pcr'), null, 'sample', 'e-coli');
   assert.equal(state.results.length, 1);
   assert.equal(state.results[0].helpful, false);
 });
@@ -277,7 +290,7 @@ test('les examens de tuberculose donnent BAAR, culture, PCR et IDR indirect', ()
   let state = diagnosticsState(tuberculosisCase);
   state = performDiagnostic(state, tuberculosisCase, getDiagnostic('ziehl-neelsen'));
   state = performDiagnostic(state, tuberculosisCase, getDiagnostic('culture'));
-  state = performDiagnostic(state, tuberculosisCase, getDiagnostic('pcr'));
+  state = performDiagnostic(state, tuberculosisCase, getDiagnostic('pcr'), 'crachat', 'sample', 'mycobacterium-tuberculosis');
   state = performDiagnostic(state, tuberculosisCase, getDiagnostic('idr-tuberculine'));
   assert.equal(state.results.find((result) => result.testId === 'ziehl-neelsen').helpful, true);
   assert.equal(state.results.find((result) => result.testId === 'culture').helpful, true);

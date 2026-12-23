@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { cases } from '../cases/index.js';
+import { cases, getCase } from '../cases/index.js';
 import { cystitisVariants } from '../cases/cystite.js';
 import { diagnostics, diagnosticGroups } from '../data/diagnostics.js';
 import { medications } from '../data/medications.js';
@@ -14,12 +14,12 @@ import {
   microorganismCultureResult,
   microorganismGramResult
 } from '../data/microorganisms.js';
-import { cabinetArt, medicineBoxArt, microscopeArt, patientArt, pcrArt } from '../src/art.js';
+import { cabinetArt, doctorArt, medicineBoxArt, microscopeArt, patientArt, pcrArt } from '../src/art.js';
 
 test('les identifiants et numéros de cas sont uniques et ordonnés', () => {
   const ids = cases.map((clinicalCase) => clinicalCase.id);
   assert.equal(new Set(ids).size, ids.length);
-  assert.deepEqual(cases.map((clinicalCase) => clinicalCase.number), ['1A', '1B', '1C', 2, 3]);
+  assert.deepEqual(cases.map((clinicalCase) => clinicalCase.number), ['1A', '1B', '1C', 2, 3, '4A', '4B', 5, 6, '7A', '7B', '7C', '7D']);
 });
 
 test('la cystite propose plusieurs patients, microorganismes et prises en charge', () => {
@@ -61,11 +61,14 @@ test('chaque cas associe une pathologie à un microorganisme et à des schémas 
     assert.ok(getMicroorganism(clinicalCase.microorganismId));
     assert.equal(typeof clinicalCase.treatmentDuration, 'string');
     assert.ok(clinicalCase.effectiveRegimens.length > 0);
+    const coinfectionCoverage = new Set(clinicalCase.coinfectionCoverage || []);
     for (const regimen of clinicalCase.effectiveRegimens) {
       assert.ok(regimen.length > 0);
       for (const medicationId of regimen) {
         assert.ok(medications.some((medication) => medication.id === medicationId));
-        assert.notEqual(clinicalCase.susceptibility[medicationId], 'resistant');
+        if (!coinfectionCoverage.has(medicationId)) {
+          assert.notEqual(clinicalCase.susceptibility[medicationId], 'resistant');
+        }
       }
     }
     for (const medicationId of Object.keys(clinicalCase.susceptibility)) {
@@ -84,6 +87,31 @@ test('les catalogues ont des identifiants uniques et la banque contient les 19 b
   assert.equal(new Set(microorganismIds).size, microorganismIds.length);
   assert.equal(microorganisms.filter((microorganism) => microorganism.category === 'bacterie').length, 19);
   assert.deepEqual(microorganismGroups.map((group) => group.category), ['bacterie', 'virus', 'parasite']);
+});
+
+test('les trois IST sont documentées avec leurs caractéristiques et leurs examens', () => {
+  for (const microorganismId of ['chlamydia-trachomatis', 'treponema-pallidum', 'neisseria-gonorrhoeae']) {
+    const microorganism = getMicroorganism(microorganismId);
+    assert.ok(microorganism);
+    assert.ok(microorganism.habitat);
+    assert.ok(microorganism.transmission);
+    assert.ok(microorganism.culture);
+    assert.ok(microorganism.diagnostic);
+  }
+  for (const diagnosticId of ['vdrl', 'tpha']) {
+    assert.ok(diagnostics.some((diagnostic) => diagnostic.id === diagnosticId));
+  }
+  for (const medicationId of ['penicilline-g', 'amoxicilline-clavulanate']) {
+    assert.ok(medications.some((medication) => medication.id === medicationId));
+  }
+  const syphilis = getCase('syphilis-pallidum');
+  assert.match(syphilis.diagnostics.vdrl.result, /VDRL positif/);
+  assert.match(syphilis.diagnostics.tpha.result, /TPHA positif/);
+  assert.match(syphilis.debrief, /faux positif/);
+  assert.match(syphilis.debrief, /faux négatif/);
+  assert.match(syphilis.debrief, /tréponémique/);
+  assert.equal(getCase('chlamydia-salphingite').effectiveRegimens[0].includes('amoxicilline-clavulanate'), true);
+  assert.equal(getCase('gonorrhee-neisseria').effectiveRegimens.every((regimen) => regimen.length === 2), true);
 });
 
 test('chaque médicament documente ses classes, ses effets indésirables et sa source', () => {
@@ -110,6 +138,7 @@ test('la banque génère Gram et intègre catalase et oxydase dans la culture', 
   assert.match(microorganismCultureResult('e-coli'), /Catalase : positif, oxydase : négatif/);
   assert.match(microorganismGramResult('mycobacterium-tuberculosis'), /BAAR/);
   assert.match(microorganismCultureResult('staphylococcus-aureus'), /Catalase : positif, oxydase : négatif/);
+  assert.match(microorganismCultureResult('treponema-pallidum'), /ne se cultive pas/i);
 });
 
 test('catalase et oxydase ne sont pas des examens séparés et aucun indice de première intention n’est affiché', () => {
@@ -152,6 +181,7 @@ test('les illustrations pixelisées produisent des SVG valides', () => {
     patientArt('aggrave'),
     patientArt('stable', 'male', 'medium'),
     patientArt('stable', 'female', 'dark'),
+    doctorArt(),
     microscopeArt(),
     pcrArt(),
     medicineBoxArt(),

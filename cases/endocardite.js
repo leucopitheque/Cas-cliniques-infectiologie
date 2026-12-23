@@ -1,5 +1,23 @@
 import { microorganismCultureResult, microorganismGramResult } from '../data/microorganisms.js';
-import { sampleOutcomes } from './utils.js';
+import { bloodDiagnostics, defaultDiagnostics, sampleOutcomes } from './utils.js';
+
+const endocarditisPatient = {
+  name: 'Marc',
+  age: 62,
+  sex: 'male',
+  skin: 'medium',
+  presentation: 'Fièvre depuis une semaine, fatigue, essoufflement et nouveau souffle aortique.',
+  context: 'Homme de 62 ans sous warfarine, sans autre traitement en cours.',
+  symptoms: [
+    'Fièvre',
+    'Fatigue',
+    'Essoufflement',
+    'Nouveau souffle aortique'
+  ],
+  biology: { crp: 85, dfg: 40, transaminases: 'normales', leukocytes: 14000, hemoglobin: 11.8 },
+  conditions: ['renale-insufficiency'],
+  currentMedications: ['warfarin']
+};
 
 export const endocarditisCase = {
   id: 'endocardite-infectieuse',
@@ -9,35 +27,26 @@ export const endocarditisCase = {
   duration: '15 minutes',
   introduction: 'Marc, 62 ans, consulte pour une fièvre et une fatigue depuis une semaine. Un nouveau souffle aortique est audible et il se plaint d’essoufflement.',
   pathology: { id: 'endocardite', label: 'Endocardite infectieuse' },
+  diagnosticHypothesis: 'Endocardite infectieuse probable',
   microorganismId: 'staphylococcus-aureus',
-  patient: {
-    name: 'Marc',
-    age: 62,
-    sex: 'male',
-    skin: 'medium',
-    presentation: 'Fièvre depuis une semaine, fatigue, essoufflement et nouveau souffle aortique.',
-    symptoms: [
-      'Fièvre',
-      'Fatigue',
-      'Essoufflement',
-      'Nouveau souffle aortique'
-    ]
-  },
+  patient: endocarditisPatient,
   diagnostics: {
+    ...defaultDiagnostics(),
+    ...bloodDiagnostics(endocarditisPatient, true),
     'trod-urinaire': {
-      result: 'Négatif. Ce test n’explore pas une endocardite.',
+      result: 'Négatif.',
       helpful: false
     },
     ecbu: {
-      result: 'Négatif. Il n’y a pas d’argument pour une infection urinaire.',
+      result: 'Négatif.',
       helpful: false
     },
     ecbc: {
-      result: 'ECBC non contributif pour cette endocardite.',
+      result: 'ECBC non contributif sur ce prélèvement.',
       helpful: false
     },
     hemocultures: {
-      result: 'Trois flacons sur trois sont positifs à Staphylococcus aureus. La bactériémie est confirmée.',
+      result: 'Trois flacons sur trois sont positifs à Staphylococcus aureus.',
       helpful: true,
       reveals: ['bacterie']
     },
@@ -57,7 +66,7 @@ export const endocarditisCase = {
     },
     antibiogramme: {
       samples: sampleOutcomes('sang', {
-        result: 'Staphylococcus aureus résistant à la méthicilline (MRSA) : résistant à l’oxacilline et sensible à la vancomycine.',
+        result: 'Antibiogramme réalisé sur la culture.',
         helpful: true,
         reveals: ['resistance']
       })
@@ -67,7 +76,7 @@ export const endocarditisCase = {
       helpful: false
     },
     pcr: {
-      result: 'Négatif pour les agents viraux recherchés.',
+      result: 'PCR non contributive sur ce prélèvement.',
       helpful: false
     },
     serologie: {
@@ -79,24 +88,25 @@ export const endocarditisCase = {
       helpful: false
     },
     'idr-tuberculine': {
-      result: 'IDR non contributive pour cette endocardite.',
+      result: 'IDR non contributive sur ce prélèvement.',
       helpful: false
     },
     echocardiographie: {
-      result: 'Végétation sur la valve aortique avec régurgitation associée. L’atteinte valvulaire est confirmée.',
+      result: 'Végétation sur la valve aortique avec régurgitation associée.',
       helpful: true,
       reveals: ['vegetation']
     }
   },
+  pcrResults: {},
   susceptibility: {
     oxacilline: 'resistant',
     vancomycine: 'sensitive',
-    gentamycine: 'intermediate'
+    gentamicine: 'intermediate'
   },
   antibiogram: [
     { medicationId: 'oxacilline', result: 'R' },
     { medicationId: 'vancomycine', result: 'S' },
-    { medicationId: 'gentamycine', result: 'I' }
+    { medicationId: 'gentamicine', result: 'I' }
   ],
   effectiveRegimens: [
     ['vancomycine']

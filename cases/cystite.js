@@ -1,5 +1,5 @@
 import { getMicroorganism, microorganismCultureResult, microorganismGramResult } from '../data/microorganisms.js';
-import { makeAntibiogram, sampleOutcomes } from './utils.js';
+import { bloodDiagnostics, defaultDiagnostics, makeAntibiogram, sampleOutcomes } from './utils.js';
 
 function makeCystitisVariant({
   id,
@@ -9,6 +9,8 @@ function makeCystitisVariant({
   duration = '10 minutes',
   introduction,
   pathologyLabel = 'Cystite aiguë simple',
+  diagnosticHypothesis = 'Cystite aiguë probable',
+  bloodHelpful = false,
   patient,
   microorganismId,
   antibiogramResult,
@@ -28,24 +30,27 @@ function makeCystitisVariant({
     family: 'cystite',
     introduction,
     pathology: { id: 'cystite', label: pathologyLabel },
+    diagnosticHypothesis,
     microorganismId,
     patient,
     diagnostics: {
+      ...defaultDiagnostics(),
+      ...bloodDiagnostics(patient, bloodHelpful),
       'trod-urinaire': {
-        result: 'Négatif. Ce test ne confirme pas une infection urinaire.',
+        result: 'Négatif.',
         helpful: false
       },
       ecbu: {
-        result: `Leucocyturie importante, nitrites positifs et ${microorganism.name} à 10⁵ UFC/ml. L’infection urinaire bactérienne est confirmée.`,
+        result: `Leucocyturie importante, nitrites positifs et ${microorganism.name} à 10⁵ UFC/ml.`,
         helpful: true,
         reveals: ['bacterie']
       },
       ecbc: {
-        result: 'ECBC non indiqué dans ce contexte urinaire.',
+        result: 'ECBC non contributif sur ce prélèvement.',
         helpful: false
       },
       hemocultures: {
-        result: 'Négatives. Il n’y a pas de bactériémie associée à cette cystite.',
+        result: 'Négatives. Aucune bactériémie mise en évidence.',
         helpful: false
       },
       culture: {
@@ -74,11 +79,11 @@ function makeCystitisVariant({
         helpful: false
       },
       pcr: {
-        result: 'Négatif pour les virus recherchés. La PCR ne répond pas à la question bactérienne.',
+        result: 'PCR non contributive sur ce prélèvement.',
         helpful: false
       },
       serologie: {
-        result: 'Négative. Elle n’aide pas à diagnostiquer cette cystite.',
+        result: 'Négative.',
         helpful: false
       },
       'ziehl-neelsen': {
@@ -94,6 +99,7 @@ function makeCystitisVariant({
         helpful: false
       }
     },
+    pcrResults: {},
     susceptibility,
     antibiogram: makeAntibiogram(susceptibility, ['fosfomycine', 'nitrofurantoine', 'pivmecillinam', 'amoxicilline', 'cefaleaxine', 'ciprofloxacine']),
     effectiveRegimens,
@@ -114,16 +120,21 @@ export const cystitisVariants = [
     number: '1A',
     title: 'Cystite — variante A',
     introduction: 'Léa, 30 ans, consulte pour des brûlures urinaires depuis deux jours. Elle n’a ni fièvre ni douleur lombaire.',
+    diagnosticHypothesis: 'Cystite aiguë simple probable',
     patient: {
       name: 'Léa',
       age: 30,
       sex: 'female',
       skin: 'light',
       presentation: 'Brûlures en fin de miction, envies fréquentes d’uriner et gêne pelvienne. Pas de fièvre.',
-      symptoms: ['Brûlures urinaires', 'Pollakiurie', 'Gêne pelvienne', 'Pas de fièvre']
+      context: 'Jeune femme de 30 ans, sans traitement en cours ni antécédent rénal ou hépatique signalé.',
+      symptoms: ['Brûlures urinaires', 'Pollakiurie', 'Gêne pelvienne', 'Pas de fièvre'],
+      biology: { crp: 8, dfg: 105, transaminases: 'normales', leukocytes: 7500, hemoglobin: 13.2 },
+      conditions: [],
+      currentMedications: []
     },
     microorganismId: 'e-coli',
-    antibiogramResult: 'E. coli résistante à la fosfomycine. Sensible à la nitrofurantoïne et au pivmécillinam.',
+    antibiogramResult: 'Antibiogramme réalisé sur la culture.',
     susceptibility: {
       fosfomycine: 'resistant',
       nitrofurantoine: 'sensitive',
@@ -146,17 +157,23 @@ export const cystitisVariants = [
     level: 'Intermédiaire',
     duration: '15 minutes',
     introduction: 'Sarah, 24 ans, consulte pour des brûlures urinaires et une pollakiurie après une hospitalisation récente, sans fièvre.',
-    pathologyLabel: 'Cystite compliquée à Pseudomonas aeruginosa',
+    pathologyLabel: 'Cystite compliquée',
+    diagnosticHypothesis: 'Cystite compliquée ou infection associée aux soins probable',
+    bloodHelpful: true,
     patient: {
       name: 'Sarah',
       age: 24,
       sex: 'female',
       skin: 'medium',
       presentation: 'Brûlures urinaires et pollakiurie après une hospitalisation récente. Pas de fièvre.',
-      symptoms: ['Brûlures urinaires', 'Pollakiurie', 'Infection associée aux soins', 'Pas de fièvre']
+      context: 'Hospitalisation récente, sans traitement en cours.',
+      symptoms: ['Brûlures urinaires', 'Pollakiurie', 'Infection associée aux soins', 'Pas de fièvre'],
+      biology: { crp: 45, dfg: 90, transaminases: 'normales', leukocytes: 12000, hemoglobin: 12.8 },
+      conditions: [],
+      currentMedications: []
     },
     microorganismId: 'pseudomonas-aeruginosa',
-    antibiogramResult: 'P. aeruginosa résistante à la fosfomycine et à la nitrofurantoïne, sensible à la ciprofloxacine.',
+    antibiogramResult: 'Antibiogramme réalisé sur la culture.',
     susceptibility: {
       fosfomycine: 'resistant',
       nitrofurantoine: 'resistant',
@@ -178,16 +195,22 @@ export const cystitisVariants = [
     duration: '15 minutes',
     introduction: 'Karim, 45 ans, consulte pour des brûlures urinaires et une pollakiurie depuis quatre jours, sans fièvre.',
     pathologyLabel: 'Cystite de l’homme à risque de complication',
+    diagnosticHypothesis: 'Cystite de l’homme, infection compliquée probable',
+    bloodHelpful: true,
     patient: {
       name: 'Karim',
       age: 45,
       sex: 'male',
       skin: 'dark',
       presentation: 'Brûlures urinaires et pollakiurie depuis quatre jours. Pas de fièvre.',
-      symptoms: ['Brûlures urinaires', 'Pollakiurie', 'Pas de fièvre']
+      context: 'Homme de 45 ans, sans traitement en cours.',
+      symptoms: ['Brûlures urinaires', 'Pollakiurie', 'Pas de fièvre'],
+      biology: { crp: 60, dfg: 35, transaminases: 'normales', leukocytes: 13500, hemoglobin: 14.1 },
+      conditions: ['renale-insufficiency'],
+      currentMedications: []
     },
     microorganismId: 'e-coli',
-    antibiogramResult: 'E. coli sensible à la fosfomycine et au pivmécillinam, résistante à la nitrofurantoïne.',
+    antibiogramResult: 'Antibiogramme réalisé sur la culture.',
     susceptibility: {
       fosfomycine: 'sensitive',
       pivmecillinam: 'sensitive',
