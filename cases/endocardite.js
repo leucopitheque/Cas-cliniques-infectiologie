@@ -101,12 +101,12 @@ export const endocarditisCase = {
   susceptibility: {
     oxacilline: 'resistant',
     vancomycine: 'sensitive',
-    gentamycine: 'intermediate'
+    gentamicine: 'intermediate'
   },
   antibiogram: [
     { medicationId: 'oxacilline', result: 'R' },
     { medicationId: 'vancomycine', result: 'S' },
-    { medicationId: 'gentamycine', result: 'I' }
+    { medicationId: 'gentamicine', result: 'I' }
   ],
   effectiveRegimens: [
     ['vancomycine']

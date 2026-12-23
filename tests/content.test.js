@@ -19,7 +19,7 @@ import { cabinetArt, doctorArt, medicineBoxArt, microscopeArt, patientArt, pcrAr
 test('les identifiants et numéros de cas sont uniques et ordonnés', () => {
   const ids = cases.map((clinicalCase) => clinicalCase.id);
   assert.equal(new Set(ids).size, ids.length);
-  assert.deepEqual(cases.map((clinicalCase) => clinicalCase.number), ['1A', '1B', '1C', 2, 3, '4A', '4B', 5, 6]);
+  assert.deepEqual(cases.map((clinicalCase) => clinicalCase.number), ['1A', '1B', '1C', 2, 3, '4A', '4B', 5, 6, '7A', '7B', '7C', '7D']);
 });
 
 test('la cystite propose plusieurs patients, microorganismes et prises en charge', () => {

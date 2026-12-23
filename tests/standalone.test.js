@@ -62,6 +62,7 @@ test('le script autonome démarre et affiche la banque de cas sans serveur', () 
   assert.match(root.innerHTML, /Salpingite/);
   assert.match(root.innerHTML, /Syphilis/);
   assert.match(root.innerHTML, /Gonorrhée/);
+  assert.match(root.innerHTML, /Syndrome méningé/);
 });
 
 test('les trois panneaux sont affichés côte à côte et les choix selected affichent leurs icônes', () => {
@@ -235,4 +236,16 @@ test('la PCR demande une cible et permet de tester la coinfection', () => {
   click('run-test', { id: 'pcr' });
   assert.match(root.innerHTML, /Cible PCR : Chlamydia trachomatis/);
   assert.match(root.innerHTML, /NAAT positive pour Chlamydia trachomatis/);
+});
+
+test('le LCR propose la cytologie et la biochimie dans l’interface autonome', () => {
+  const { root, click, change } = createHarness();
+  change('case-select', 'meningite-listeria');
+  click('begin');
+  change('sample-select', 'lcr');
+  change('exam-category-select', 'lcr');
+  assert.match(root.innerHTML, /Cytologie et biochimie du LCR/);
+  click('run-test', { id: 'cytologie-lcr' });
+  assert.match(root.innerHTML, /protéines/);
+  assert.match(root.innerHTML, /glucose/);
 });

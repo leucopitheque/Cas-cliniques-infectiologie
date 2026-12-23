@@ -2,7 +2,7 @@
 
 Chaque cas est un module JavaScript dans ce dossier, puis une entrée dans `index.js`. Chaque cas doit définir un résultat pour chaque examen de `data/diagnostics.js`, y compris la NFS et le bilan bio sur sang.
 
-Le joueur connaît la pathologie et doit identifier le microorganisme dans la banque classée. La prescription peut contenir plusieurs molécules ; `effectiveRegimens` décrit les associations qui guériront le patient.
+Le titre et le dossier restent neutres pendant la partie ; le joueur identifie le microorganisme dans la banque classée. La pathologie et l’agent pathogène sont révélés dans le bilan final. La prescription peut contenir plusieurs molécules ; `effectiveRegimens` décrit les associations qui guériront le patient.
 
 ```js
 import { microorganismCultureResult, microorganismGramResult } from '../data/microorganisms.js';
@@ -84,6 +84,8 @@ Les cas de syphilis utilisent `vdrl` pour le test non tréponémique VDRL/RPR et
 
 Pour un résultat dépendant du prélèvement, utilisez `sampleOutcomes` depuis `cases/utils.js`. Pour l’antibiogramme brut, définissez `antibiogram` avec des entrées `{ medicationId, result: 'S' | 'R' | 'I' }`, ou utilisez `makeAntibiogram`. Les colorations de Gram et de Ziehl-Neelsen acceptent `target: 'sample'` pour un examen direct ou `target: 'culture'` pour une coloration sur culture ; `cultureResult` permet de fournir le résultat de cette seconde situation.
 
+Pour une méningite, utilisez le prélèvement `lcr` et l’examen `cytologie-lcr` pour afficher les leucocytes, les polynucléaires, les protéines et le glucose sans interprétation. `cases/meningite.js` montre une factory commune pour plusieurs variantes ; les résultats de culture, de Gram, de PCR et d’antibiogramme restent bruts pendant la partie.
+
 Pour une PCR, le joueur choisit la cible dans la liste des microorganismes. Définissez `pcrResults[sampleId][microorganismId]` avec `result`, `helpful` et éventuellement `reveals` pour les résultats positifs ou les résultats négatifs cliniquement utiles. Sans entrée pour la cible choisie, le moteur retourne une NAAT négative non contributive. Les résultats restent bruts pendant la partie ; les explications diagnostiques vont dans `debrief`.
 
 Pour enregistrer le cas :
@@ -95,6 +97,7 @@ import { tuberculosisCase } from './tuberculose.js';
 import { chlamydiaVariants } from './chlamydia.js';
 import { syphilisCase } from './syphilis.js';
 import { gonorrheaCase } from './gonorrhea.js';
+import { meningitisVariants } from './meningite.js';
 import { monCas } from './mon-cas.js';
 
 export const cases = [
@@ -104,6 +107,7 @@ export const cases = [
   ...chlamydiaVariants,
   syphilisCase,
   gonorrheaCase,
+  ...meningitisVariants,
   monCas
 ];
 ```

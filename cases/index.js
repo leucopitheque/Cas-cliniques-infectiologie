@@ -4,6 +4,7 @@ import { tuberculosisCase } from './tuberculose.js';
 import { chlamydiaVariants } from './chlamydia.js';
 import { syphilisCase } from './syphilis.js';
 import { gonorrheaCase } from './gonorrhea.js';
+import { meningitisVariants } from './meningite.js';
 
 export const cases = [
   ...cystitisVariants,
@@ -11,7 +12,8 @@ export const cases = [
   tuberculosisCase,
   ...chlamydiaVariants,
   syphilisCase,
-  gonorrheaCase
+  gonorrheaCase,
+  ...meningitisVariants
 ];
 
 export function getCase(id) {

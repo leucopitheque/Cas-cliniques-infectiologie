@@ -17,6 +17,7 @@ const modules = [
   'cases/chlamydia.js',
   'cases/syphilis.js',
   'cases/gonorrhea.js',
+  'cases/meningite.js',
   'cases/index.js',
   'src/engine.js',
   'src/art.js',

@@ -50,6 +50,16 @@ export const diagnostics = [
     sampleIds: ['sang']
   },
   {
+    id: 'cytologie-lcr',
+    name: 'Cytologie et biochimie du LCR',
+    family: 'Analyse du LCR',
+    description: 'Cellules, protéines et glucose du liquide céphalo-rachidien.',
+    icon: 'lcr',
+    cost: 20,
+    durationHours: 4,
+    sampleIds: ['lcr']
+  },
+  {
     id: 'ecbc',
     name: 'ECBC',
     family: 'Cytobactériologie des expectorations',
@@ -176,6 +186,7 @@ export const diagnostics = [
 
 export const diagnosticGroups = [
   { id: 'biologie-generale', label: 'Biologie générale', icon: 'serum', diagnosticIds: ['nfs', 'bilan-bio'] },
+  { id: 'lcr', label: 'Analyse du LCR', icon: 'lcr', diagnosticIds: ['cytologie-lcr'] },
   { id: 'biologie-moleculaire', label: 'Biologie moléculaire', icon: 'biomol', diagnosticIds: ['pcr'] },
   { id: 'serologie', label: 'Sérologie', icon: 'serum', diagnosticIds: ['serologie', 'vdrl', 'tpha'] },
   { id: 'culture', label: 'Culture', icon: 'culture', diagnosticIds: ['hemocultures', 'ecbu', 'ecbc', 'culture', 'antibiogramme'] },

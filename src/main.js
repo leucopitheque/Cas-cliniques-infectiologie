@@ -60,7 +60,11 @@ const doctorJokes = {
   'chlamydia-urogenitale': 'Brûlures et écoulement : son appareil urogénital fait clairement la grève.',
   'chlamydia-salphingite': 'Une salpingite, c’est comme un couple : quand ça chauffe, il faut appeler le labo.',
   'syphilis-pallidum': 'Un chancre indolore : la nature a au moins évité de compliquer les choses.',
-  'gonorrhee-neisseria': 'Écoulement purulent : le labo va enfin avoir du travail, et Maya aussi.'
+  'gonorrhee-neisseria': 'Écoulement purulent : le labo va enfin avoir du travail, et Maya aussi.',
+  'meningite-listeria': 'Soixante-douze ans et des méninges : le patient a accumulé les mauvais jours.',
+  'meningite-meningocoque': 'Une éruption petéchiale : la peau participe au spectacle, sans simplifier le travail du labo.',
+  'meningite-pneumocoque': 'Des céphalées et de la photophobie : même la lumière semble vouloir en finir.',
+  'meningite-haemophilus': 'Huit ans et de la somnolence : le laboratoire va devoir faire les gros yeux.'
 };
 
 const icons = {

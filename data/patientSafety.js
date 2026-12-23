@@ -72,7 +72,7 @@ export const medicationSafety = {
   vancomycine: {
     monitoring: ['nfs', 'dfg', 'stp']
   },
-  gentamycine: {
+  gentamicine: {
     contraindications: ['renale-insufficiency', 'pregnancy'],
     monitoring: ['nfs', 'dfg', 'stp']
   },
