@@ -22,6 +22,7 @@ import {
   getDiagnosticDuration,
   getMedicationSafetyIssues,
   getMonitoringLabel,
+  getOptionalMonitoring,
   getPatientConditions,
   getRequiredMonitoring,
   getTreatmentSafetyIssues,
@@ -30,6 +31,7 @@ import {
   performDiagnostic,
   returnToLaboratory,
   selectMicroorganism,
+  selectPcrTarget,
   selectSample,
   toggleMonitoring,
   toggleTreatment,
@@ -49,6 +51,18 @@ let microorganismQuery = '';
 let microorganismFilter = 'Tous';
 
 const phaseSteps = ['Présentation', 'Diagnostic', 'Traitement', 'Évolution'];
+const doctorJokes = {
+  'cystite-lea-e-coli': 'Trente ans, des brûlures et zéro fièvre : au moins, elle n’a pas besoin de consulter pour le moral.',
+  'cystite-sarah-pseudomonas': 'Hospitalisation récente : le lit lui a offert un séjour, et quelques colocataires bactériens.',
+  'cystite-karim-e-coli': 'Une cystite chez un homme : la médecine a enfin trouvé un moyen de faire peur aux deux sexes.',
+  'endocardite-infectieuse': 'Soixante-deux ans, un nouveau souffle et de la fièvre : le cœur fait visiblement des siennes.',
+  'tuberculose-pulmonaire': 'Trois semaines de toux : le poumon a demandé une prolongation de congé.',
+  'chlamydia-urogenitale': 'Brûlures et écoulement : son appareil urogénital fait clairement la grève.',
+  'chlamydia-salphingite': 'Une salpingite, c’est comme un couple : quand ça chauffe, il faut appeler le labo.',
+  'syphilis-pallidum': 'Un chancre indolore : la nature a au moins évité de compliquer les choses.',
+  'gonorrhee-neisseria': 'Écoulement purulent : le labo va enfin avoir du travail, et Maya aussi.'
+};
+
 const icons = {
   biomol: '🧬',
   serum: '🧪',
@@ -166,17 +180,19 @@ function sampleButton(sample) {
 function diagnosticButton(diagnostic, target = 'sample') {
   const sampleId = diagnostic.sampleIds.length === 0 ? null : state.selectedSampleId;
   const sampleAllowed = diagnostic.sampleIds.length === 0 || diagnostic.sampleIds.includes(sampleId);
-  const done = hasResult(state, diagnostic.id, sampleId, target);
+  const pcrTargetMissing = diagnostic.id === 'pcr' && !state.pcrTargetId;
+  const done = hasResult(state, diagnostic.id, sampleId, target, diagnostic.id === 'pcr' ? state.pcrTargetId : null);
   const requiresCulture = target === 'culture' || (diagnostic.requiresAny || []).length > 0;
   const prerequisiteMet = !requiresCulture || hasBacterialResult(state, null, sampleId);
   const cost = getDiagnosticCost(currentCase, diagnostic, sampleId);
   const durationHours = getDiagnosticDuration(currentCase, diagnostic, sampleId);
   let actionLabel = target === 'culture' ? 'Sur culture' : diagnostic.staining ? 'Direct' : 'Réaliser';
-  if (!sampleId && diagnostic.sampleIds.length > 0) actionLabel = 'Choisir un prélèvement';
+  if (pcrTargetMissing) actionLabel = 'Choisir une cible';
+  else if (!sampleId && diagnostic.sampleIds.length > 0) actionLabel = 'Choisir un prélèvement';
   else if (!sampleAllowed) actionLabel = 'Prélèvement incompatible';
   else if (done) actionLabel = 'Terminé';
   else if (!prerequisiteMet) actionLabel = 'Culture positive requise';
-  const disabled = state.phase !== 'diagnostics' || !sampleAllowed || done || !prerequisiteMet;
+  const disabled = state.phase !== 'diagnostics' || !sampleAllowed || done || !prerequisiteMet || pcrTargetMissing;
   return `
     <button class="choice diagnostic-choice ${done ? 'done' : ''}" data-action="run-test" data-id="${diagnostic.id}" data-target="${target}" ${disabled ? 'disabled' : ''}>
       <span>
@@ -232,7 +248,7 @@ function resultsList() {
       <div class="result-title">
         <strong>${escapeHtml(result.name)}</strong>
       </div>
-      <p class="muted">${escapeHtml(result.sampleLabel)} · ${result.target === 'culture' ? 'sur culture' : 'direct'}</p>
+      <p class="muted">${escapeHtml(result.sampleLabel)} · ${result.target === 'culture' ? 'sur culture' : 'direct'}${result.pcrTargetLabel ? ` · Cible PCR : ${escapeHtml(result.pcrTargetLabel)}` : ''}</p>
       ${result.testId === 'antibiogramme' && result.antibiogram?.length
         ? antibiogramTable(result.antibiogram)
         : `<p>${escapeHtml(result.result)}</p>`}
@@ -246,9 +262,6 @@ function resultsList() {
 function microorganismTooltip(microorganism) {
   const categoryLabels = { bacterie: 'Bactérie', virus: 'Virus', parasite: 'Parasite' };
   const gramLabels = { 'gram-negatif': 'Gram négatif', 'gram-positif': 'Gram positif', autre: 'Autre coloration' };
-  const infections = microorganism.typicalInfections?.length
-    ? microorganism.typicalInfections.join(' ; ')
-    : 'Non renseignées';
   return `
     <span class="microorganism-tooltip" role="tooltip">
       <strong>${escapeHtml(microorganism.name)}</strong>
@@ -257,10 +270,7 @@ function microorganismTooltip(microorganism) {
       <span><strong>Coloration :</strong> ${escapeHtml(microorganism.gram || 'Non renseignée')}</span>
       ${microorganism.habitat ? `<span><strong>Habitat :</strong> ${escapeHtml(microorganism.habitat)}</span>` : ''}
       ${microorganism.transmission ? `<span><strong>Transmission :</strong> ${escapeHtml(microorganism.transmission)}</span>` : ''}
-      ${microorganism.culture ? `<span><strong>Culture :</strong> ${escapeHtml(microorganism.culture)}</span>` : ''}
-      ${microorganism.diagnostic ? `<span><strong>Diagnostic :</strong> ${escapeHtml(microorganism.diagnostic)}</span>` : ''}
       <span><strong>Catalase / oxydase :</strong> ${escapeHtml(microorganism.catalase || 'Non renseigné')} / ${escapeHtml(microorganism.oxidase || 'Non renseigné')}</span>
-      <span><strong>Infections typiques :</strong> ${escapeHtml(infections)}</span>
     </span>`;
 }
 
@@ -342,6 +352,20 @@ function examCategorySelect() {
     </label>`;
 }
 
+function pcrTargetSelect() {
+  const selected = getMicroorganism(state.pcrTargetId);
+  const options = [...microorganisms].sort((a, b) => a.name.localeCompare(b.name, 'fr'));
+  return `
+    <label class="field">
+      <span>Cible de la PCR</span>
+      <select id="pcr-target-select">
+        <option value="">Choisir un microorganisme</option>
+        ${options.map((microorganism) => `<option value="${microorganism.id}" ${state.pcrTargetId === microorganism.id ? 'selected' : ''}>${escapeHtml(microorganism.name)}</option>`).join('')}
+      </select>
+      ${selected ? selectedChoice('biomol', selected.name, 'pcr-target') : ''}
+    </label>`;
+}
+
 function selectedExamItems() {
   const group = diagnosticGroups.find((item) => item.id === openCategory);
   if (!group) return '<p class="empty">Sélectionnez un type d’examen.</p>';
@@ -368,6 +392,7 @@ function diagnosticsPhase() {
       <section class="lab-controls">
         ${sampleSelect()}
         ${examCategorySelect()}
+        ${openCategory === 'biologie-moleculaire' ? pcrTargetSelect() : ''}
         ${selectedExamItems()}
       </section>
       <section class="computer-window">
@@ -378,7 +403,7 @@ function diagnosticsPhase() {
       </section>
     </div>
     <section class="scroll-window diagnosis-window">
-      <h3>Diagnostic : ${escapeHtml(currentCase.pathology.label)} → microorganisme</h3>
+      <h3>Identifier le microorganisme</h3>
       <div class="microorganism-controls">
         <label class="field">
           <span>Rechercher un microorganisme</span>
@@ -404,7 +429,7 @@ function monitoringSelector() {
       <div class="monitoring-choices">
         ${monitoringOptions.map((option) => {
           const selected = state.monitoringIds.includes(option.id);
-          return `<button class="choice monitoring-choice ${selected ? 'selected' : ''}" data-action="toggle-monitoring" data-id="${option.id}" aria-pressed="${selected}">
+          return `<button class="choice monitoring-choice ${selected ? 'selected' : ''}" data-action="toggle-monitoring" data-id="${option.id}" role="checkbox" aria-checked="${selected}" ${option.title ? `title="${escapeHtml(option.title)}"` : ''}>
             <span>${escapeHtml(option.label)}</span>
           </button>`;
         }).join('')}
@@ -420,6 +445,11 @@ function requiredMonitoringLabel() {
     : 'Aucun suivi spécifique';
 }
 
+function optionalMonitoringLabel() {
+  const optional = getOptionalMonitoring(currentCase, state.treatmentIds);
+  return optional.length > 0 ? optional.map(getMonitoringLabel).map(escapeHtml).join(', ') : '';
+}
+
 function treatmentSafetyWarnings() {
   const issues = getTreatmentSafetyIssues(currentCase, state.treatmentIds);
   if (issues.length === 0) return '';
@@ -429,6 +459,7 @@ function treatmentSafetyWarnings() {
 function phaseContent() {
   if (state.phase === 'presentation') {
     const title = randomCaseMode ? 'Cas clinique mystère' : currentCase.title;
+    const doctorJoke = doctorJokes[currentCase.id] || 'Le patient est en vie : c’est déjà un point pour le laboratoire.';
     return `
       <section class="phase-card presentation-card">
         <span class="badge badge-pink">${randomCaseMode ? 'Tirage au sort' : `Cas n°${currentCase.number}`}</span>
@@ -436,10 +467,10 @@ function phaseContent() {
         <div class="doctor-brief">
           <div class="doctor-art">${doctorArt()}</div>
           <div class="doctor-dialogue">
-            <h3>Dr Infectio</h3>
+            <h3>Dr Maison</h3>
             <p><strong>Symptomatologie :</strong> ${escapeHtml(currentCase.patient.presentation)}</p>
             <p><strong>Contexte :</strong> ${escapeHtml(currentCase.patient.context || currentCase.introduction)}</p>
-            <p><strong>Hypothèse diagnostique :</strong> ${escapeHtml(currentCase.diagnosticHypothesis || currentCase.pathology.label)}</p>
+            <p class="doctor-joke">« ${escapeHtml(doctorJoke)} »</p>
           </div>
         </div>
         <p class="muted">Durée estimée : ${escapeHtml(currentCase.duration)}</p>
@@ -454,7 +485,6 @@ function phaseContent() {
     return `
       <section class="phase-card">
         <h2>Prescription</h2>
-        <p>Pathologie : <strong>${escapeHtml(currentCase.pathology.label)}</strong></p>
         <p>Microorganisme : <strong>${escapeHtml(selectedMicroorganism()?.name || '')}</strong></p>
         <p>Sélectionnez une ou plusieurs molécules dans l’armoire à pharmacie, puis validez la prescription.</p>
         <p class="prescription">${prescribed.length > 0 ? prescribed.map((medication) => escapeHtml(medication.dci)).join(' + ') : 'Aucune molécule sélectionnée'}</p>
@@ -489,8 +519,10 @@ function phaseContent() {
       </div>
       <details>
         <summary>Compte rendu pédagogique</summary>
+        <p><strong>Diagnostic final :</strong> ${escapeHtml(currentCase.pathology.label)} à ${escapeHtml(getMicroorganism(currentCase.microorganismId)?.name || '')}</p>
         <p><strong>Durée(s) de référence :</strong> ${escapeHtml(currentCase.treatmentDuration)}</p>
         <p><strong>Suivi biologique nécessaire :</strong> ${requiredMonitoringLabel()}</p>
+        ${optionalMonitoringLabel() ? `<p><strong>Suivi optionnel possible :</strong> ${optionalMonitoringLabel()}</p>` : ''}
         <p>${escapeHtml(currentCase.debrief)}</p>
       </details>
       <div class="button-row">
@@ -659,7 +691,7 @@ function render() {
       <section class="panel lab-panel">${dialogue()}${phaseContent()}</section>
       ${pharmacyPanel()}
     </main>
-    <footer>Application pédagogique — ne remplace pas un avis médical.</footer>
+    <footer>Made with passion by Hubert Dupont</footer>
     ${bookOpen ? bookPanel() : ''}`;
 }
 
@@ -683,7 +715,7 @@ root.addEventListener('click', (event) => {
     openCategory = null;
   }
   if (action === 'toggle-category') openCategory = openCategory === id ? null : id;
-  if (action === 'run-test') state = performDiagnostic(state, currentCase, getDiagnostic(id), state.selectedSampleId, target || 'sample');
+  if (action === 'run-test') state = performDiagnostic(state, currentCase, getDiagnostic(id), state.selectedSampleId, target || 'sample', state.pcrTargetId);
   if (action === 'select-microorganism') state = selectMicroorganism(state, currentCase, id);
   if (action === 'confirm-microorganism') state = confirmMicroorganism(state, currentCase);
   if (action === 'toggle-medication') state = toggleTreatment(state, currentCase, getMedication(id));
@@ -730,6 +762,10 @@ root.addEventListener('change', (event) => {
   }
   if (event.target.id === 'exam-category-select') {
     openCategory = event.target.value || null;
+    render();
+  }
+  if (event.target.id === 'pcr-target-select') {
+    state = selectPcrTarget(state, event.target.value);
     render();
   }
   if (event.target.id === 'microorganism-filter') {

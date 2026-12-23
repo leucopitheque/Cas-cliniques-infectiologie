@@ -7,7 +7,7 @@ const endocarditisPatient = {
   sex: 'male',
   skin: 'medium',
   presentation: 'Fièvre depuis une semaine, fatigue, essoufflement et nouveau souffle aortique.',
-  context: 'Homme de 62 ans sous warfarine ; le DFG et les transaminases guident la prescription et le suivi.',
+  context: 'Homme de 62 ans sous warfarine, sans autre traitement en cours.',
   symptoms: [
     'Fièvre',
     'Fatigue',
@@ -34,19 +34,19 @@ export const endocarditisCase = {
     ...defaultDiagnostics(),
     ...bloodDiagnostics(endocarditisPatient, true),
     'trod-urinaire': {
-      result: 'Négatif. Ce test n’explore pas une endocardite.',
+      result: 'Négatif.',
       helpful: false
     },
     ecbu: {
-      result: 'Négatif. Il n’y a pas d’argument pour une infection urinaire.',
+      result: 'Négatif.',
       helpful: false
     },
     ecbc: {
-      result: 'ECBC non contributif pour cette endocardite.',
+      result: 'ECBC non contributif sur ce prélèvement.',
       helpful: false
     },
     hemocultures: {
-      result: 'Trois flacons sur trois sont positifs à Staphylococcus aureus. La bactériémie est confirmée.',
+      result: 'Trois flacons sur trois sont positifs à Staphylococcus aureus.',
       helpful: true,
       reveals: ['bacterie']
     },
@@ -66,7 +66,7 @@ export const endocarditisCase = {
     },
     antibiogramme: {
       samples: sampleOutcomes('sang', {
-        result: 'Staphylococcus aureus résistant à la méthicilline (MRSA) : résistant à l’oxacilline et sensible à la vancomycine.',
+        result: 'Antibiogramme réalisé sur la culture.',
         helpful: true,
         reveals: ['resistance']
       })
@@ -76,7 +76,7 @@ export const endocarditisCase = {
       helpful: false
     },
     pcr: {
-      result: 'Négatif pour les agents viraux recherchés.',
+      result: 'PCR non contributive sur ce prélèvement.',
       helpful: false
     },
     serologie: {
@@ -88,15 +88,16 @@ export const endocarditisCase = {
       helpful: false
     },
     'idr-tuberculine': {
-      result: 'IDR non contributive pour cette endocardite.',
+      result: 'IDR non contributive sur ce prélèvement.',
       helpful: false
     },
     echocardiographie: {
-      result: 'Végétation sur la valve aortique avec régurgitation associée. L’atteinte valvulaire est confirmée.',
+      result: 'Végétation sur la valve aortique avec régurgitation associée.',
       helpful: true,
       reveals: ['vegetation']
     }
   },
+  pcrResults: {},
   susceptibility: {
     oxacilline: 'resistant',
     vancomycine: 'sensitive',

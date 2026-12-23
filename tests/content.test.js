@@ -61,11 +61,14 @@ test('chaque cas associe une pathologie à un microorganisme et à des schémas 
     assert.ok(getMicroorganism(clinicalCase.microorganismId));
     assert.equal(typeof clinicalCase.treatmentDuration, 'string');
     assert.ok(clinicalCase.effectiveRegimens.length > 0);
+    const coinfectionCoverage = new Set(clinicalCase.coinfectionCoverage || []);
     for (const regimen of clinicalCase.effectiveRegimens) {
       assert.ok(regimen.length > 0);
       for (const medicationId of regimen) {
         assert.ok(medications.some((medication) => medication.id === medicationId));
-        assert.notEqual(clinicalCase.susceptibility[medicationId], 'resistant');
+        if (!coinfectionCoverage.has(medicationId)) {
+          assert.notEqual(clinicalCase.susceptibility[medicationId], 'resistant');
+        }
       }
     }
     for (const medicationId of Object.keys(clinicalCase.susceptibility)) {
@@ -102,9 +105,11 @@ test('les trois IST sont documentées avec leurs caractéristiques et leurs exam
     assert.ok(medications.some((medication) => medication.id === medicationId));
   }
   const syphilis = getCase('syphilis-pallidum');
-  assert.match(syphilis.diagnostics.vdrl.result, /faux positif/);
-  assert.match(syphilis.diagnostics.vdrl.result, /faux négatif/);
-  assert.match(syphilis.diagnostics.tpha.result, /tréponémique/);
+  assert.match(syphilis.diagnostics.vdrl.result, /VDRL positif/);
+  assert.match(syphilis.diagnostics.tpha.result, /TPHA positif/);
+  assert.match(syphilis.debrief, /faux positif/);
+  assert.match(syphilis.debrief, /faux négatif/);
+  assert.match(syphilis.debrief, /tréponémique/);
   assert.equal(getCase('chlamydia-salphingite').effectiveRegimens[0].includes('amoxicilline-clavulanate'), true);
   assert.equal(getCase('gonorrhee-neisseria').effectiveRegimens.every((regimen) => regimen.length === 2), true);
 });

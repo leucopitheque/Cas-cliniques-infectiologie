@@ -17,9 +17,10 @@ export const externalMedicationLabels = {
 
 export const monitoringOptions = [
   { id: 'nfs', label: 'NFS' },
-  { id: 'dfg', label: 'DFG' },
-  { id: 'transaminases', label: 'Transaminases' },
-  { id: 'serologie', label: 'VDRL / RPR' }
+  { id: 'dfg', label: 'DFG', title: 'Bilan rénal' },
+  { id: 'transaminases', label: 'Transaminases', title: 'Bilan hépatique' },
+  { id: 'serologie', label: 'VDRL / RPR' },
+  { id: 'stp', label: 'STP', title: 'Suivi pour médicament à marge thérapeutique étroite (MTE)' }
 ];
 
 export const biologyLabels = {
@@ -33,10 +34,10 @@ export const biologyLabels = {
 export const medicationSafety = {
   nitrofurantoine: {
     contraindications: ['renale-insufficiency', 'g6pd-deficiency'],
-    monitoring: ['nfs', 'dfg']
+    monitoring: []
   },
   pivmecillinam: {
-    monitoring: ['dfg']
+    monitoring: []
   },
   amoxicilline: {
     contraindications: ['penicillin-allergy'],
@@ -69,11 +70,15 @@ export const medicationSafety = {
     monitoring: ['nfs', 'transaminases']
   },
   vancomycine: {
-    monitoring: ['nfs', 'dfg']
+    monitoring: ['nfs', 'dfg', 'stp']
   },
   gentamycine: {
     contraindications: ['renale-insufficiency', 'pregnancy'],
-    monitoring: ['nfs', 'dfg']
+    monitoring: ['nfs', 'dfg', 'stp']
+  },
+  ceftriaxone: {
+    monitoring: [],
+    optionalMonitoring: ['nfs', 'transaminases', 'dfg']
   },
   rifampicine: {
     contraindications: ['liver-disease'],

@@ -18,9 +18,16 @@ function makeChlamydiaVariant({
 }) {
   const microorganism = getMicroorganism('chlamydia-trachomatis');
   const pcrOutcome = {
-    result: `NAAT positive pour ${microorganism.name} sur prélèvement urogénital. Cet examen est la référence diagnostique ; rechercher une coinfection à Neisseria gonorrhoeae.`,
+    result: `NAAT positive pour ${microorganism.name}.`,
     helpful: true,
     reveals: ['bacterie']
+  };
+  const pcrTargets = {
+    'chlamydia-trachomatis': pcrOutcome,
+    'neisseria-gonorrhoeae': {
+      result: 'NAAT négative pour Neisseria gonorrhoeae.',
+      helpful: true
+    }
   };
   return {
     id,
@@ -41,13 +48,17 @@ function makeChlamydiaVariant({
         samples: sampleOutcomes(['urines', 'endo-cervical'], pcrOutcome)
       },
       culture: {
-        result: 'La culture cellulaire spécialisée n’est pas utilisée en routine pour Chlamydia trachomatis ; la NAAT est l’examen de référence.',
+        result: 'Culture non contributive sur ce prélèvement.',
         helpful: false
       },
       gram: {
-        result: 'Chlamydia trachomatis n’est pas visible classiquement à la coloration de Gram. Une NAAT est nécessaire.',
+        result: 'Coloration de Gram non contributive sur ce prélèvement.',
         helpful: false
       }
+    },
+    pcrResults: {
+      urines: pcrTargets,
+      'endo-cervical': pcrTargets
     },
     susceptibility: {
       azithromycine: 'sensitive',
@@ -74,19 +85,19 @@ export const chlamydiaVariants = [
   makeChlamydiaVariant({
     id: 'chlamydia-urogenitale',
     number: '4A',
-    title: 'Chlamydia trachomatis — infection urogénitale',
+    title: 'Infection urogénitale',
     level: 'Intermédiaire',
     duration: '15 minutes',
     introduction: 'Sofia, 26 ans, consulte pour des brûlures urinaires et un écoulement vaginal sans fièvre.',
-    pathologyLabel: 'Infection urogénitale à Chlamydia trachomatis',
-    diagnosticHypothesis: 'Urétrite ou cervicite à Chlamydia trachomatis probable',
+    pathologyLabel: 'Infection urogénitale',
+    diagnosticHypothesis: 'Infection urogénitale : étiologie à déterminer',
     patient: {
       name: 'Sofia',
       age: 26,
       sex: 'female',
       skin: 'medium',
       presentation: 'Brûlures urinaires, écoulement vaginal et gêne pelvienne légère, sans fièvre.',
-      context: 'Activité sexuelle récente, sans grossesse ni traitement en cours. Une coinfection à gonocoque doit être recherchée.',
+      context: 'Activité sexuelle récente, sans grossesse ni traitement en cours.',
       symptoms: ['Brûlures urinaires', 'Écoulement vaginal', 'Gêne pelvienne', 'Pas de fièvre'],
       biology: { crp: 12, dfg: 110, transaminases: 'normales', leukocytes: 8000, hemoglobin: 13.0 },
       conditions: [],
@@ -102,19 +113,19 @@ export const chlamydiaVariants = [
   makeChlamydiaVariant({
     id: 'chlamydia-salphingite',
     number: '4B',
-    title: 'Chlamydia trachomatis — salpingite',
+    title: 'Salpingite',
     level: 'Avancé',
     duration: '20 minutes',
     introduction: 'Inès, 29 ans, consulte pour des douleurs pelviennes basses, une dyspareunie et un écoulement avec fièvre modérée.',
-    pathologyLabel: 'Salpingite à Chlamydia trachomatis',
-    diagnosticHypothesis: 'Salpingite d’origine urogénitale probable',
+    pathologyLabel: 'Salpingite',
+    diagnosticHypothesis: 'Salpingite : étiologie à déterminer',
     patient: {
       name: 'Inès',
       age: 29,
       sex: 'female',
       skin: 'dark',
       presentation: 'Douleurs pelviennes basses, dyspareunie, écoulement genital et fièvre modérée.',
-      context: 'Salpingite suspectée, sans grossesse ni traitement en cours. La prise en charge doit aussi rechercher une gonorrhée.',
+      context: 'Sans grossesse ni traitement en cours.',
       symptoms: ['Douleurs pelviennes', 'Dyspareunie', 'Écoulement genital', 'Fièvre modérée'],
       biology: { crp: 55, dfg: 95, transaminases: 'normales', leukocytes: 12500, hemoglobin: 12.6 },
       conditions: [],

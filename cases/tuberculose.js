@@ -7,7 +7,7 @@ const tuberculosisPatient = {
   sex: 'female',
   skin: 'dark',
   presentation: 'Toux depuis trois semaines, fièvre, sueurs nocturnes et amaigrissement.',
-  context: 'Jeune femme de 29 ans sans traitement en cours ; le bilan sanguin initial doit être interprété avec les examens microbiologiques.',
+  context: 'Jeune femme de 29 ans sans traitement en cours ni antécédent signalé.',
   symptoms: [
     'Toux prolongée',
     'Fièvre',
@@ -17,6 +17,12 @@ const tuberculosisPatient = {
   biology: { crp: 65, dfg: 100, transaminases: 'normales', leukocytes: 11000, hemoglobin: 11.5 },
   conditions: [],
   currentMedications: []
+};
+
+const tuberculosisPcrOutcome = {
+  result: 'PCR ARN16S positive pour Mycobacterium tuberculosis.',
+  helpful: true,
+  reveals: ['bacterie']
 };
 
 export const tuberculosisCase = {
@@ -34,11 +40,11 @@ export const tuberculosisCase = {
     ...defaultDiagnostics(),
     ...bloodDiagnostics(tuberculosisPatient, true),
     'trod-urinaire': {
-      result: 'Négatif. Ce test n’explore pas une tuberculose.',
+      result: 'Négatif.',
       helpful: false
     },
     ecbu: {
-      result: 'Négatif. Il n’y a pas d’argument pour une infection urinaire.',
+      result: 'Négatif.',
       helpful: false
     },
     hemocultures: {
@@ -46,12 +52,12 @@ export const tuberculosisCase = {
       helpful: false
     },
     ecbc: {
-      result: 'ECBC : leucocytes nombreux, pas de bactérie banale identifiée. Une culture mycobactérienne spécifique est nécessaire.',
+      result: 'ECBC : leucocytes nombreux, pas de bactérie banale identifiée.',
       helpful: false
     },
     culture: {
       samples: sampleOutcomes('crachat', {
-        result: 'Culture sur Lowenstein-Jensen, Coltesos ou gélose au sang, ou Milieu de Middlebrook liquide à 37 °C : croissance lente en plusieurs semaines à Mycobacterium tuberculosis. La culture permet l’antibiogramme.',
+        result: 'Culture sur Lowenstein-Jensen, Coltesos ou gélose au sang, ou Milieu de Middlebrook liquide à 37 °C : croissance lente en plusieurs semaines à Mycobacterium tuberculosis.',
         helpful: true,
         reveals: ['bacterie'],
         cost: 80,
@@ -67,7 +73,7 @@ export const tuberculosisCase = {
     },
     antibiogramme: {
       samples: sampleOutcomes('crachat', {
-        result: 'M. tuberculosis sensible à la rifampicine, à l’isoniazide, au pyrazinamide et à l’éthambutol.',
+        result: 'Antibiogramme réalisé sur la culture.',
         helpful: true,
         reveals: ['resistance']
       })
@@ -77,14 +83,10 @@ export const tuberculosisCase = {
       helpful: false
     },
     pcr: {
-      samples: sampleOutcomes('crachat', {
-        result: 'PCR ARN16S positive pour une mycobactérie. qPCR / séquençage : identification de M. tuberculosis et sensibilité à la rifampicine.',
-        helpful: true,
-        reveals: ['bacterie']
-      })
+      samples: sampleOutcomes('crachat', tuberculosisPcrOutcome)
     },
     serologie: {
-      result: 'Négative. Les tests sérologiques ne confirment pas la tuberculose.',
+      result: 'Négative.',
       helpful: false
     },
     'ziehl-neelsen': {
@@ -96,12 +98,17 @@ export const tuberculosisCase = {
       })
     },
     'idr-tuberculine': {
-      result: 'Induration à 72 h. Test indirect : faux positifs possibles avec le BCG ou d’autres mycobactéries, faux négatifs possibles dans la tuberculose miliaire ou l’immunosuppression.',
+      result: 'Induration à 72 h.',
       helpful: false
     },
     echocardiographie: {
       result: 'Pas de végétation valvulaire.',
       helpful: false
+    }
+  },
+  pcrResults: {
+    crachat: {
+      'mycobacterium-tuberculosis': tuberculosisPcrOutcome
     }
   },
   susceptibility: {

@@ -1055,6 +1055,11 @@ footer {
   font-size: 0.8rem;
 }
 
+.doctor-dialogue .doctor-joke {
+  color: var(--yellow);
+  font-style: italic;
+}
+
 .safety-warning {
   margin: 8px;
   padding: 10px;
@@ -1774,9 +1779,10 @@ const externalMedicationLabels = {
 
 const monitoringOptions = [
   { id: 'nfs', label: 'NFS' },
-  { id: 'dfg', label: 'DFG' },
-  { id: 'transaminases', label: 'Transaminases' },
-  { id: 'serologie', label: 'VDRL / RPR' }
+  { id: 'dfg', label: 'DFG', title: 'Bilan rénal' },
+  { id: 'transaminases', label: 'Transaminases', title: 'Bilan hépatique' },
+  { id: 'serologie', label: 'VDRL / RPR' },
+  { id: 'stp', label: 'STP', title: 'Suivi pour médicament à marge thérapeutique étroite (MTE)' }
 ];
 
 const biologyLabels = {
@@ -1790,10 +1796,10 @@ const biologyLabels = {
 const medicationSafety = {
   nitrofurantoine: {
     contraindications: ['renale-insufficiency', 'g6pd-deficiency'],
-    monitoring: ['nfs', 'dfg']
+    monitoring: []
   },
   pivmecillinam: {
-    monitoring: ['dfg']
+    monitoring: []
   },
   amoxicilline: {
     contraindications: ['penicillin-allergy'],
@@ -1826,11 +1832,15 @@ const medicationSafety = {
     monitoring: ['nfs', 'transaminases']
   },
   vancomycine: {
-    monitoring: ['nfs', 'dfg']
+    monitoring: ['nfs', 'dfg', 'stp']
   },
   gentamycine: {
     contraindications: ['renale-insufficiency', 'pregnancy'],
-    monitoring: ['nfs', 'dfg']
+    monitoring: ['nfs', 'dfg', 'stp']
+  },
+  ceftriaxone: {
+    monitoring: [],
+    optionalMonitoring: ['nfs', 'transaminases', 'dfg']
   },
   rifampicine: {
     contraindications: ['liver-disease'],
@@ -2012,20 +2022,20 @@ function makeCystitisVariant({
       ...defaultDiagnostics(),
       ...bloodDiagnostics(patient, bloodHelpful),
       'trod-urinaire': {
-        result: 'Négatif. Ce test ne confirme pas une infection urinaire.',
+        result: 'Négatif.',
         helpful: false
       },
       ecbu: {
-        result: `Leucocyturie importante, nitrites positifs et ${microorganism.name} à 10⁵ UFC/ml. L’infection urinaire bactérienne est confirmée.`,
+        result: `Leucocyturie importante, nitrites positifs et ${microorganism.name} à 10⁵ UFC/ml.`,
         helpful: true,
         reveals: ['bacterie']
       },
       ecbc: {
-        result: 'ECBC non indiqué dans ce contexte urinaire.',
+        result: 'ECBC non contributif sur ce prélèvement.',
         helpful: false
       },
       hemocultures: {
-        result: 'Négatives. Il n’y a pas de bactériémie associée à cette cystite.',
+        result: 'Négatives. Aucune bactériémie mise en évidence.',
         helpful: false
       },
       culture: {
@@ -2054,11 +2064,11 @@ function makeCystitisVariant({
         helpful: false
       },
       pcr: {
-        result: 'Négatif pour les virus recherchés. La PCR ne répond pas à la question bactérienne.',
+        result: 'PCR non contributive sur ce prélèvement.',
         helpful: false
       },
       serologie: {
-        result: 'Négative. Elle n’aide pas à diagnostiquer cette cystite.',
+        result: 'Négative.',
         helpful: false
       },
       'ziehl-neelsen': {
@@ -2074,6 +2084,7 @@ function makeCystitisVariant({
         helpful: false
       }
     },
+    pcrResults: {},
     susceptibility,
     antibiogram: makeAntibiogram(susceptibility, ['fosfomycine', 'nitrofurantoine', 'pivmecillinam', 'amoxicilline', 'cefaleaxine', 'ciprofloxacine']),
     effectiveRegimens,
@@ -2108,7 +2119,7 @@ const cystitisVariants = [
       currentMedications: []
     },
     microorganismId: 'e-coli',
-    antibiogramResult: 'E. coli résistante à la fosfomycine. Sensible à la nitrofurantoïne et au pivmécillinam.',
+    antibiogramResult: 'Antibiogramme réalisé sur la culture.',
     susceptibility: {
       fosfomycine: 'resistant',
       nitrofurantoine: 'sensitive',
@@ -2131,7 +2142,7 @@ const cystitisVariants = [
     level: 'Intermédiaire',
     duration: '15 minutes',
     introduction: 'Sarah, 24 ans, consulte pour des brûlures urinaires et une pollakiurie après une hospitalisation récente, sans fièvre.',
-    pathologyLabel: 'Cystite compliquée à Pseudomonas aeruginosa',
+    pathologyLabel: 'Cystite compliquée',
     diagnosticHypothesis: 'Cystite compliquée ou infection associée aux soins probable',
     bloodHelpful: true,
     patient: {
@@ -2140,14 +2151,14 @@ const cystitisVariants = [
       sex: 'female',
       skin: 'medium',
       presentation: 'Brûlures urinaires et pollakiurie après une hospitalisation récente. Pas de fièvre.',
-      context: 'Hospitalisation récente : le risque d’infection à germe multirésistant doit orienter l’examen.',
+      context: 'Hospitalisation récente, sans traitement en cours.',
       symptoms: ['Brûlures urinaires', 'Pollakiurie', 'Infection associée aux soins', 'Pas de fièvre'],
       biology: { crp: 45, dfg: 90, transaminases: 'normales', leukocytes: 12000, hemoglobin: 12.8 },
       conditions: [],
       currentMedications: []
     },
     microorganismId: 'pseudomonas-aeruginosa',
-    antibiogramResult: 'P. aeruginosa résistante à la fosfomycine et à la nitrofurantoïne, sensible à la ciprofloxacine.',
+    antibiogramResult: 'Antibiogramme réalisé sur la culture.',
     susceptibility: {
       fosfomycine: 'resistant',
       nitrofurantoine: 'resistant',
@@ -2177,14 +2188,14 @@ const cystitisVariants = [
       sex: 'male',
       skin: 'dark',
       presentation: 'Brûlures urinaires et pollakiurie depuis quatre jours. Pas de fièvre.',
-      context: 'Homme de 45 ans avec une fonction rénale diminuée : vérifier le DFG avant de prescrire.',
+      context: 'Homme de 45 ans, sans traitement en cours.',
       symptoms: ['Brûlures urinaires', 'Pollakiurie', 'Pas de fièvre'],
       biology: { crp: 60, dfg: 35, transaminases: 'normales', leukocytes: 13500, hemoglobin: 14.1 },
       conditions: ['renale-insufficiency'],
       currentMedications: []
     },
     microorganismId: 'e-coli',
-    antibiogramResult: 'E. coli sensible à la fosfomycine et au pivmécillinam, résistante à la nitrofurantoïne.',
+    antibiogramResult: 'Antibiogramme réalisé sur la culture.',
     susceptibility: {
       fosfomycine: 'sensitive',
       pivmecillinam: 'sensitive',
@@ -2214,7 +2225,7 @@ const endocarditisPatient = {
   sex: 'male',
   skin: 'medium',
   presentation: 'Fièvre depuis une semaine, fatigue, essoufflement et nouveau souffle aortique.',
-  context: 'Homme de 62 ans sous warfarine ; le DFG et les transaminases guident la prescription et le suivi.',
+  context: 'Homme de 62 ans sous warfarine, sans autre traitement en cours.',
   symptoms: [
     'Fièvre',
     'Fatigue',
@@ -2241,19 +2252,19 @@ const endocarditisCase = {
     ...defaultDiagnostics(),
     ...bloodDiagnostics(endocarditisPatient, true),
     'trod-urinaire': {
-      result: 'Négatif. Ce test n’explore pas une endocardite.',
+      result: 'Négatif.',
       helpful: false
     },
     ecbu: {
-      result: 'Négatif. Il n’y a pas d’argument pour une infection urinaire.',
+      result: 'Négatif.',
       helpful: false
     },
     ecbc: {
-      result: 'ECBC non contributif pour cette endocardite.',
+      result: 'ECBC non contributif sur ce prélèvement.',
       helpful: false
     },
     hemocultures: {
-      result: 'Trois flacons sur trois sont positifs à Staphylococcus aureus. La bactériémie est confirmée.',
+      result: 'Trois flacons sur trois sont positifs à Staphylococcus aureus.',
       helpful: true,
       reveals: ['bacterie']
     },
@@ -2273,7 +2284,7 @@ const endocarditisCase = {
     },
     antibiogramme: {
       samples: sampleOutcomes('sang', {
-        result: 'Staphylococcus aureus résistant à la méthicilline (MRSA) : résistant à l’oxacilline et sensible à la vancomycine.',
+        result: 'Antibiogramme réalisé sur la culture.',
         helpful: true,
         reveals: ['resistance']
       })
@@ -2283,7 +2294,7 @@ const endocarditisCase = {
       helpful: false
     },
     pcr: {
-      result: 'Négatif pour les agents viraux recherchés.',
+      result: 'PCR non contributive sur ce prélèvement.',
       helpful: false
     },
     serologie: {
@@ -2295,15 +2306,16 @@ const endocarditisCase = {
       helpful: false
     },
     'idr-tuberculine': {
-      result: 'IDR non contributive pour cette endocardite.',
+      result: 'IDR non contributive sur ce prélèvement.',
       helpful: false
     },
     echocardiographie: {
-      result: 'Végétation sur la valve aortique avec régurgitation associée. L’atteinte valvulaire est confirmée.',
+      result: 'Végétation sur la valve aortique avec régurgitation associée.',
       helpful: true,
       reveals: ['vegetation']
     }
   },
+  pcrResults: {},
   susceptibility: {
     oxacilline: 'resistant',
     vancomycine: 'sensitive',
@@ -2336,7 +2348,7 @@ const tuberculosisPatient = {
   sex: 'female',
   skin: 'dark',
   presentation: 'Toux depuis trois semaines, fièvre, sueurs nocturnes et amaigrissement.',
-  context: 'Jeune femme de 29 ans sans traitement en cours ; le bilan sanguin initial doit être interprété avec les examens microbiologiques.',
+  context: 'Jeune femme de 29 ans sans traitement en cours ni antécédent signalé.',
   symptoms: [
     'Toux prolongée',
     'Fièvre',
@@ -2346,6 +2358,12 @@ const tuberculosisPatient = {
   biology: { crp: 65, dfg: 100, transaminases: 'normales', leukocytes: 11000, hemoglobin: 11.5 },
   conditions: [],
   currentMedications: []
+};
+
+const tuberculosisPcrOutcome = {
+  result: 'PCR ARN16S positive pour Mycobacterium tuberculosis.',
+  helpful: true,
+  reveals: ['bacterie']
 };
 
 const tuberculosisCase = {
@@ -2363,11 +2381,11 @@ const tuberculosisCase = {
     ...defaultDiagnostics(),
     ...bloodDiagnostics(tuberculosisPatient, true),
     'trod-urinaire': {
-      result: 'Négatif. Ce test n’explore pas une tuberculose.',
+      result: 'Négatif.',
       helpful: false
     },
     ecbu: {
-      result: 'Négatif. Il n’y a pas d’argument pour une infection urinaire.',
+      result: 'Négatif.',
       helpful: false
     },
     hemocultures: {
@@ -2375,12 +2393,12 @@ const tuberculosisCase = {
       helpful: false
     },
     ecbc: {
-      result: 'ECBC : leucocytes nombreux, pas de bactérie banale identifiée. Une culture mycobactérienne spécifique est nécessaire.',
+      result: 'ECBC : leucocytes nombreux, pas de bactérie banale identifiée.',
       helpful: false
     },
     culture: {
       samples: sampleOutcomes('crachat', {
-        result: 'Culture sur Lowenstein-Jensen, Coltesos ou gélose au sang, ou Milieu de Middlebrook liquide à 37 °C : croissance lente en plusieurs semaines à Mycobacterium tuberculosis. La culture permet l’antibiogramme.',
+        result: 'Culture sur Lowenstein-Jensen, Coltesos ou gélose au sang, ou Milieu de Middlebrook liquide à 37 °C : croissance lente en plusieurs semaines à Mycobacterium tuberculosis.',
         helpful: true,
         reveals: ['bacterie'],
         cost: 80,
@@ -2396,7 +2414,7 @@ const tuberculosisCase = {
     },
     antibiogramme: {
       samples: sampleOutcomes('crachat', {
-        result: 'M. tuberculosis sensible à la rifampicine, à l’isoniazide, au pyrazinamide et à l’éthambutol.',
+        result: 'Antibiogramme réalisé sur la culture.',
         helpful: true,
         reveals: ['resistance']
       })
@@ -2406,14 +2424,10 @@ const tuberculosisCase = {
       helpful: false
     },
     pcr: {
-      samples: sampleOutcomes('crachat', {
-        result: 'PCR ARN16S positive pour une mycobactérie. qPCR / séquençage : identification de M. tuberculosis et sensibilité à la rifampicine.',
-        helpful: true,
-        reveals: ['bacterie']
-      })
+      samples: sampleOutcomes('crachat', tuberculosisPcrOutcome)
     },
     serologie: {
-      result: 'Négative. Les tests sérologiques ne confirment pas la tuberculose.',
+      result: 'Négative.',
       helpful: false
     },
     'ziehl-neelsen': {
@@ -2425,12 +2439,17 @@ const tuberculosisCase = {
       })
     },
     'idr-tuberculine': {
-      result: 'Induration à 72 h. Test indirect : faux positifs possibles avec le BCG ou d’autres mycobactéries, faux négatifs possibles dans la tuberculose miliaire ou l’immunosuppression.',
+      result: 'Induration à 72 h.',
       helpful: false
     },
     echocardiographie: {
       result: 'Pas de végétation valvulaire.',
       helpful: false
+    }
+  },
+  pcrResults: {
+    crachat: {
+      'mycobacterium-tuberculosis': tuberculosisPcrOutcome
     }
   },
   susceptibility: {
@@ -2478,9 +2497,16 @@ function makeChlamydiaVariant({
 }) {
   const microorganism = getMicroorganism('chlamydia-trachomatis');
   const pcrOutcome = {
-    result: `NAAT positive pour ${microorganism.name} sur prélèvement urogénital. Cet examen est la référence diagnostique ; rechercher une coinfection à Neisseria gonorrhoeae.`,
+    result: `NAAT positive pour ${microorganism.name}.`,
     helpful: true,
     reveals: ['bacterie']
+  };
+  const pcrTargets = {
+    'chlamydia-trachomatis': pcrOutcome,
+    'neisseria-gonorrhoeae': {
+      result: 'NAAT négative pour Neisseria gonorrhoeae.',
+      helpful: true
+    }
   };
   return {
     id,
@@ -2501,13 +2527,17 @@ function makeChlamydiaVariant({
         samples: sampleOutcomes(['urines', 'endo-cervical'], pcrOutcome)
       },
       culture: {
-        result: 'La culture cellulaire spécialisée n’est pas utilisée en routine pour Chlamydia trachomatis ; la NAAT est l’examen de référence.',
+        result: 'Culture non contributive sur ce prélèvement.',
         helpful: false
       },
       gram: {
-        result: 'Chlamydia trachomatis n’est pas visible classiquement à la coloration de Gram. Une NAAT est nécessaire.',
+        result: 'Coloration de Gram non contributive sur ce prélèvement.',
         helpful: false
       }
+    },
+    pcrResults: {
+      urines: pcrTargets,
+      'endo-cervical': pcrTargets
     },
     susceptibility: {
       azithromycine: 'sensitive',
@@ -2534,19 +2564,19 @@ const chlamydiaVariants = [
   makeChlamydiaVariant({
     id: 'chlamydia-urogenitale',
     number: '4A',
-    title: 'Chlamydia trachomatis — infection urogénitale',
+    title: 'Infection urogénitale',
     level: 'Intermédiaire',
     duration: '15 minutes',
     introduction: 'Sofia, 26 ans, consulte pour des brûlures urinaires et un écoulement vaginal sans fièvre.',
-    pathologyLabel: 'Infection urogénitale à Chlamydia trachomatis',
-    diagnosticHypothesis: 'Urétrite ou cervicite à Chlamydia trachomatis probable',
+    pathologyLabel: 'Infection urogénitale',
+    diagnosticHypothesis: 'Infection urogénitale : étiologie à déterminer',
     patient: {
       name: 'Sofia',
       age: 26,
       sex: 'female',
       skin: 'medium',
       presentation: 'Brûlures urinaires, écoulement vaginal et gêne pelvienne légère, sans fièvre.',
-      context: 'Activité sexuelle récente, sans grossesse ni traitement en cours. Une coinfection à gonocoque doit être recherchée.',
+      context: 'Activité sexuelle récente, sans grossesse ni traitement en cours.',
       symptoms: ['Brûlures urinaires', 'Écoulement vaginal', 'Gêne pelvienne', 'Pas de fièvre'],
       biology: { crp: 12, dfg: 110, transaminases: 'normales', leukocytes: 8000, hemoglobin: 13.0 },
       conditions: [],
@@ -2562,19 +2592,19 @@ const chlamydiaVariants = [
   makeChlamydiaVariant({
     id: 'chlamydia-salphingite',
     number: '4B',
-    title: 'Chlamydia trachomatis — salpingite',
+    title: 'Salpingite',
     level: 'Avancé',
     duration: '20 minutes',
     introduction: 'Inès, 29 ans, consulte pour des douleurs pelviennes basses, une dyspareunie et un écoulement avec fièvre modérée.',
-    pathologyLabel: 'Salpingite à Chlamydia trachomatis',
-    diagnosticHypothesis: 'Salpingite d’origine urogénitale probable',
+    pathologyLabel: 'Salpingite',
+    diagnosticHypothesis: 'Salpingite : étiologie à déterminer',
     patient: {
       name: 'Inès',
       age: 29,
       sex: 'female',
       skin: 'dark',
       presentation: 'Douleurs pelviennes basses, dyspareunie, écoulement genital et fièvre modérée.',
-      context: 'Salpingite suspectée, sans grossesse ni traitement en cours. La prise en charge doit aussi rechercher une gonorrhée.',
+      context: 'Sans grossesse ni traitement en cours.',
       symptoms: ['Douleurs pelviennes', 'Dyspareunie', 'Écoulement genital', 'Fièvre modérée'],
       biology: { crp: 55, dfg: 95, transaminases: 'normales', leukocytes: 12500, hemoglobin: 12.6 },
       conditions: [],
@@ -2609,36 +2639,37 @@ const syphilisPatient = {
 const syphilisCase = {
   id: 'syphilis-pallidum',
   number: 5,
-  title: 'Syphilis — Treponema pallidum',
+  title: 'Syphilis',
   level: 'Avancé',
   duration: '20 minutes',
   introduction: 'Noé, 32 ans, présente un chancre génital indolore puis une éruption cutanée et des adénopathies.',
-  pathology: { id: 'syphilis', label: 'Syphilis primaire ou secondaire' },
-  diagnosticHypothesis: 'Syphilis primaire ou secondaire probable',
+  pathology: { id: 'syphilis', label: 'Syphilis' },
+  diagnosticHypothesis: 'Lésions cutanées et chancre : étiologie à déterminer',
   microorganismId: 'treponema-pallidum',
   patient: syphilisPatient,
   diagnostics: {
     ...defaultDiagnostics(),
     ...bloodDiagnostics(syphilisPatient, false),
     vdrl: {
-      result: 'VDRL positif, titre 1/16. Test non tréponémique : il oriente vers une syphilis active et sert au suivi des titres. Un faux positif est possible (auto-immunité, infection virale, grossesse, etc.) et un faux négatif au stade très précoce ou après traitement.',
+      result: 'VDRL positif, titre 1/16.',
       helpful: true,
       reveals: ['syphilis']
     },
     tpha: {
-      result: 'TPHA positif. Test tréponémique confirmatif : à interpréter avec le VDRL/RPR et la clinique. Il reste généralement positif après guérison et ne mesure pas l’activité ; un faux négatif est possible au stade très précoce.',
+      result: 'TPHA positif.',
       helpful: true,
       reveals: ['syphilis']
     },
     culture: {
-      result: 'Treponema pallidum ne se cultive pas en routine dans les laboratoires courants. Le diagnostic repose sur la sérologie tréponémique et non tréponémique.',
+      result: 'Culture non contributive sur ce prélèvement.',
       helpful: false
     },
     gram: {
-      result: 'Treponema pallidum n’est pas visible classiquement à la coloration de Gram. Les tests sérologiques sont indispensables.',
+      result: 'Coloration de Gram non contributive sur ce prélèvement.',
       helpful: false
     }
   },
+  pcrResults: {},
   susceptibility: {
     'penicilline-g': 'sensitive'
   },
@@ -2667,7 +2698,7 @@ const gonorrheaPatient = {
   sex: 'female',
   skin: 'medium',
   presentation: 'Écoulement genital purulent, brûlures urinaires et douleur pelvienne.',
-  context: 'Rapport sexuel récent, sans grossesse ni traitement en cours. Une coinfection à Chlamydia trachomatis doit être recherchée.',
+  context: 'Rapport sexuel récent, sans grossesse ni traitement en cours.',
   symptoms: ['Écoulement purulent', 'Brûlures urinaires', 'Douleur pelvienne'],
   biology: { crp: 35, dfg: 105, transaminases: 'normales', leukocytes: 11000, hemoglobin: 12.9 },
   conditions: [],
@@ -2677,55 +2708,71 @@ const gonorrheaPatient = {
 const susceptibility = {
   ceftriaxone: 'sensitive',
   cefixime: 'sensitive',
-  azithromycine: 'sensitive',
-  doxycycline: 'sensitive',
+  azithromycine: 'intermediate',
+  doxycycline: 'resistant',
   'penicilline-g': 'resistant'
+};
+
+const pcrTargets = {
+  'neisseria-gonorrhoeae': {
+    result: 'NAAT positive pour Neisseria gonorrhoeae.',
+    helpful: true,
+    reveals: ['bacterie']
+  },
+  'chlamydia-trachomatis': {
+    result: 'NAAT positive pour Chlamydia trachomatis.',
+    helpful: true,
+    reveals: ['bacterie']
+  }
 };
 
 const gonorrheaCase = {
   id: 'gonorrhee-neisseria',
   number: 6,
-  title: 'Gonorrhée — Neisseria gonorrhoeae',
+  title: 'Gonorrhée',
   level: 'Avancé',
   duration: '20 minutes',
   introduction: 'Maya, 23 ans, consulte pour un écoulement genital purulent, des brûlures urinaires et une douleur pelvienne.',
   pathology: { id: 'gonorrhee', label: 'Gonorrhée urogénitale' },
-  diagnosticHypothesis: 'Gonorrhée urogénitale avec possible coinfection à Chlamydia',
+  diagnosticHypothesis: 'Infection urogénitale : étiologie à déterminer',
   microorganismId: 'neisseria-gonorrhoeae',
   patient: gonorrheaPatient,
   diagnostics: {
     ...defaultDiagnostics(),
     ...bloodDiagnostics(gonorrheaPatient, false),
     pcr: {
-      samples: sampleOutcomes(['urines', 'endo-cervical'], {
-        result: 'NAAT positive pour Neisseria gonorrhoeae. Rechercher également Chlamydia trachomatis, car la coinfection est fréquente.',
-        helpful: true,
-        reveals: ['bacterie']
-      })
+      samples: sampleOutcomes(['urines', 'endo-cervical'], pcrTargets['neisseria-gonorrhoeae'])
     },
     culture: {
       samples: sampleOutcomes('endo-cervical', {
-        result: 'Culture sur milieu sélectif : diplocoques à Gram négatif, catalase et oxydase positifs, identification de Neisseria gonorrhoeae. L’antibiogramme est possible.',
+        result: 'Culture sur milieu sélectif : diplocoques à Gram négatif, catalase et oxydase positifs.',
         helpful: true,
         reveals: ['bacterie']
       })
     },
     gram: {
       samples: sampleOutcomes('endo-cervical', {
-        result: 'Diplocoques à Gram négatif intracellulaires dans des polynucléaires, très évocateurs de gonorrhée.',
+        result: 'Diplocoques à Gram négatif intracellulaires dans des polynucléaires.',
         cultureResult: 'Culture positive à Gram négatif : diplocoques typiques de Neisseria gonorrhoeae.',
         helpful: true
       })
     },
     antibiogramme: {
       samples: sampleOutcomes('endo-cervical', {
-        result: 'Antibiogramme : sensible à la ceftriaxone et au cefixime ; résistance aux pénicillines. Interpréter avec les sensibilités locales.',
+        result: 'Antibiogramme réalisé sur la culture.',
         helpful: true,
         reveals: ['resistance']
       })
     }
   },
+  pcrResults: {
+    urines: pcrTargets,
+    'endo-cervical': pcrTargets
+  },
+  coinfection: 'chlamydia-trachomatis',
   susceptibility,
+  targetMedicationIds: ['ceftriaxone', 'cefixime'],
+  coinfectionCoverage: ['azithromycine', 'doxycycline'],
   antibiogram: makeAntibiogram(susceptibility, ['ceftriaxone', 'cefixime', 'azithromycine', 'doxycycline', 'penicilline-g']),
   effectiveRegimens: [
     ['ceftriaxone', 'azithromycine'],
@@ -2827,6 +2874,7 @@ function createInitialState(testCase) {
     phase: 'presentation',
     results: [],
     selectedSampleId: null,
+    pcrTargetId: null,
     selectedMicroorganismId: null,
     treatmentIds: [],
     monitoringIds: [],
@@ -2862,11 +2910,29 @@ function selectSample(state, sampleId) {
   });
 }
 
-function hasResult(state, testId, sampleId = null, target = null) {
+function selectPcrTarget(state, microorganismId) {
+  if (!microorganismId) {
+    return remember(state, {
+      ...state,
+      pcrTargetId: null,
+      message: 'Choisissez un microorganisme à rechercher par la PCR.'
+    });
+  }
+  const microorganism = getMicroorganism(microorganismId);
+  if (!microorganism || state.phase !== 'diagnostics') return state;
+  return remember(state, {
+    ...state,
+    pcrTargetId: microorganismId,
+    message: `Cible de PCR : ${microorganism.name}.`
+  });
+}
+
+function hasResult(state, testId, sampleId = null, target = null, pcrTargetId = null) {
   return state.results.some((result) => (
     result.testId === testId
     && (sampleId === null || result.sampleId === sampleId)
     && (target === null || result.target === target)
+    && (pcrTargetId === null || result.pcrTargetId === pcrTargetId)
   ));
 }
 
@@ -2979,6 +3045,15 @@ function getRequiredMonitoring(testCase, treatmentIds) {
   return monitoringOptions.filter((option) => required.has(option.id)).map((option) => option.id);
 }
 
+function getOptionalMonitoring(testCase, treatmentIds) {
+  const optional = new Set(testCase.optionalMonitoring || []);
+  for (const id of treatmentIds) {
+    const monitoring = medicationSafety[id]?.optionalMonitoring || getMedication(id)?.optionalMonitoring || [];
+    for (const monitoringId of monitoring) optional.add(monitoringId);
+  }
+  return monitoringOptions.filter((option) => optional.has(option.id)).map((option) => option.id);
+}
+
 function getMonitoringLabel(id) {
   return monitoringOptions.find((option) => option.id === id)?.label || id;
 }
@@ -2988,7 +3063,7 @@ function advancePatientClock(state, durationHours) {
   return { ...state, patientHours, day: Math.floor(patientHours / 24) };
 }
 
-function performDiagnostic(state, testCase, diagnostic, sampleId = null, target = 'sample') {
+function performDiagnostic(state, testCase, diagnostic, sampleId = null, target = 'sample', pcrTargetId = null) {
   if (state.phase !== 'diagnostics') {
     return { ...state, message: 'Les examens sont disponibles pendant la phase de diagnostic.' };
   }
@@ -3007,7 +3082,12 @@ function performDiagnostic(state, testCase, diagnostic, sampleId = null, target 
   if (diagnostic.sampleIds.length > 0 && !diagnostic.sampleIds.includes(resolvedSampleId)) {
     return { ...state, message: `${diagnostic.name} ne peut pas être réalisé sur ce prélèvement.` };
   }
-  if (hasResult(state, diagnostic.id, resolvedSampleId, target)) {
+  const resolvedPcrTargetId = diagnostic.id === 'pcr' ? pcrTargetId || state.pcrTargetId || null : null;
+  const pcrTarget = resolvedPcrTargetId ? getMicroorganism(resolvedPcrTargetId) : null;
+  if (diagnostic.id === 'pcr' && !pcrTarget) {
+    return { ...state, message: 'Sélectionnez un microorganisme à rechercher par la PCR.' };
+  }
+  if (hasResult(state, diagnostic.id, resolvedSampleId, target, resolvedPcrTargetId)) {
     return { ...state, message: `${diagnostic.name} a déjà été réalisé sur ce prélèvement.` };
   }
   if (target === 'culture' && !hasBacterialResult(state, null, resolvedSampleId)) {
@@ -3024,6 +3104,12 @@ function performDiagnostic(state, testCase, diagnostic, sampleId = null, target 
     outcome = { result: `${diagnostic.name} non contributif sur ce prélèvement.`, helpful: false };
   }
   if (!outcome) outcome = entry;
+  if (diagnostic.id === 'pcr') {
+    outcome = testCase.pcrResults?.[resolvedSampleId]?.[resolvedPcrTargetId] || {
+      result: `NAAT négative pour ${pcrTarget.name}.`,
+      helpful: false
+    };
+  }
   if (target === 'culture' && outcome.cultureResult) {
     outcome = { ...outcome, result: outcome.cultureResult };
   }
@@ -3040,6 +3126,8 @@ function performDiagnostic(state, testCase, diagnostic, sampleId = null, target 
     sampleId: resolvedSampleId,
     sampleLabel: getSample(resolvedSampleId)?.label || 'Sans prélèvement',
     target,
+    pcrTargetId: resolvedPcrTargetId,
+    pcrTargetLabel: pcrTarget?.name || null,
     antibiogram: outcome.antibiogram || testCase.antibiogram || []
   };
   const timedState = advancePatientClock(state, durationHours);
@@ -3052,7 +3140,7 @@ function performDiagnostic(state, testCase, diagnostic, sampleId = null, target 
     spent: state.spent + cost,
     timeSpent: state.timeSpent + durationHours,
     errors,
-    message: `${diagnostic.name} (${result.sampleLabel}) : ${outcome.result}`
+    message: `${diagnostic.name} (${result.sampleLabel}${pcrTarget ? `, cible ${pcrTarget.name}` : ''}) : ${outcome.result}`
   });
 }
 
@@ -3078,7 +3166,7 @@ function selectMicroorganism(state, testCase, microorganismId) {
   return remember(state, {
     ...state,
     selectedMicroorganismId: microorganismId,
-    message: `Microorganisme sélectionné : ${microorganism.name}. Pathologie : ${testCase.pathology.label}.`
+    message: `Microorganisme sélectionné : ${microorganism.name}. Validez quand vous êtes prêt.`
   });
 }
 
@@ -3091,7 +3179,7 @@ function confirmMicroorganism(state, testCase) {
     ...state,
     phase: 'treatment',
     monitoringIds: [],
-    message: `Diagnostic validé : ${testCase.pathology.label} à ${microorganism.name}. Sélectionnez une ou plusieurs molécules dans l’armoire à pharmacie.`
+    message: `Microorganisme validé : ${microorganism.name}. Sélectionnez une ou plusieurs molécules dans l’armoire à pharmacie.`
   });
 }
 
@@ -3144,9 +3232,11 @@ function confirmTreatment(state, testCase) {
     return { ...state, message: `Prescription impossible : ${safetyIssues.map((issue) => issue.message).join(' ')}` };
   }
   const requiredMonitoring = getRequiredMonitoring(testCase, state.treatmentIds);
+  const optionalMonitoring = getOptionalMonitoring(testCase, state.treatmentIds);
+  const allowedMonitoring = new Set([...requiredMonitoring, ...optionalMonitoring]);
   const selectedMonitoring = new Set(state.monitoringIds);
-  const monitoringMatches = selectedMonitoring.size === requiredMonitoring.length
-    && requiredMonitoring.every((id) => selectedMonitoring.has(id));
+  const monitoringMatches = requiredMonitoring.every((id) => selectedMonitoring.has(id))
+    && [...selectedMonitoring].every((id) => allowedMonitoring.has(id));
   if (!monitoringMatches) {
     return {
       ...state,
@@ -3168,11 +3258,17 @@ function evaluateOutcome(state, testCase) {
   const regimenMatches = (testCase.effectiveRegimens || []).some((regimen) => (
     regimen.length === selected.size && regimen.every((id) => selected.has(id))
   ));
-  const hasResistant = state.treatmentIds.some((id) => testCase.susceptibility[id] === 'resistant');
+  const coinfectionCoverage = new Set(testCase.coinfectionCoverage || []);
+  const hasResistant = state.treatmentIds.some((id) => (
+    testCase.susceptibility[id] === 'resistant' && !coinfectionCoverage.has(id)
+  ));
+  const lacksTargetTreatment = (testCase.targetMedicationIds || []).length > 0
+    && !state.treatmentIds.some((id) => testCase.targetMedicationIds.includes(id)
+      && testCase.susceptibility[id] !== 'resistant');
   const safetyIssues = getTreatmentSafetyIssues(testCase, state.treatmentIds);
   const hasSafetyIssue = safetyIssues.length > 0;
-  const common = { microorganismCorrect, regimenMatches, hasResistant, hasSafetyIssue, safetyIssues };
-  if (!microorganismCorrect || hasResistant || hasSafetyIssue) {
+  const common = { microorganismCorrect, regimenMatches, hasResistant, lacksTargetTreatment, hasSafetyIssue, safetyIssues };
+  if (!microorganismCorrect || hasResistant || lacksTargetTreatment || hasSafetyIssue) {
     return {
       ...common,
       status: 'aggrave',
@@ -3254,6 +3350,7 @@ function returnToLaboratory(state) {
     ...state,
     phase: 'diagnostics',
     selectedSampleId: null,
+    pcrTargetId: null,
     selectedMicroorganismId: null,
     treatmentIds: [],
     monitoringIds: [],
@@ -3403,6 +3500,18 @@ let microorganismQuery = '';
 let microorganismFilter = 'Tous';
 
 const phaseSteps = ['Présentation', 'Diagnostic', 'Traitement', 'Évolution'];
+const doctorJokes = {
+  'cystite-lea-e-coli': 'Trente ans, des brûlures et zéro fièvre : au moins, elle n’a pas besoin de consulter pour le moral.',
+  'cystite-sarah-pseudomonas': 'Hospitalisation récente : le lit lui a offert un séjour, et quelques colocataires bactériens.',
+  'cystite-karim-e-coli': 'Une cystite chez un homme : la médecine a enfin trouvé un moyen de faire peur aux deux sexes.',
+  'endocardite-infectieuse': 'Soixante-deux ans, un nouveau souffle et de la fièvre : le cœur fait visiblement des siennes.',
+  'tuberculose-pulmonaire': 'Trois semaines de toux : le poumon a demandé une prolongation de congé.',
+  'chlamydia-urogenitale': 'Brûlures et écoulement : son appareil urogénital fait clairement la grève.',
+  'chlamydia-salphingite': 'Une salpingite, c’est comme un couple : quand ça chauffe, il faut appeler le labo.',
+  'syphilis-pallidum': 'Un chancre indolore : la nature a au moins évité de compliquer les choses.',
+  'gonorrhee-neisseria': 'Écoulement purulent : le labo va enfin avoir du travail, et Maya aussi.'
+};
+
 const icons = {
   biomol: '🧬',
   serum: '🧪',
@@ -3520,17 +3629,19 @@ function sampleButton(sample) {
 function diagnosticButton(diagnostic, target = 'sample') {
   const sampleId = diagnostic.sampleIds.length === 0 ? null : state.selectedSampleId;
   const sampleAllowed = diagnostic.sampleIds.length === 0 || diagnostic.sampleIds.includes(sampleId);
-  const done = hasResult(state, diagnostic.id, sampleId, target);
+  const pcrTargetMissing = diagnostic.id === 'pcr' && !state.pcrTargetId;
+  const done = hasResult(state, diagnostic.id, sampleId, target, diagnostic.id === 'pcr' ? state.pcrTargetId : null);
   const requiresCulture = target === 'culture' || (diagnostic.requiresAny || []).length > 0;
   const prerequisiteMet = !requiresCulture || hasBacterialResult(state, null, sampleId);
   const cost = getDiagnosticCost(currentCase, diagnostic, sampleId);
   const durationHours = getDiagnosticDuration(currentCase, diagnostic, sampleId);
   let actionLabel = target === 'culture' ? 'Sur culture' : diagnostic.staining ? 'Direct' : 'Réaliser';
-  if (!sampleId && diagnostic.sampleIds.length > 0) actionLabel = 'Choisir un prélèvement';
+  if (pcrTargetMissing) actionLabel = 'Choisir une cible';
+  else if (!sampleId && diagnostic.sampleIds.length > 0) actionLabel = 'Choisir un prélèvement';
   else if (!sampleAllowed) actionLabel = 'Prélèvement incompatible';
   else if (done) actionLabel = 'Terminé';
   else if (!prerequisiteMet) actionLabel = 'Culture positive requise';
-  const disabled = state.phase !== 'diagnostics' || !sampleAllowed || done || !prerequisiteMet;
+  const disabled = state.phase !== 'diagnostics' || !sampleAllowed || done || !prerequisiteMet || pcrTargetMissing;
   return `
     <button class="choice diagnostic-choice ${done ? 'done' : ''}" data-action="run-test" data-id="${diagnostic.id}" data-target="${target}" ${disabled ? 'disabled' : ''}>
       <span>
@@ -3586,7 +3697,7 @@ function resultsList() {
       <div class="result-title">
         <strong>${escapeHtml(result.name)}</strong>
       </div>
-      <p class="muted">${escapeHtml(result.sampleLabel)} · ${result.target === 'culture' ? 'sur culture' : 'direct'}</p>
+      <p class="muted">${escapeHtml(result.sampleLabel)} · ${result.target === 'culture' ? 'sur culture' : 'direct'}${result.pcrTargetLabel ? ` · Cible PCR : ${escapeHtml(result.pcrTargetLabel)}` : ''}</p>
       ${result.testId === 'antibiogramme' && result.antibiogram?.length
         ? antibiogramTable(result.antibiogram)
         : `<p>${escapeHtml(result.result)}</p>`}
@@ -3600,9 +3711,6 @@ function resultsList() {
 function microorganismTooltip(microorganism) {
   const categoryLabels = { bacterie: 'Bactérie', virus: 'Virus', parasite: 'Parasite' };
   const gramLabels = { 'gram-negatif': 'Gram négatif', 'gram-positif': 'Gram positif', autre: 'Autre coloration' };
-  const infections = microorganism.typicalInfections?.length
-    ? microorganism.typicalInfections.join(' ; ')
-    : 'Non renseignées';
   return `
     <span class="microorganism-tooltip" role="tooltip">
       <strong>${escapeHtml(microorganism.name)}</strong>
@@ -3611,10 +3719,7 @@ function microorganismTooltip(microorganism) {
       <span><strong>Coloration :</strong> ${escapeHtml(microorganism.gram || 'Non renseignée')}</span>
       ${microorganism.habitat ? `<span><strong>Habitat :</strong> ${escapeHtml(microorganism.habitat)}</span>` : ''}
       ${microorganism.transmission ? `<span><strong>Transmission :</strong> ${escapeHtml(microorganism.transmission)}</span>` : ''}
-      ${microorganism.culture ? `<span><strong>Culture :</strong> ${escapeHtml(microorganism.culture)}</span>` : ''}
-      ${microorganism.diagnostic ? `<span><strong>Diagnostic :</strong> ${escapeHtml(microorganism.diagnostic)}</span>` : ''}
       <span><strong>Catalase / oxydase :</strong> ${escapeHtml(microorganism.catalase || 'Non renseigné')} / ${escapeHtml(microorganism.oxidase || 'Non renseigné')}</span>
-      <span><strong>Infections typiques :</strong> ${escapeHtml(infections)}</span>
     </span>`;
 }
 
@@ -3696,6 +3801,20 @@ function examCategorySelect() {
     </label>`;
 }
 
+function pcrTargetSelect() {
+  const selected = getMicroorganism(state.pcrTargetId);
+  const options = [...microorganisms].sort((a, b) => a.name.localeCompare(b.name, 'fr'));
+  return `
+    <label class="field">
+      <span>Cible de la PCR</span>
+      <select id="pcr-target-select">
+        <option value="">Choisir un microorganisme</option>
+        ${options.map((microorganism) => `<option value="${microorganism.id}" ${state.pcrTargetId === microorganism.id ? 'selected' : ''}>${escapeHtml(microorganism.name)}</option>`).join('')}
+      </select>
+      ${selected ? selectedChoice('biomol', selected.name, 'pcr-target') : ''}
+    </label>`;
+}
+
 function selectedExamItems() {
   const group = diagnosticGroups.find((item) => item.id === openCategory);
   if (!group) return '<p class="empty">Sélectionnez un type d’examen.</p>';
@@ -3722,6 +3841,7 @@ function diagnosticsPhase() {
       <section class="lab-controls">
         ${sampleSelect()}
         ${examCategorySelect()}
+        ${openCategory === 'biologie-moleculaire' ? pcrTargetSelect() : ''}
         ${selectedExamItems()}
       </section>
       <section class="computer-window">
@@ -3732,7 +3852,7 @@ function diagnosticsPhase() {
       </section>
     </div>
     <section class="scroll-window diagnosis-window">
-      <h3>Diagnostic : ${escapeHtml(currentCase.pathology.label)} → microorganisme</h3>
+      <h3>Identifier le microorganisme</h3>
       <div class="microorganism-controls">
         <label class="field">
           <span>Rechercher un microorganisme</span>
@@ -3758,7 +3878,7 @@ function monitoringSelector() {
       <div class="monitoring-choices">
         ${monitoringOptions.map((option) => {
           const selected = state.monitoringIds.includes(option.id);
-          return `<button class="choice monitoring-choice ${selected ? 'selected' : ''}" data-action="toggle-monitoring" data-id="${option.id}" aria-pressed="${selected}">
+          return `<button class="choice monitoring-choice ${selected ? 'selected' : ''}" data-action="toggle-monitoring" data-id="${option.id}" role="checkbox" aria-checked="${selected}" ${option.title ? `title="${escapeHtml(option.title)}"` : ''}>
             <span>${escapeHtml(option.label)}</span>
           </button>`;
         }).join('')}
@@ -3774,6 +3894,11 @@ function requiredMonitoringLabel() {
     : 'Aucun suivi spécifique';
 }
 
+function optionalMonitoringLabel() {
+  const optional = getOptionalMonitoring(currentCase, state.treatmentIds);
+  return optional.length > 0 ? optional.map(getMonitoringLabel).map(escapeHtml).join(', ') : '';
+}
+
 function treatmentSafetyWarnings() {
   const issues = getTreatmentSafetyIssues(currentCase, state.treatmentIds);
   if (issues.length === 0) return '';
@@ -3783,6 +3908,7 @@ function treatmentSafetyWarnings() {
 function phaseContent() {
   if (state.phase === 'presentation') {
     const title = randomCaseMode ? 'Cas clinique mystère' : currentCase.title;
+    const doctorJoke = doctorJokes[currentCase.id] || 'Le patient est en vie : c’est déjà un point pour le laboratoire.';
     return `
       <section class="phase-card presentation-card">
         <span class="badge badge-pink">${randomCaseMode ? 'Tirage au sort' : `Cas n°${currentCase.number}`}</span>
@@ -3790,10 +3916,10 @@ function phaseContent() {
         <div class="doctor-brief">
           <div class="doctor-art">${doctorArt()}</div>
           <div class="doctor-dialogue">
-            <h3>Dr Infectio</h3>
+            <h3>Dr Maison</h3>
             <p><strong>Symptomatologie :</strong> ${escapeHtml(currentCase.patient.presentation)}</p>
             <p><strong>Contexte :</strong> ${escapeHtml(currentCase.patient.context || currentCase.introduction)}</p>
-            <p><strong>Hypothèse diagnostique :</strong> ${escapeHtml(currentCase.diagnosticHypothesis || currentCase.pathology.label)}</p>
+            <p class="doctor-joke">« ${escapeHtml(doctorJoke)} »</p>
           </div>
         </div>
         <p class="muted">Durée estimée : ${escapeHtml(currentCase.duration)}</p>
@@ -3808,7 +3934,6 @@ function phaseContent() {
     return `
       <section class="phase-card">
         <h2>Prescription</h2>
-        <p>Pathologie : <strong>${escapeHtml(currentCase.pathology.label)}</strong></p>
         <p>Microorganisme : <strong>${escapeHtml(selectedMicroorganism()?.name || '')}</strong></p>
         <p>Sélectionnez une ou plusieurs molécules dans l’armoire à pharmacie, puis validez la prescription.</p>
         <p class="prescription">${prescribed.length > 0 ? prescribed.map((medication) => escapeHtml(medication.dci)).join(' + ') : 'Aucune molécule sélectionnée'}</p>
@@ -3843,8 +3968,10 @@ function phaseContent() {
       </div>
       <details>
         <summary>Compte rendu pédagogique</summary>
+        <p><strong>Diagnostic final :</strong> ${escapeHtml(currentCase.pathology.label)} à ${escapeHtml(getMicroorganism(currentCase.microorganismId)?.name || '')}</p>
         <p><strong>Durée(s) de référence :</strong> ${escapeHtml(currentCase.treatmentDuration)}</p>
         <p><strong>Suivi biologique nécessaire :</strong> ${requiredMonitoringLabel()}</p>
+        ${optionalMonitoringLabel() ? `<p><strong>Suivi optionnel possible :</strong> ${optionalMonitoringLabel()}</p>` : ''}
         <p>${escapeHtml(currentCase.debrief)}</p>
       </details>
       <div class="button-row">
@@ -4013,7 +4140,7 @@ function render() {
       <section class="panel lab-panel">${dialogue()}${phaseContent()}</section>
       ${pharmacyPanel()}
     </main>
-    <footer>Application pédagogique — ne remplace pas un avis médical.</footer>
+    <footer>Made with passion by Hubert Dupont</footer>
     ${bookOpen ? bookPanel() : ''}`;
 }
 
@@ -4037,7 +4164,7 @@ root.addEventListener('click', (event) => {
     openCategory = null;
   }
   if (action === 'toggle-category') openCategory = openCategory === id ? null : id;
-  if (action === 'run-test') state = performDiagnostic(state, currentCase, getDiagnostic(id), state.selectedSampleId, target || 'sample');
+  if (action === 'run-test') state = performDiagnostic(state, currentCase, getDiagnostic(id), state.selectedSampleId, target || 'sample', state.pcrTargetId);
   if (action === 'select-microorganism') state = selectMicroorganism(state, currentCase, id);
   if (action === 'confirm-microorganism') state = confirmMicroorganism(state, currentCase);
   if (action === 'toggle-medication') state = toggleTreatment(state, currentCase, getMedication(id));
@@ -4084,6 +4211,10 @@ root.addEventListener('change', (event) => {
   }
   if (event.target.id === 'exam-category-select') {
     openCategory = event.target.value || null;
+    render();
+  }
+  if (event.target.id === 'pcr-target-select') {
+    state = selectPcrTarget(state, event.target.value);
     render();
   }
   if (event.target.id === 'microorganism-filter') {

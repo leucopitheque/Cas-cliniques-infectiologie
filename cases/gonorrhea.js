@@ -6,7 +6,7 @@ const gonorrheaPatient = {
   sex: 'female',
   skin: 'medium',
   presentation: 'Écoulement genital purulent, brûlures urinaires et douleur pelvienne.',
-  context: 'Rapport sexuel récent, sans grossesse ni traitement en cours. Une coinfection à Chlamydia trachomatis doit être recherchée.',
+  context: 'Rapport sexuel récent, sans grossesse ni traitement en cours.',
   symptoms: ['Écoulement purulent', 'Brûlures urinaires', 'Douleur pelvienne'],
   biology: { crp: 35, dfg: 105, transaminases: 'normales', leukocytes: 11000, hemoglobin: 12.9 },
   conditions: [],
@@ -16,55 +16,71 @@ const gonorrheaPatient = {
 const susceptibility = {
   ceftriaxone: 'sensitive',
   cefixime: 'sensitive',
-  azithromycine: 'sensitive',
-  doxycycline: 'sensitive',
+  azithromycine: 'intermediate',
+  doxycycline: 'resistant',
   'penicilline-g': 'resistant'
+};
+
+const pcrTargets = {
+  'neisseria-gonorrhoeae': {
+    result: 'NAAT positive pour Neisseria gonorrhoeae.',
+    helpful: true,
+    reveals: ['bacterie']
+  },
+  'chlamydia-trachomatis': {
+    result: 'NAAT positive pour Chlamydia trachomatis.',
+    helpful: true,
+    reveals: ['bacterie']
+  }
 };
 
 export const gonorrheaCase = {
   id: 'gonorrhee-neisseria',
   number: 6,
-  title: 'Gonorrhée — Neisseria gonorrhoeae',
+  title: 'Gonorrhée',
   level: 'Avancé',
   duration: '20 minutes',
   introduction: 'Maya, 23 ans, consulte pour un écoulement genital purulent, des brûlures urinaires et une douleur pelvienne.',
   pathology: { id: 'gonorrhee', label: 'Gonorrhée urogénitale' },
-  diagnosticHypothesis: 'Gonorrhée urogénitale avec possible coinfection à Chlamydia',
+  diagnosticHypothesis: 'Infection urogénitale : étiologie à déterminer',
   microorganismId: 'neisseria-gonorrhoeae',
   patient: gonorrheaPatient,
   diagnostics: {
     ...defaultDiagnostics(),
     ...bloodDiagnostics(gonorrheaPatient, false),
     pcr: {
-      samples: sampleOutcomes(['urines', 'endo-cervical'], {
-        result: 'NAAT positive pour Neisseria gonorrhoeae. Rechercher également Chlamydia trachomatis, car la coinfection est fréquente.',
-        helpful: true,
-        reveals: ['bacterie']
-      })
+      samples: sampleOutcomes(['urines', 'endo-cervical'], pcrTargets['neisseria-gonorrhoeae'])
     },
     culture: {
       samples: sampleOutcomes('endo-cervical', {
-        result: 'Culture sur milieu sélectif : diplocoques à Gram négatif, catalase et oxydase positifs, identification de Neisseria gonorrhoeae. L’antibiogramme est possible.',
+        result: 'Culture sur milieu sélectif : diplocoques à Gram négatif, catalase et oxydase positifs.',
         helpful: true,
         reveals: ['bacterie']
       })
     },
     gram: {
       samples: sampleOutcomes('endo-cervical', {
-        result: 'Diplocoques à Gram négatif intracellulaires dans des polynucléaires, très évocateurs de gonorrhée.',
+        result: 'Diplocoques à Gram négatif intracellulaires dans des polynucléaires.',
         cultureResult: 'Culture positive à Gram négatif : diplocoques typiques de Neisseria gonorrhoeae.',
         helpful: true
       })
     },
     antibiogramme: {
       samples: sampleOutcomes('endo-cervical', {
-        result: 'Antibiogramme : sensible à la ceftriaxone et au cefixime ; résistance aux pénicillines. Interpréter avec les sensibilités locales.',
+        result: 'Antibiogramme réalisé sur la culture.',
         helpful: true,
         reveals: ['resistance']
       })
     }
   },
+  pcrResults: {
+    urines: pcrTargets,
+    'endo-cervical': pcrTargets
+  },
+  coinfection: 'chlamydia-trachomatis',
   susceptibility,
+  targetMedicationIds: ['ceftriaxone', 'cefixime'],
+  coinfectionCoverage: ['azithromycine', 'doxycycline'],
   antibiogram: makeAntibiogram(susceptibility, ['ceftriaxone', 'cefixime', 'azithromycine', 'doxycycline', 'penicilline-g']),
   effectiveRegimens: [
     ['ceftriaxone', 'azithromycine'],

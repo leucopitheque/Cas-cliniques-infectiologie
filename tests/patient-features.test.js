@@ -117,28 +117,40 @@ test('le DFG et les transaminases du bilan influencent les contre-indications', 
   assert.ok(getTreatmentSafetyIssues(liverCase, ['rifampicine']).some((issue) => issue.type === 'contraindication'));
 });
 
-test('le suivi biologique est à choisir sans suggestion et obligatoire pour valider', () => {
-  const clinicalCase = cases.find((item) => item.id === 'cystite-karim-e-coli');
+test('la nitrofurantoïne et le pivmécillinam n’imposent pas de DFG post-traitement', () => {
+  const clinicalCase = cases[0];
+  for (const medicationId of ['nitrofurantoine', 'pivmecillinam']) {
+    let state = treatmentState(clinicalCase);
+    state = toggleTreatment(state, clinicalCase, getMedication(medicationId));
+    assert.deepEqual(state.monitoringIds, []);
+    assert.deepEqual(getRequiredMonitoring(clinicalCase, state.treatmentIds), []);
+    assert.equal(confirmTreatment(state, clinicalCase).phase, 'evolution');
+  }
+});
+
+test('le suivi STP et les contrôles obligatoires sont à choisir sans suggestion', () => {
+  const clinicalCase = cases.find((item) => item.id === 'endocardite-infectieuse');
   let state = treatmentState(clinicalCase);
-  state = toggleTreatment(state, clinicalCase, getMedication('pivmecillinam'));
+  state = toggleTreatment(state, clinicalCase, getMedication('vancomycine'));
   assert.deepEqual(state.monitoringIds, []);
-  assert.deepEqual(getRequiredMonitoring(clinicalCase, state.treatmentIds), ['dfg']);
+  assert.deepEqual(getRequiredMonitoring(clinicalCase, state.treatmentIds), ['nfs', 'dfg', 'stp']);
 
   const missing = confirmTreatment(state, clinicalCase);
   assert.equal(missing.phase, 'treatment');
   assert.match(missing.message, /Suivi biologique incomplet ou non adapté/);
 
-  state = toggleMonitoring(state, clinicalCase, 'dfg');
-  assert.deepEqual(state.monitoringIds, ['dfg']);
-  state = toggleMonitoring(state, clinicalCase, 'nfs');
+  for (const monitoringId of ['nfs', 'dfg', 'stp']) {
+    state = toggleMonitoring(state, clinicalCase, monitoringId);
+  }
+  state = toggleMonitoring(state, clinicalCase, 'transaminases');
   const extra = confirmTreatment(state, clinicalCase);
   assert.equal(extra.phase, 'treatment');
   assert.match(extra.message, /Suivi biologique incomplet ou non adapté/);
 
-  state = toggleMonitoring(state, clinicalCase, 'nfs');
+  state = toggleMonitoring(state, clinicalCase, 'transaminases');
   state = confirmTreatment(state, clinicalCase);
   assert.equal(state.phase, 'evolution');
   const undone = undoLastAction(state);
   assert.equal(undone.phase, 'treatment');
-  assert.deepEqual(undone.monitoringIds, ['dfg']);
+  assert.deepEqual(undone.monitoringIds, ['nfs', 'dfg', 'stp']);
 });

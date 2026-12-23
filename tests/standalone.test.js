@@ -58,7 +58,8 @@ test('le script autonome démarre et affiche la banque de cas sans serveur', () 
   assert.match(root.innerHTML, /Cystite/);
   assert.match(root.innerHTML, /Endocardite/);
   assert.match(root.innerHTML, /Tuberculose/);
-  assert.match(root.innerHTML, /Chlamydia trachomatis/);
+  assert.match(root.innerHTML, /Infection urogénitale/);
+  assert.match(root.innerHTML, /Salpingite/);
   assert.match(root.innerHTML, /Syphilis/);
   assert.match(root.innerHTML, /Gonorrhée/);
 });
@@ -99,7 +100,7 @@ test('les microorganismes ont une infobulle détaillée qui suit la souris', () 
   assert.match(root.innerHTML, /microorganism-tooltip/);
   assert.match(root.innerHTML, /Morphologie/);
   assert.match(root.innerHTML, /Coloration/);
-  assert.match(root.innerHTML, /Infections typiques/);
+  assert.doesNotMatch(root.innerHTML, /Infections typiques/);
   const tooltip = { style: {}, offsetWidth: 300, offsetHeight: 120 };
   const item = { querySelector: () => tooltip };
   const target = {
@@ -142,13 +143,12 @@ test('le parcours menus, résultats masqués, recherche, prescription et livre f
   assert.match(root.innerHTML, /Effets indésirables/);
   click('toggle-medication', { id: 'nitrofurantoine' });
   assert.match(root.innerHTML, /Sélectionné/);
-  click('toggle-monitoring', { id: 'nfs' });
-  click('toggle-monitoring', { id: 'dfg' });
   click('confirm-treatment');
   assert.match(root.innerHTML, /Traitement prescrit/);
   click('advance');
   assert.match(root.innerHTML, /Score :/);
   assert.match(root.innerHTML, /Compte rendu pédagogique/);
+  assert.match(root.innerHTML, /Diagnostic final/);
   click('toggle-book');
   assert.match(root.innerHTML, /Livre des recommandations/);
   assert.match(root.innerHTML, /2HRZE\/4HR/);
@@ -156,10 +156,12 @@ test('le parcours menus, résultats masqués, recherche, prescription et livre f
 
 test('le docteur, le dé aléatoire et l’annulation sont utilisables sans serveur', () => {
   const { root, click } = createHarness();
-  assert.match(root.innerHTML, /Dr Infectio/);
+  assert.match(root.innerHTML, /Dr Maison/);
+  assert.match(root.innerHTML, /doctor-joke/);
+  assert.match(root.innerHTML, /Made with passion by Hubert Dupont/);
   assert.match(root.innerHTML, /Symptomatologie/);
   assert.match(root.innerHTML, /Contexte/);
-  assert.match(root.innerHTML, /Hypothèse diagnostique/);
+  assert.doesNotMatch(root.innerHTML, /Hypothèse diagnostique/);
   click('begin');
   click('undo');
   assert.match(root.innerHTML, /Entrer au laboratoire/);
@@ -182,23 +184,25 @@ test('le laboratoire propose NFS et bilan bio sur le sang avec le badge en pied 
   assert.match(root.innerHTML, /result-footer[\s\S]*?Peu contributif/);
 });
 
-test('le suivi biologique est sans suggestion, obligatoire et rappelé dans le compte rendu', () => {
+test('le suivi STP est sans suggestion, obligatoire et rappelé dans le compte rendu', () => {
   const { root, click, change } = createHarness();
+  change('case-select', 'endocardite-infectieuse');
   click('begin');
-  change('sample-select', 'urines');
-  click('run-test', { id: 'ecbu' });
-  click('select-microorganism', { id: 'e-coli' });
+  click('select-microorganism', { id: 'staphylococcus-aureus' });
   click('confirm-microorganism');
-  click('toggle-medication', { id: 'pivmecillinam' });
+  click('toggle-medication', { id: 'vancomycine' });
   assert.match(root.innerHTML, /Suivi biologique après traitement/);
   assert.doesNotMatch(root.innerHTML, /Recommandé/);
+  assert.match(root.innerHTML, /role="checkbox"[^>]*data-id="stp"|data-id="stp"[^>]*role="checkbox"/);
   click('confirm-treatment');
   assert.match(root.innerHTML, /Suivi biologique incomplet ou non adapté/);
-  click('toggle-monitoring', { id: 'dfg' });
+  for (const monitoringId of ['nfs', 'dfg', 'stp']) {
+    click('toggle-monitoring', { id: monitoringId });
+  }
   click('confirm-treatment');
   assert.match(root.innerHTML, /Traitement prescrit/);
   click('advance');
-  assert.match(root.innerHTML, /Suivi biologique nécessaire[\s\S]*?DFG/);
+  assert.match(root.innerHTML, /Suivi biologique nécessaire[\s\S]*?STP/);
 });
 
 test('la syphilis propose VDRL et TPHA dans l’interface autonome', () => {
@@ -210,7 +214,25 @@ test('la syphilis propose VDRL et TPHA dans l’interface autonome', () => {
   assert.match(root.innerHTML, /VDRL \/ RPR/);
   assert.match(root.innerHTML, /TPHA \/ test tréponémique/);
   click('run-test', { id: 'vdrl' });
-  assert.match(root.innerHTML, /faux positif/);
+  assert.match(root.innerHTML, /VDRL positif, titre 1\/16/);
   click('run-test', { id: 'tpha' });
   assert.match(root.innerHTML, /TPHA positif/);
+});
+
+test('la PCR demande une cible et permet de tester la coinfection', () => {
+  const { root, click, change } = createHarness();
+  change('case-select', 'gonorrhee-neisseria');
+  click('begin');
+  change('sample-select', 'urines');
+  change('exam-category-select', 'biologie-moleculaire');
+  assert.match(root.innerHTML, /id="pcr-target-select"/);
+  click('run-test', { id: 'pcr' });
+  assert.match(root.innerHTML, /Sélectionnez un microorganisme à rechercher par la PCR/);
+  change('pcr-target-select', 'neisseria-gonorrhoeae');
+  click('run-test', { id: 'pcr' });
+  assert.match(root.innerHTML, /Cible PCR : Neisseria gonorrhoeae/);
+  change('pcr-target-select', 'chlamydia-trachomatis');
+  click('run-test', { id: 'pcr' });
+  assert.match(root.innerHTML, /Cible PCR : Chlamydia trachomatis/);
+  assert.match(root.innerHTML, /NAAT positive pour Chlamydia trachomatis/);
 });

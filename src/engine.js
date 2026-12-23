@@ -60,6 +60,7 @@ export function createInitialState(testCase) {
     phase: 'presentation',
     results: [],
     selectedSampleId: null,
+    pcrTargetId: null,
     selectedMicroorganismId: null,
     treatmentIds: [],
     monitoringIds: [],
@@ -95,11 +96,29 @@ export function selectSample(state, sampleId) {
   });
 }
 
-export function hasResult(state, testId, sampleId = null, target = null) {
+export function selectPcrTarget(state, microorganismId) {
+  if (!microorganismId) {
+    return remember(state, {
+      ...state,
+      pcrTargetId: null,
+      message: 'Choisissez un microorganisme à rechercher par la PCR.'
+    });
+  }
+  const microorganism = getMicroorganism(microorganismId);
+  if (!microorganism || state.phase !== 'diagnostics') return state;
+  return remember(state, {
+    ...state,
+    pcrTargetId: microorganismId,
+    message: `Cible de PCR : ${microorganism.name}.`
+  });
+}
+
+export function hasResult(state, testId, sampleId = null, target = null, pcrTargetId = null) {
   return state.results.some((result) => (
     result.testId === testId
     && (sampleId === null || result.sampleId === sampleId)
     && (target === null || result.target === target)
+    && (pcrTargetId === null || result.pcrTargetId === pcrTargetId)
   ));
 }
 
@@ -212,6 +231,15 @@ export function getRequiredMonitoring(testCase, treatmentIds) {
   return monitoringOptions.filter((option) => required.has(option.id)).map((option) => option.id);
 }
 
+export function getOptionalMonitoring(testCase, treatmentIds) {
+  const optional = new Set(testCase.optionalMonitoring || []);
+  for (const id of treatmentIds) {
+    const monitoring = medicationSafety[id]?.optionalMonitoring || getMedication(id)?.optionalMonitoring || [];
+    for (const monitoringId of monitoring) optional.add(monitoringId);
+  }
+  return monitoringOptions.filter((option) => optional.has(option.id)).map((option) => option.id);
+}
+
 export function getMonitoringLabel(id) {
   return monitoringOptions.find((option) => option.id === id)?.label || id;
 }
@@ -221,7 +249,7 @@ function advancePatientClock(state, durationHours) {
   return { ...state, patientHours, day: Math.floor(patientHours / 24) };
 }
 
-export function performDiagnostic(state, testCase, diagnostic, sampleId = null, target = 'sample') {
+export function performDiagnostic(state, testCase, diagnostic, sampleId = null, target = 'sample', pcrTargetId = null) {
   if (state.phase !== 'diagnostics') {
     return { ...state, message: 'Les examens sont disponibles pendant la phase de diagnostic.' };
   }
@@ -240,7 +268,12 @@ export function performDiagnostic(state, testCase, diagnostic, sampleId = null, 
   if (diagnostic.sampleIds.length > 0 && !diagnostic.sampleIds.includes(resolvedSampleId)) {
     return { ...state, message: `${diagnostic.name} ne peut pas être réalisé sur ce prélèvement.` };
   }
-  if (hasResult(state, diagnostic.id, resolvedSampleId, target)) {
+  const resolvedPcrTargetId = diagnostic.id === 'pcr' ? pcrTargetId || state.pcrTargetId || null : null;
+  const pcrTarget = resolvedPcrTargetId ? getMicroorganism(resolvedPcrTargetId) : null;
+  if (diagnostic.id === 'pcr' && !pcrTarget) {
+    return { ...state, message: 'Sélectionnez un microorganisme à rechercher par la PCR.' };
+  }
+  if (hasResult(state, diagnostic.id, resolvedSampleId, target, resolvedPcrTargetId)) {
     return { ...state, message: `${diagnostic.name} a déjà été réalisé sur ce prélèvement.` };
   }
   if (target === 'culture' && !hasBacterialResult(state, null, resolvedSampleId)) {
@@ -257,6 +290,12 @@ export function performDiagnostic(state, testCase, diagnostic, sampleId = null, 
     outcome = { result: `${diagnostic.name} non contributif sur ce prélèvement.`, helpful: false };
   }
   if (!outcome) outcome = entry;
+  if (diagnostic.id === 'pcr') {
+    outcome = testCase.pcrResults?.[resolvedSampleId]?.[resolvedPcrTargetId] || {
+      result: `NAAT négative pour ${pcrTarget.name}.`,
+      helpful: false
+    };
+  }
   if (target === 'culture' && outcome.cultureResult) {
     outcome = { ...outcome, result: outcome.cultureResult };
   }
@@ -273,6 +312,8 @@ export function performDiagnostic(state, testCase, diagnostic, sampleId = null, 
     sampleId: resolvedSampleId,
     sampleLabel: getSample(resolvedSampleId)?.label || 'Sans prélèvement',
     target,
+    pcrTargetId: resolvedPcrTargetId,
+    pcrTargetLabel: pcrTarget?.name || null,
     antibiogram: outcome.antibiogram || testCase.antibiogram || []
   };
   const timedState = advancePatientClock(state, durationHours);
@@ -285,7 +326,7 @@ export function performDiagnostic(state, testCase, diagnostic, sampleId = null, 
     spent: state.spent + cost,
     timeSpent: state.timeSpent + durationHours,
     errors,
-    message: `${diagnostic.name} (${result.sampleLabel}) : ${outcome.result}`
+    message: `${diagnostic.name} (${result.sampleLabel}${pcrTarget ? `, cible ${pcrTarget.name}` : ''}) : ${outcome.result}`
   });
 }
 
@@ -311,7 +352,7 @@ export function selectMicroorganism(state, testCase, microorganismId) {
   return remember(state, {
     ...state,
     selectedMicroorganismId: microorganismId,
-    message: `Microorganisme sélectionné : ${microorganism.name}. Pathologie : ${testCase.pathology.label}.`
+    message: `Microorganisme sélectionné : ${microorganism.name}. Validez quand vous êtes prêt.`
   });
 }
 
@@ -324,7 +365,7 @@ export function confirmMicroorganism(state, testCase) {
     ...state,
     phase: 'treatment',
     monitoringIds: [],
-    message: `Diagnostic validé : ${testCase.pathology.label} à ${microorganism.name}. Sélectionnez une ou plusieurs molécules dans l’armoire à pharmacie.`
+    message: `Microorganisme validé : ${microorganism.name}. Sélectionnez une ou plusieurs molécules dans l’armoire à pharmacie.`
   });
 }
 
@@ -377,9 +418,11 @@ export function confirmTreatment(state, testCase) {
     return { ...state, message: `Prescription impossible : ${safetyIssues.map((issue) => issue.message).join(' ')}` };
   }
   const requiredMonitoring = getRequiredMonitoring(testCase, state.treatmentIds);
+  const optionalMonitoring = getOptionalMonitoring(testCase, state.treatmentIds);
+  const allowedMonitoring = new Set([...requiredMonitoring, ...optionalMonitoring]);
   const selectedMonitoring = new Set(state.monitoringIds);
-  const monitoringMatches = selectedMonitoring.size === requiredMonitoring.length
-    && requiredMonitoring.every((id) => selectedMonitoring.has(id));
+  const monitoringMatches = requiredMonitoring.every((id) => selectedMonitoring.has(id))
+    && [...selectedMonitoring].every((id) => allowedMonitoring.has(id));
   if (!monitoringMatches) {
     return {
       ...state,
@@ -401,11 +444,17 @@ export function evaluateOutcome(state, testCase) {
   const regimenMatches = (testCase.effectiveRegimens || []).some((regimen) => (
     regimen.length === selected.size && regimen.every((id) => selected.has(id))
   ));
-  const hasResistant = state.treatmentIds.some((id) => testCase.susceptibility[id] === 'resistant');
+  const coinfectionCoverage = new Set(testCase.coinfectionCoverage || []);
+  const hasResistant = state.treatmentIds.some((id) => (
+    testCase.susceptibility[id] === 'resistant' && !coinfectionCoverage.has(id)
+  ));
+  const lacksTargetTreatment = (testCase.targetMedicationIds || []).length > 0
+    && !state.treatmentIds.some((id) => testCase.targetMedicationIds.includes(id)
+      && testCase.susceptibility[id] !== 'resistant');
   const safetyIssues = getTreatmentSafetyIssues(testCase, state.treatmentIds);
   const hasSafetyIssue = safetyIssues.length > 0;
-  const common = { microorganismCorrect, regimenMatches, hasResistant, hasSafetyIssue, safetyIssues };
-  if (!microorganismCorrect || hasResistant || hasSafetyIssue) {
+  const common = { microorganismCorrect, regimenMatches, hasResistant, lacksTargetTreatment, hasSafetyIssue, safetyIssues };
+  if (!microorganismCorrect || hasResistant || lacksTargetTreatment || hasSafetyIssue) {
     return {
       ...common,
       status: 'aggrave',
@@ -487,6 +536,7 @@ export function returnToLaboratory(state) {
     ...state,
     phase: 'diagnostics',
     selectedSampleId: null,
+    pcrTargetId: null,
     selectedMicroorganismId: null,
     treatmentIds: [],
     monitoringIds: [],

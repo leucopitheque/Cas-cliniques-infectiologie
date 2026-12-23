@@ -9,6 +9,7 @@ import {
   confirmMicroorganism,
   confirmTreatment,
   createInitialState,
+  getOptionalMonitoring,
   getRequiredMonitoring,
   performDiagnostic,
   selectMicroorganism,
@@ -39,10 +40,11 @@ test('la syphilis combine VDRL et TPHA avec leurs limites d’interprétation', 
   state = performDiagnostic(state, clinicalCase, getDiagnostic('vdrl'), 'sang');
   state = performDiagnostic(state, clinicalCase, getDiagnostic('tpha'), 'sang');
   assert.match(state.results[0].result, /VDRL positif/);
-  assert.match(state.results[0].result, /faux positif/);
-  assert.match(state.results[0].result, /faux négatif/);
+  assert.match(state.results[0].result, /VDRL positif/);
   assert.match(state.results[1].result, /TPHA positif/);
-  assert.match(state.results[1].result, /après guérison/);
+  assert.match(clinicalCase.debrief, /faux positif/);
+  assert.match(clinicalCase.debrief, /faux négatif/);
+  assert.match(clinicalCase.debrief, /après traitement/);
   assert.match(clinicalCase.debrief, /VDRL\/RPR négatif avec TPHA positif/);
 
   const treated = outcome(clinicalCase, ['penicilline-g']);
@@ -56,7 +58,7 @@ test('les deux schémas de Chlamydia non compliqué guérissent', () => {
     assert.equal(outcome(clinicalCase, regimen).patientStatus, 'ameliore');
   }
   let state = beginDiagnostics(createInitialState(clinicalCase));
-  state = performDiagnostic(state, clinicalCase, getDiagnostic('pcr'), 'urines');
+  state = performDiagnostic(state, clinicalCase, getDiagnostic('pcr'), 'urines', 'sample', 'chlamydia-trachomatis');
   assert.match(state.results[0].result, /NAAT positive pour Chlamydia trachomatis/);
 });
 
@@ -74,6 +76,7 @@ test('la gonorrhée guérit avec ceftriaxone ou cefixime et une couverture Chlam
     assert.equal(outcome(clinicalCase, regimen).patientStatus, 'ameliore');
   }
   assert.equal(outcome(clinicalCase, ['ceftriaxone']).patientStatus, 'stable');
+  assert.equal(outcome(clinicalCase, ['doxycycline']).patientStatus, 'aggrave');
 });
 
 test('la culture et l’antibiogramme du gonocoque restent disponibles sur prélèvement génital', () => {
@@ -81,7 +84,39 @@ test('la culture et l’antibiogramme du gonocoque restent disponibles sur prél
   let state = beginDiagnostics(createInitialState(clinicalCase));
   state = performDiagnostic(state, clinicalCase, getDiagnostic('culture'), 'endo-cervical');
   state = performDiagnostic(state, clinicalCase, getDiagnostic('antibiogramme'), 'endo-cervical');
-  assert.match(state.results[0].result, /Neisseria gonorrhoeae/);
-  assert.match(state.results[1].result, /ceftriaxone/);
-  assert.ok(state.results[1].antibiogram.length > 0);
+  assert.match(state.results[0].result, /diplocoques/);
+  assert.match(state.results[1].result, /Antibiogramme réalisé/);
+  assert.equal(state.results[1].antibiogram.find((item) => item.medicationId === 'ceftriaxone').result, 'S');
+  assert.equal(state.results[1].antibiogram.find((item) => item.medicationId === 'doxycycline').result, 'R');
+  assert.equal(state.results[1].antibiogram.find((item) => item.medicationId === 'azithromycine').result, 'I');
+});
+
+test('la PCR permet de choisir plusieurs cibles et de détecter la coinfection', () => {
+  const clinicalCase = getCase('gonorrhee-neisseria');
+  let state = beginDiagnostics(createInitialState(clinicalCase));
+  state = performDiagnostic(state, clinicalCase, getDiagnostic('pcr'), 'urines', 'sample', 'neisseria-gonorrhoeae');
+  state = performDiagnostic(state, clinicalCase, getDiagnostic('pcr'), 'urines', 'sample', 'chlamydia-trachomatis');
+  assert.equal(state.results.length, 2);
+  assert.equal(state.results[0].pcrTargetLabel, 'Neisseria gonorrhoeae');
+  assert.equal(state.results[1].pcrTargetLabel, 'Chlamydia trachomatis');
+  assert.match(state.results[1].result, /NAAT positive pour Chlamydia trachomatis/);
+});
+
+test('la ceftriaxone accepte un suivi optionnel mais ne l’impose pas', () => {
+  const clinicalCase = getCase('gonorrhee-neisseria');
+  let state = beginDiagnostics(createInitialState(clinicalCase));
+  state = selectMicroorganism(state, clinicalCase, clinicalCase.microorganismId);
+  state = confirmMicroorganism(state, clinicalCase);
+  state = toggleTreatment(state, clinicalCase, getMedication('ceftriaxone'));
+  state = toggleTreatment(state, clinicalCase, getMedication('doxycycline'));
+  assert.deepEqual(getRequiredMonitoring(clinicalCase, state.treatmentIds), []);
+  assert.deepEqual(getOptionalMonitoring(clinicalCase, state.treatmentIds), ['nfs', 'dfg', 'transaminases']);
+  assert.equal(confirmTreatment(state, clinicalCase).phase, 'evolution');
+
+  for (const monitoringId of ['nfs', 'transaminases', 'dfg']) {
+    state = toggleMonitoring(state, clinicalCase, monitoringId);
+  }
+  state = confirmTreatment(state, clinicalCase);
+  assert.equal(state.phase, 'evolution');
+  assert.equal(advanceTime(state, clinicalCase).patientStatus, 'ameliore');
 });

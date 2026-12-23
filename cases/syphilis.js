@@ -16,36 +16,37 @@ const syphilisPatient = {
 export const syphilisCase = {
   id: 'syphilis-pallidum',
   number: 5,
-  title: 'Syphilis — Treponema pallidum',
+  title: 'Syphilis',
   level: 'Avancé',
   duration: '20 minutes',
   introduction: 'Noé, 32 ans, présente un chancre génital indolore puis une éruption cutanée et des adénopathies.',
-  pathology: { id: 'syphilis', label: 'Syphilis primaire ou secondaire' },
-  diagnosticHypothesis: 'Syphilis primaire ou secondaire probable',
+  pathology: { id: 'syphilis', label: 'Syphilis' },
+  diagnosticHypothesis: 'Lésions cutanées et chancre : étiologie à déterminer',
   microorganismId: 'treponema-pallidum',
   patient: syphilisPatient,
   diagnostics: {
     ...defaultDiagnostics(),
     ...bloodDiagnostics(syphilisPatient, false),
     vdrl: {
-      result: 'VDRL positif, titre 1/16. Test non tréponémique : il oriente vers une syphilis active et sert au suivi des titres. Un faux positif est possible (auto-immunité, infection virale, grossesse, etc.) et un faux négatif au stade très précoce ou après traitement.',
+      result: 'VDRL positif, titre 1/16.',
       helpful: true,
       reveals: ['syphilis']
     },
     tpha: {
-      result: 'TPHA positif. Test tréponémique confirmatif : à interpréter avec le VDRL/RPR et la clinique. Il reste généralement positif après guérison et ne mesure pas l’activité ; un faux négatif est possible au stade très précoce.',
+      result: 'TPHA positif.',
       helpful: true,
       reveals: ['syphilis']
     },
     culture: {
-      result: 'Treponema pallidum ne se cultive pas en routine dans les laboratoires courants. Le diagnostic repose sur la sérologie tréponémique et non tréponémique.',
+      result: 'Culture non contributive sur ce prélèvement.',
       helpful: false
     },
     gram: {
-      result: 'Treponema pallidum n’est pas visible classiquement à la coloration de Gram. Les tests sérologiques sont indispensables.',
+      result: 'Coloration de Gram non contributive sur ce prélèvement.',
       helpful: false
     }
   },
+  pcrResults: {},
   susceptibility: {
     'penicilline-g': 'sensitive'
   },

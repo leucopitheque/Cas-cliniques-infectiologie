@@ -1,6 +1,6 @@
 # Labo Infectio
 
-Application web pédagogique et interactive pour travailler des cas cliniques en infectiologie. Les cas proposés couvrent plusieurs variantes de cystite, une endocardite, une tuberculose pulmonaire, des infections à Chlamydia trachomatis, une syphilis et une gonorrhée. Le joueur observe la pathologie, réalise les examens, identifie le microorganisme puis prescrit une ou plusieurs molécules.
+Application web pédagogique et interactive pour travailler des cas cliniques en infectiologie. Les cas proposés couvrent plusieurs variantes de cystite, une endocardite, une tuberculose pulmonaire, des infections à Chlamydia trachomatis, une syphilis et une gonorrhée. Le joueur observe le patient, réalise les examens, identifie le microorganisme puis prescrit une ou plusieurs molécules.
 
 ## Lancer le jeu
 
@@ -19,7 +19,7 @@ npm run build
 - `cases/` : un module JavaScript par cas clinique et le registre `index.js`.
 - `data/samples.js` : types de prélèvements (sang, urines, crachat, écouvillons, LCR...).
 - `data/diagnostics.js` : catégories d’examens, prélèvements compatibles, coût en euros et délai en heures, dont NFS, bilan bio sur sang et sérologies VDRL/RPR et TPHA.
-- `data/patientSafety.js` : données de sécurité simplifiées, contre-indications, interactions et suivi biologique requis.
+- `data/patientSafety.js` : données de sécurité simplifiées, contre-indications, interactions et suivis biologiques requis ou optionnels.
 - `data/recommendations.js` : livre des recommandations thérapeutiques.
 - `data/microorganisms.js` : banque des 19 bactéries du programme, classées par Gram, avec morphologie, catalase, oxydase, infections typiques et fiches enrichies pour les IST.
 - `data/medications.js` : pharmacopée anti-infectieuse en DCI, avec les antituberculeux, la pénicilline G, l’amoxicilline–acide clavulanique, les classes pharmacologiques et chimiques, les principaux effets indésirables et leurs sources.
@@ -34,11 +34,11 @@ La banque contient aussi les cas de Chlamydia trachomatis (infection urogénital
 
 L’interface affiche les trois panneaux `Dossier patient`, `Labo` et `Armoire à pharmacie` côte à côte sur grand écran, avec un dossier patient plus compact. Dans le laboratoire, des menus déroulants permettent de choisir le prélèvement puis la catégorie d’examen : biologie moléculaire, sérologie, culture, coloration ou autres examens. L’icône et le libellé du choix sélectionné sont rappelés sous chaque menu. La coloration peut être faite directement sur l’échantillon ou sur une culture. L’antibiogramme affiche les résultats bruts S/R/I.
 
-La banque de microorganismes propose une recherche par nom et des filtres par classe. Au survol d’un microorganisme, une infobulle suit la souris et indique sa morphologie, sa coloration, sa biochimie et ses infections typiques. Une croix sur chaque résultat le masque de l’écran sans effacer son coût, son délai ou ses pénalités ; le badge contributif est placé en bas à droite pour rester visible. Au survol d’un médicament, une infobulle suit la souris et indique ses classes pharmacologique et chimique, ses principaux effets indésirables et une source cliquable (ANSM ou CDC pour les antituberculeux). Le bouton `Recommandations` ouvre le livre des schémas thérapeutiques avec ses sources.
+La banque de microorganismes propose une recherche par nom et des filtres par classe. Au survol d’un microorganisme, une infobulle suit la souris et indique ses caractéristiques microbiologiques brutes, sans recommander d’examen. La PCR permet de choisir la cible recherchée et conserve le résultat pour chaque microorganisme. Une croix sur chaque résultat le masque de l’écran sans effacer son coût, son délai ou ses pénalités ; le badge contributif est placé en bas à droite pour rester visible. Au survol d’un médicament, une infobulle suit la souris et indique ses classes pharmacologique et chimique, ses principaux effets indésirables et une source cliquable (ANSM ou CDC pour les antituberculeux). Le bouton `Recommandations` ouvre le livre des schémas thérapeutiques avec ses sources.
 
-Le bouton dé tire un cas au hasard et masque son titre pendant la partie. Le bouton `Choisir` permet de revenir au registre des cas. Le docteur 8-bit présente la symptomatologie, le contexte et l’hypothèse diagnostique. Le bouton `Annuler` restaure la dernière action, y compris les résultats, les coûts et le temps patient.
+Le bouton dé tire un cas au hasard et masque son titre pendant la partie. Le bouton `Choisir` permet de revenir au registre des cas. Le docteur 8-bit Dr Maison présente la symptomatologie et le contexte avec de l’humour cynique, sans révéler le diagnostic. Le bouton `Annuler` restaure la dernière action, y compris les résultats, les coûts et le temps patient. Le diagnostic vrai, l’agent pathogène et la démarche diagnostique et thérapeutique sont expliqués dans le bilan pédagogique final.
 
-Le dossier patient contient sa biologie (leucocytes, hémoglobine, CRP, DFG et transaminases), ses traitements en cours et ses contre-indications. Sur le prélèvement sanguin, la catégorie `Biologie générale` propose une NFS et un bilan bio avec CRP, DFG et transaminases. Les règles de sécurité sont simplifiées pour le jeu : une molécule contre-indiquée ou en interaction est signalée et refusée par le moteur. Pour le suivi biologique, le joueur choisit lui-même les contrôles NFS, DFG, transaminases et, pour la syphilis, VDRL/RPR nécessaires : aucun n’est présélectionné ou suggéré. La validation exige le bon suivi, et le compte rendu pédagogique indique le suivi nécessaire après le cas.
+Le dossier patient contient sa biologie (leucocytes, hémoglobine, CRP, DFG et transaminases), ses traitements en cours et ses contre-indications. Sur le prélèvement sanguin, la catégorie `Biologie générale` propose une NFS et un bilan bio avec CRP, DFG et transaminases. Les règles de sécurité sont simplifiées pour le jeu : une molécule contre-indiquée ou en interaction est signalée et refusée par le moteur. La nitrofurantoïne et le pivmécillinam n’imposent pas de DFG post-traitement ; leur fonction rénale sert surtout à vérifier les contre-indications et le dosage. Le joueur choisit lui-même les suivis nécessaires, sans suggestion automatique. STP est disponible pour les médicaments à marge thérapeutique étroite comme la vancomycine et la gentamycine. La ceftriaxone n’impose pas de suivi, mais NFS, DFG et transaminases peuvent être choisis en option. Pour la syphilis, VDRL/RPR fait partie du suivi. Le compte rendu pédagogique indique les suivis nécessaires et optionnels après le cas.
 
 Chaque examen a un coût et un délai affichés avant de le réaliser. Un cas peut modifier ces valeurs pour un examen ou un prélèvement particulier. Le temps des examens fait aussi avancer l’horloge du patient : le jour et le temps écoulé sont affichés dans son dossier, mais un diagnostic long ne fait pas aggraver ni échouer le cas. Le score final est calculé sur 100 : chaque erreur coûte 20 points, chaque 50 € d’examens coûte 1 point et chaque 24 h de diagnostic coûte 1 point, avec un plafond de 20 points pour le coût et pour le délai. Les examens peu contributifs, le mauvais microorganisme et la prescription inadaptée comptent comme erreurs.
 
@@ -63,6 +63,6 @@ npm test
 - [CDC — Traitement de la syphilis](https://www.cdc.gov/std/treatment-guidelines/syphilis.htm)
 - [CDC — Traitement de la gonorrhée](https://www.cdc.gov/std/treatment-guidelines/gonorrhea.htm)
 
-## Avertissement
+## Crédit
 
-Les cas, résultats et sensibilités sont fictifs et destinés à la formation. Ils ne constituent pas un avis médical et ne remplacent pas les recommandations officielles actualisées.
+Made with passion by Hubert Dupont

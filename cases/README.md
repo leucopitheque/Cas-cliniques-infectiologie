@@ -35,7 +35,6 @@ export const monCas = {
   duration: '10 minutes',
   introduction: 'Présentation du patient.',
   pathology: { id: 'cystite', label: 'Cystite aiguë simple' },
-  diagnosticHypothesis: 'Cystite aiguë probable',
   microorganismId: 'e-coli',
   patient,
   diagnostics: {
@@ -81,9 +80,11 @@ Les identifiants de diagnostics doivent exister dans `data/diagnostics.js`, ceux
 
 `bloodDiagnostics(patient, helpful)` génère la NFS et le bilan bio à partir des valeurs biologiques du patient. `defaultDiagnostics()` fournit un résultat non contributif pour les examens sans intérêt dans le cas ; les résultats spécifiques sont ensuite surchargés. Les valeurs de `dfg` et de `transaminases` peuvent aussi activer les contre-indications simplifiées définies dans `data/patientSafety.js`. Les traitements en cours sont utilisés pour détecter les interactions. Le temps des examens avance l’horloge du patient sans provoquer d’aggravation liée au délai. Le suivi biologique est choisi par le joueur sans suggestion automatique ; les contrôles requis sont définis par les règles de `data/patientSafety.js` et le champ `monitoring` du cas, doivent être indiqués pour valider la prescription et sont rappelés dans le compte rendu pédagogique.
 
-Les cas de syphilis utilisent `vdrl` pour le test non tréponémique VDRL/RPR et `tpha` pour le test tréponémique. Leurs résultats doivent expliquer l’intérêt complémentaire des deux tests et les possibilités de faux positifs ou faux négatifs. Les cas de Chlamydia et de gonorrhée utilisent la NAAT sur urine ou prélèvement endo-cervical ; la gonorrhée peut aussi utiliser la culture et l’antibiogramme sur prélèvement génital.
+Les cas de syphilis utilisent `vdrl` pour le test non tréponémique VDRL/RPR et `tpha` pour le test tréponémique. Les résultats restent bruts pendant la partie ; le `debrief` final doit expliquer l’intérêt complémentaire des deux tests et les possibilités de faux positifs ou faux négatifs. Les cas de Chlamydia et de gonorrhée utilisent la NAAT sur urine ou prélèvement endo-cervical ; la gonorrhée peut aussi utiliser la culture et l’antibiogramme sur prélèvement génital.
 
 Pour un résultat dépendant du prélèvement, utilisez `sampleOutcomes` depuis `cases/utils.js`. Pour l’antibiogramme brut, définissez `antibiogram` avec des entrées `{ medicationId, result: 'S' | 'R' | 'I' }`, ou utilisez `makeAntibiogram`. Les colorations de Gram et de Ziehl-Neelsen acceptent `target: 'sample'` pour un examen direct ou `target: 'culture'` pour une coloration sur culture ; `cultureResult` permet de fournir le résultat de cette seconde situation.
+
+Pour une PCR, le joueur choisit la cible dans la liste des microorganismes. Définissez `pcrResults[sampleId][microorganismId]` avec `result`, `helpful` et éventuellement `reveals` pour les résultats positifs ou les résultats négatifs cliniquement utiles. Sans entrée pour la cible choisie, le moteur retourne une NAAT négative non contributive. Les résultats restent bruts pendant la partie ; les explications diagnostiques vont dans `debrief`.
 
 Pour enregistrer le cas :
 
@@ -107,6 +108,6 @@ export const cases = [
 ];
 ```
 
-L’interface, le moteur et la pharmacie sont partagés par tous les cas. Le registre alimente le sélecteur et le bouton dé ; en mode aléatoire, le titre du cas est masqué. Les panneaux `Dossier patient`, `Labo` et `Armoire à pharmacie` sont affichés ensemble, avec les menus de prélèvement et d’examen, les icônes des choix sélectionnés, la recherche de microorganismes et les infobulles des médicaments qui suivent la souris. Le docteur présente le contexte et l’hypothèse diagnostique. Le bouton `Annuler` restaure la dernière action.
+L’interface, le moteur et la pharmacie sont partagés par tous les cas. Le registre alimente le sélecteur et le bouton dé ; en mode aléatoire, le titre du cas est masqué. Les panneaux `Dossier patient`, `Labo` et `Armoire à pharmacie` sont affichés ensemble, avec les menus de prélèvement et d’examen, les icônes des choix sélectionnés, la recherche de microorganismes et les infobulles qui suivent la souris. Dr Maison présente le contexte avec de l’humour cynique, sans révéler le diagnostic. La PCR permet de choisir sa cible. Le bouton `Annuler` restaure la dernière action. Le diagnostic vrai et la démarche diagnostique et thérapeutique sont réservés au bilan pédagogique final.
 
 Un module peut exporter un tableau de variantes et le registre les étaler avec `...`. Les résultats d’examens peuvent aussi définir `cost` et `durationHours` pour remplacer les valeurs du catalogue. Après l’ajout, régénérer le fichier autonome avec `npm run build`.
